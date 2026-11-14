@@ -198,6 +198,8 @@ octomap_rviz_plugins:  # rviz on Qt 6
   build_number: 32
 plansys2_tools:  # rqt on PyQt6 / Qt 6
   build_number: 32
+plotjuggler:
+  build_number: 32
 py_trees_ros_tutorials:  # rqt on PyQt6 / Qt 6
   build_number: 32
 python_qt_binding:  # rqt on PyQt6 / Qt 6; pyqt6 6.12 / sip 6.17
