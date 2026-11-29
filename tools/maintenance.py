@@ -1130,7 +1130,148 @@ def migration_status(output: str) -> str:
     return m.group(0).strip() if m else ""
 
 
-def report_issue_body(distro: str, data: dict, migrations: str = "", run_url: str = "") -> str:
+# ---------------------------------------------------------------- pinning overrides
+# Keys that are not one package's version (or are set together with others): listed, not compared.
+OVERRIDE_UNCOMPARED = {"channel_sources", "channel_targets", "python", "is_python_min", "python_impl"}
+GZ_TRANSPORT_PLATFORMS = ("linux-64", "linux-aarch64", "osx-64", "osx-arm64", "win-64")
+
+
+def conda_forge_package(name: str, cache: dict) -> dict | None:
+    """anaconda.org's record of a conda-forge package (latest_version, and its files
+    with subdir and depends); None if it can't be fetched."""
+    import urllib.request
+
+    if name not in cache:
+        url = f"https://api.anaconda.org/package/conda-forge/{name}"
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "robostack-bot"}),
+                                        timeout=120) as response:
+                cache[name] = json.load(response)
+        except Exception:
+            cache[name] = None
+    return cache[name]
+
+
+def effective_overrides(distro: str) -> dict[str, tuple[list[str] | None, str, str]]:
+    """The pinning overrides that apply to the distribution: {key: (values or None
+    for a dropped key, "shared" or "distro.yaml", the comment above the shared entry)}."""
+    yaml_rt = rs.ruamel_yaml()
+    shared = yaml_rt.load((rs.SHARED / "pinning" / "overrides.yaml").read_text())["pinning_overrides"]
+    comments = rs.key_comments(shared)
+    own = (yaml_rt.load((rs.DISTROS / distro / "distro.yaml").read_text()) or {}).get("pinning_overrides") or {}
+
+    def values(value) -> list[str] | None:
+        return None if value is None else [str(v) for v in (value if isinstance(value, list) else [value])]
+
+    out = {key: (values(value), "shared", comments.get(key, "")) for key, value in shared.items()}
+    out.update({key: (values(value), "distro.yaml", "") for key, value in own.items()})
+    return out
+
+
+def _matches(pin: str, version: str) -> bool:
+    """Whether a pin like '3.4' or '6.12.0' covers this version."""
+    return version == pin or version.startswith(pin + ".")
+
+
+def coupled_pin_checks(overrides: dict, cache: dict) -> list[str]:
+    """Pins that have to match another package exactly: qt6_main must be the qt6-main
+    conda-forge's newest pyqt6 is built for (pyqt6 requires qt6-main X.Y.Z.*), and
+    libzenohc must have libgz-transport builds (gz-transport 15 is built per zenoh
+    patch release, none was built for 1.10.0)."""
+    lines = []
+    qt = (overrides.get("qt6_main") or (None,))[0]
+    pyqt6 = conda_forge_package("pyqt6", cache)
+    if qt and len(qt) == 1 and pyqt6:
+        newest = pyqt6.get("latest_version")
+        wanted = sorted({m.group(1) for f in pyqt6.get("files", []) if f.get("version") == newest
+                         for d in f.get("attrs", {}).get("depends", []) if (m := re.match(r"qt6-main (\S+)\.\*$", d))})
+        if wanted:
+            ok = qt[0] in wanted
+            lines.append(f"- {'✅' if ok else '⚠️'} `qt6_main` `{qt[0]}`: conda-forge's newest pyqt6 ({newest}) is built "
+                         f"for qt6-main {', '.join(wanted)}" + ("" if ok else ": move the pin to it, or qt packages "
+                                                                 "and pyqt6 can't be installed together."))
+    zenoh = (overrides.get("libzenohc") or (None,))[0]
+    libzenohc, transport = conda_forge_package("libzenohc", cache), conda_forge_package("libgz-transport", cache)
+    if zenoh and len(zenoh) == 1 and libzenohc and transport:
+        def platforms(version: str) -> list[str]:
+            return sorted({f["attrs"].get("subdir") for f in transport.get("files", [])
+                           if any(re.match(rf"libzenohc >={re.escape(version)},", d) for d in f["attrs"].get("depends", []))})
+        newest = libzenohc.get("latest_version")
+        line = f"- `libzenohc` `{zenoh[0]}`"
+        if newest and _matches(zenoh[0], newest):
+            line = f"- ✅ {line[2:]}: conda-forge's newest."
+        elif newest:
+            have = platforms(newest)
+            missing = [p for p in GZ_TRANSPORT_PLATFORMS if p not in have]
+            line = (f"- ⚠️ {line[2:]}: {newest} is out" + (
+                f"; libgz-transport is built for it on all {len(GZ_TRANSPORT_PLATFORMS)} platforms, so it can move"
+                if not missing else f", but libgz-transport has no build for it on {', '.join(missing)} yet: wait") + ".")
+        lines.append(line)
+    return lines
+
+
+def override_report(distro: str, cache: dict | None = None) -> list[str]:
+    """The distribution's pinning overrides next to conda-forge's newest pinning and
+    newest package versions: overrides that conda-forge has caught up with (can be
+    dropped), keys conda-forge doesn't pin, and pins behind the newest version (with
+    the comment saying why), plus the coupled pins (coupled_pin_checks)."""
+    from vinca import pinning
+
+    cache = {} if cache is None else cache
+    overrides = effective_overrides(distro)
+    # what dropping an override gives is the distribution's own conda-forge-pinning; the
+    # newest one only shows where the next pinning update would take it
+    current = str(rs.settings(distro).get("conda_forge_pinning_version") or
+                  (yaml.safe_load((rs.SHARED / "pinning" / "conda_forge.yaml").read_text()) or {})["conda_forge_pinning_version"])
+    try:
+        newest_version, url = pinning.get_latest_pinning_distribution()
+        base = yaml.safe_load(pinning.download_pinning_package(current)[0]) or {}
+        newest_base = base if newest_version == current else (
+            yaml.safe_load(pinning.download_pinning_package(newest_version, artifact_url=url)[0]) or {})
+    except Exception as exc:  # the report is still useful without this section
+        return [f"Pinning overrides: could not download conda-forge-pinning ({exc})."]
+
+    def pin(cbc: dict, key: str) -> str | None:
+        value = cbc.get(key)
+        return None if value is None else str(value[0]) if isinstance(value, list) and len(value) == 1 else "several values"
+
+    rows, uncompared = [], []
+    for key, (values, where, comment) in sorted(overrides.items()):
+        if values is None:
+            continue
+        if key in OVERRIDE_UNCOMPARED or len(values) != 1:
+            uncompared.append(f"`{key}`")
+            continue
+        ours = values[0]
+        cf, cf_next = pin(base, key), pin(newest_base, key)
+        info = conda_forge_package(key.replace("_", "-"), cache)
+        newest = info.get("latest_version") if info else None
+        if key in ("qt6_main", "libzenohc", "libzenohcxx"):
+            status = "has to match another package, see below"
+        elif cf == ours:
+            status = "same as conda-forge: can be dropped"
+        elif cf is None:
+            status = "conda-forge doesn't pin it" + ("" if not newest or _matches(ours, newest) else f"; {newest} is out")
+        elif newest and not _matches(ours, newest):
+            status = f"behind: conda-forge pins {cf}, {newest} is out"
+        else:
+            status = f"differs from conda-forge ({cf})"
+        if cf_next != cf:
+            status += f" (conda-forge-pinning {newest_version}: {cf_next or 'not pinned'})"
+        why = comment.replace("\n", " ").replace("|", "\\|")
+        rows.append(f"| `{key}` | `{ours}` ({where}) | {f'`{cf}`' if cf else '–'} | {newest or '?'} | {status} | {why} |")
+    lines = [f"Compared with conda-forge-pinning {current} (the one {distro} is on; without its migrations) and the "
+             "newest versions on conda-forge:", "",
+             "| override | ours | conda-forge pins | newest | | why (comment) |", "|---|---|---|---|---|---|", *rows]
+    if uncompared:
+        lines += ["", "Not compared (several values, selectors, or not one package): " + ", ".join(uncompared)]
+    if coupled := coupled_pin_checks(overrides, cache):
+        lines += ["", "Pins that have to match another package:", "", *coupled]
+    return lines
+
+
+def report_issue_body(distro: str, data: dict, migrations: str = "", run_url: str = "",
+                      overrides: list[str] | None = None) -> str:
     """The dependency-report issue of a distribution, from check_dependency_compat.py's
     --json output (pin_conflicts, conflicts, notes) and its migration status."""
     conflicts, pins, notes = data.get("conflicts") or {}, data.get("pin_conflicts") or {}, data.get("notes") or {}
@@ -1159,6 +1300,11 @@ def report_issue_body(distro: str, data: dict, migrations: str = "", run_url: st
     if notes:
         lines += ["Notes (run requirements built for a newer glibc than the build floor: they limit the systems "
                   "they install on, but don't conflict with the pins): " + ", ".join(f"`{n}`" for n in sorted(notes)), ""]
+    if overrides:
+        if warnings := [line for line in overrides if line.startswith("- ⚠️")]:
+            lines += [*warnings, ""]
+        lines += [*_details(f"Pinning overrides (shared/pinning/overrides.yaml, distros/{distro}/distro.yaml)",
+                            overrides), ""]
     if migrations:
         lines += [*_details("conda-forge migration status", ["```text", migrations, "```"]), ""]
     if conflicts:
@@ -1223,7 +1369,7 @@ def dependency_report(distro: str) -> Result:
     run_url = ""
     if run_id := os.environ.get("GITHUB_RUN_ID"):
         run_url = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{os.environ.get('GITHUB_REPOSITORY')}/actions/runs/{run_id}"
-    body = report_issue_body(distro, data, migration_status(proc.stdout), run_url)
+    body = report_issue_body(distro, data, migration_status(proc.stdout), run_url, override_report(distro))
     title = f"{distro}: {count} dependency conflict{'s' if count != 1 else ''}" if count else f"{distro}: no dependency conflicts"
     if not os.environ.get("GITHUB_ACTIONS"):
         return Result(title, body)
