@@ -4,3 +4,13 @@ tests:
       imports:
         - smach_ros
       pip_check: false
+  # Smoke test on one node: a state machine with a plain state, a ServiceState (std_srvs/Trigger) and a MonitorState (std_msgs/Empty) runs to its end while an IntrospectionServer publishes its structure and status (smach_msgs).
+  - script:
+      env:
+        ROS_LOCALHOST_ONLY: "1"
+        ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+      content:
+        - python smach_ros_smoke_test.py
+    files:
+      recipe:
+        - smach_ros_smoke_test.py
