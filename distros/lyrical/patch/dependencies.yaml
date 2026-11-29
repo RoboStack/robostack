@@ -74,9 +74,13 @@ gz_rendering_vendor:
   add_host: ["gz-rendering 10.*", "swig"]
   add_run: ["gz-rendering 10.*", "swig"]
 gz_ros2_control:
-  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ros2-gz-sensors-vendor"]
+  # Links libprotobuf and libabseil directly (through gz-msgs' generated headers),
+  # but only gets them transitively, so neither the pins nor their run_exports
+  # apply (same as ros_gz_bridge in shared/patch/dependencies.yaml).
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ros2-gz-sensors-vendor", "libabseil", "libprotobuf"]
 gz_ros2_control_demos:
-  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+  # Same as gz_ros2_control.
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libabseil", "libprotobuf"]
 gz_sensors_vendor:
   add_host: ["gz-sensors 10.*"]
   add_run: ["gz-sensors 10.*"]
