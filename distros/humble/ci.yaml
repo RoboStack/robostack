@@ -28,3 +28,8 @@ evict_cache:
   - mrpt_hwdrivers
   - ffmpeg_encoder_decoder
   - web_video_server
+  # #260 (merged from main): libzenohc/libzenohcxx 1.10.2, libabseil/libprotobuf in host
+  - zenoh_cpp_vendor
+  - rmw_zenoh_cpp
+  - gz_ros2_control
+  - gz_ros2_control_demos
