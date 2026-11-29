@@ -11,8 +11,12 @@ pinning_overrides:
   # is_python_min is zipped with python, so it needs one entry per version
   python: [3.14.* *_cp314, 3.12.* *_cpython]
   is_python_min: [false, false]
-  # every pyqt6 6.11.0 build on conda-forge needs qt6-main <=6.11.2, but the shared
-  # `6.11` pin resolves to 6.11.3, whose run export (>=6.11.3) rules pyqt6 out: the
-  # rqt packages then can't be installed with python_qt_binding. The published
-  # packages were built with 6.11.2; drop this once pyqt6 is rebuilt for 6.11.3+.
-  qt6_main: ['6.11.2']
+  # qt6_main must be the exact version conda-forge's pyqt6 is built for (pyqt6
+  # 6.12.0 requires qt6-main 6.12.0.*). The shared pyqt6/sip/pyqt_builder/openexr
+  # holds don't apply here: pyqt6 follows qt6_main and picks its own sip, openexr
+  # is conda-forge's 3.5. Move to shared/pinning once humble/jazzy are on Qt 6 (#244).
+  qt6_main: ['6.12.0']
+  pyqt6: null
+  sip: null
+  pyqt_builder: null
+  openexr: ['3.5']
