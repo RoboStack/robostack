@@ -1,0 +1,6 @@
+tests:
+  # The ROS integration imports (rclpy and the smach_msgs / std_srvs message packages load).
+  - python:
+      imports:
+        - smach_ros
+      pip_check: false
