@@ -1195,9 +1195,9 @@ zlib_ng:
 zstd:
   - '1.5'
 libzenohc:
-  - 1.10.1
+  - 1.10.2
 libzenohcxx:
-  - 1.10.1
+  - 1.10.2
   # cartographer was built with lua 5.4.8, otherwise it pulls in 5.5 which leads to conflicts
 lua:
   - 5.4

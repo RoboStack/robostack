@@ -1,0 +1,6 @@
+tests:
+  # The state machine library imports (pure Python, no ROS dependencies).
+  - python:
+      imports:
+        - smach
+      pip_check: false
