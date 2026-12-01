@@ -473,7 +473,7 @@ opennav_coverage_msgs:
   version: 0.0.1
   additional_folder: opennav_coverage_msgs
 rclcpp_async:
-  rev: 7a54000737ef97e833589f4fe37a5784691ce9ca
+  rev: 5fec5cf6ff2ad72165fae1e923a56ef11c048e50
   url: https://github.com/otamachan/rclcpp_async.git
   version: 0.1.0
   additional_folder: rclcpp_async
