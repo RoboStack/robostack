@@ -168,6 +168,8 @@ moveit_core:  # bullet rosdep mapped to bullet-cpp (no pybullet)
   build_number: 32
 rclcpp:  # avoid GCC 15 -Werror=uninitialized in MessageMemoryStrategy::create_default()
   build_number: 32
+rclcpp_async:
+  build_number: 32
 rmf_utils:  # its DLL moved from lib to bin (Windows)
   build_number: 32
 rmw_zenoh_cpp:  # libzenohc/libzenohcxx 1.10.2
