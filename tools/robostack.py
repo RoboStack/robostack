@@ -247,6 +247,9 @@ def vinca_pinning(distro: str) -> str:
             if key in shared_comments:
                 overrides.yaml_set_comment_before_after_key(key, before=shared_comments[key], indent=2)
     for key, value in own.items():
+        if value is None:  # drops a shared entry, as a null in overrides.yaml does
+            overrides[key] = None
+            continue
         if not isinstance(value, list):
             value = CommentedSeq([value])
         cut_trailing_comments(value)

@@ -92,6 +92,10 @@ moveit_task_constructor_visualization:
   build_number: 33
 mrpt_gui:
   build_number: 35
+python_qt_binding:  # pyqt6 6.12 / sip 6.17
+  build_number: 36
+qt_gui_cpp:  # pyqt6 6.12 / sip 6.17
+  build_number: 36
 rclcpp:  # avoid GCC 15 -Werror=uninitialized in MessageMemoryStrategy::create_default()
   build_number: 33
 rclcpp_async:
