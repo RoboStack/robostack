@@ -176,6 +176,9 @@ rqt_msg:  # rqt_msg#37 (constants helper)
   build_number: 31
 rqt_robot_monitor:  # Qt6 patch (upstream PR #52)
   build_number: 31
+rslidar_sdk:  # enable XYZIRT point type (ring and timestamps) and IMU data parsing
+  additional_cmake_args: "-DPOINT_TYPE=XYZIRT -DENABLE_IMU_DATA_PARSE=ON"
+  build_number: 31
 rtabmap_rviz_plugins:
   build_number: 31
 rtabmap_slam:  # its recipe test stops the node for sure (package tests hung on macOS)
