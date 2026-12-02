@@ -7,13 +7,3 @@ upload_to: [prefix, anaconda]
 read_from: prefix
 # rolling has no regular sync tags; update-rosdistro-snapshot reads rosdistro master.
 rosdistro_sync: manual
-pinning_overrides:
-  # qt6_main must be the exact version conda-forge's pyqt6 is built for (pyqt6
-  # 6.12.0 requires qt6-main 6.12.0.*). The shared pyqt6/sip/pyqt_builder/openexr
-  # holds don't apply here: pyqt6 follows qt6_main and picks its own sip, openexr
-  # is conda-forge's 3.5. Move to shared/pinning once humble/jazzy are on Qt 6 (#244).
-  qt6_main: ['6.12.0']
-  pyqt6: null
-  sip: null
-  pyqt_builder: null
-  openexr: ['3.5']

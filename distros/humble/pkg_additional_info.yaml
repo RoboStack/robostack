@@ -157,8 +157,12 @@ octomap_rviz_plugins:  # rviz on Qt 6
   build_number: 26
 plansys2_tools:  # no Qt 5 run dependency
   build_number: 26
-python_qt_binding:  # PyQt5 compatibility layer (rqt on PyQt6)
-  build_number: 26
+python_qt_binding:  # PyQt5 compatibility layer (rqt on PyQt6); pyqt6 6.12 / sip 6.17
+  build_number: 28
+qt_gui:  # pyqt6 6.12
+  build_number: 28
+qt_gui_cpp:  # pyqt6 6.12 / sip 6.17
+  build_number: 28
 rclcpp:  # avoid GCC 15 -Werror=uninitialized in MessageMemoryStrategy::create_default()
   build_number: 26
 rmw_zenoh_cpp:  # libzenohc/libzenohcxx 1.10.2
@@ -205,6 +209,8 @@ rviz_visual_tools:  # rviz on Qt 6
   build_number: 26
 slam_toolbox:  # rviz on Qt 6
   build_number: 26
+spatio_temporal_voxel_layer:  # openexr 3.5
+  build_number: 28
 tf2_bullet:  # bullet rosdep mapped to bullet-cpp (no pybullet)
   build_number: 26
 turtlesim:  # Qt 6
