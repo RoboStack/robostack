@@ -121,6 +121,7 @@ packages_select_by_deps:
   - diff_drive_controller
   - domain_bridge
   - dynamixel_sdk
+  - executive_smach
   - flex_sync
   - foxglove_bridge
   - foxglove_msgs

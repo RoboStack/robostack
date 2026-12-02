@@ -94,6 +94,8 @@ mrpt_gui:
   build_number: 35
 rclcpp:  # avoid GCC 15 -Werror=uninitialized in MessageMemoryStrategy::create_default()
   build_number: 33
+rclcpp_async:
+  build_number: 33
 rmf_fleet_adapter:  # its DLL moved to bin (Windows)
   build_number: 33
 rmf_fleet_adapter_python:  # rmf_adapter as a Python MODULE (shared patch)
@@ -112,6 +114,8 @@ rmw_zenoh_cpp:  # libzenohc/libzenohcxx 1.10.2
   build_number: 36
 ros_gz_bridge:  # libabseil/libprotobuf in host (#251): one of the _32 builds links libabseil 20260526 without depending on it
   build_number: 36
+rqt_msg:  # rqt_msg#37 (constants helper)
+  build_number: 33
 rviz_2d_overlay_plugins:
   build_number: 33
 rviz_common:

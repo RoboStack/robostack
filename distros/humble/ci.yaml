@@ -33,3 +33,46 @@ evict_cache:
   - rmw_zenoh_cpp
   - gz_ros2_control
   - gz_ros2_control_demos
+  # moved to Qt 6 in #244 (merged from main): recipes changed or built against Qt
+  - as2_rviz_plugins
+  - grid_map_rviz_plugin
+  - moveit_ros_visualization
+  - moveit_setup_app_plugins
+  - moveit_setup_assistant
+  - moveit_setup_controllers
+  - moveit_setup_core_plugins
+  - moveit_setup_framework
+  - moveit_setup_srdf_plugins
+  - mrpt_gui
+  - nav2_rviz_plugins
+  - navmap_rviz_plugin
+  - octomap_rviz_plugins
+  - plansys2_tools
+  - python_qt_binding
+  - rmf_building_sim_gz_plugins
+  - rmf_robot_sim_gz_plugins
+  - rmf_traffic_editor
+  - rmf_visualization_rviz2_plugins
+  - ros_image_to_qimage
+  - rqt_gui_cpp
+  - rqt_image_overlay
+  - rqt_image_overlay_layer
+  - rqt_image_view
+  - rqt_mocap4r2_control
+  - rqt_msg
+  - rqt_py_common
+  - rtabmap
+  - rtabmap_rviz_plugins
+  - rviz2
+  - rviz_2d_overlay_plugins
+  - rviz_common
+  - rviz_default_plugins
+  - rviz_imu_plugin
+  - rviz_rendering
+  - rviz_rendering_tests
+  - rviz_satellite
+  - rviz_visual_testing_framework
+  - rviz_visual_tools
+  - slam_toolbox
+  - turtlesim
+  - vision_msgs_rviz_plugins
