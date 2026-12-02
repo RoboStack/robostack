@@ -168,6 +168,8 @@ rmw_zenoh_cpp:  # libzenohc/libzenohcxx 1.10.2
   build_number: 35
 ros_gz_bridge:  # libabseil/libprotobuf in host (#251): _30 links libabseil 20260526 without depending on it
   build_number: 35
+rqt_msg:  # rqt_msg#37 (constants helper)
+  build_number: 31
 rqt_robot_monitor:  # Qt6 patch (upstream PR #52)
   build_number: 31
 rtabmap_rviz_plugins:
