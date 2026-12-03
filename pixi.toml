@@ -28,9 +28,9 @@ git-lfs = "*"
 pytest = ">=9.1.1,<10"
 # gh for the workflows: one version everywhere (the runner's is not on PATH on Windows)
 gh = ">=2.102.0,<3"
-# vinca-rs from its branch until 0.1.10 is released (Tobias-Fischer/vinca-rs: one bash
-# build script per build type, run with brush on Windows; prefix-dev/pixi#7540)
-vinca-rs = { git = "https://github.com/Tobias-Fischer/vinca-rs.git", rev = "080e7118f21d3a23b0bbc2574710f175942ad895" }
+# vinca-rs main (0.1.12: the released pixi-build-ros 0.8.0, one bash build script per
+# build type, run with brush on Windows) until its release is published
+vinca-rs = { git = "https://github.com/Tobias-Fischer/vinca-rs.git", rev = "fbd5ebd4edc58d2ae15d6b0fd226b947457356e0" }
 
 [target.win-64.dependencies]
 # patch is required by rattler-build
