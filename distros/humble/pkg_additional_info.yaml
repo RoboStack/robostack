@@ -128,3 +128,11 @@ urdfdom_headers:
 # Remove build_number fields below on new full rebuild
 zenoh_cpp_vendor:
   additional_cmake_args: "-DAMENT_VENDOR_POLICY=NEVER_VENDOR_IGNORE_SATISFIED_CHECK -DUSE_SYSTEM_ZENOH=ON"
+python_qt_binding:  # PyQt5 compatibility layer (rqt on PyQt6); pyqt6 6.12 / sip 6.17
+  build_number: 28
+qt_gui:  # pyqt6 6.12
+  build_number: 28
+qt_gui_cpp:  # pyqt6 6.12 / sip 6.17
+  build_number: 28
+spatio_temporal_voxel_layer:  # openexr 3.5
+  build_number: 28

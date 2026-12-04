@@ -1203,3 +1203,6 @@ libzenohcxx:
   # cartographer was built with lua 5.4.8, otherwise it pulls in 5.5 which leads to conflicts
 lua:
   - 5.4
+  # The exact qt6-main conda-forge's pyqt6 is built for (pyqt6 6.12.0 requires
+  # qt6-main 6.12.0.*): '6' or '6.12' would build against a newer qt6-main and
+  # rule pyqt6 out (RoboStack/ros-lyrical#65). Move it when pyqt6 moves.
