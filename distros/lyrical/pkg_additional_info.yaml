@@ -146,6 +146,10 @@ mrpt_gui:
   build_number: 34
 nav2_rviz_plugins:
   build_number: 31
+python_qt_binding:  # pyqt6 6.12 / sip 6.17
+  build_number: 35
+qt_gui_cpp:  # pyqt6 6.12 / sip 6.17
+  build_number: 35
 rclcpp:  # avoid GCC 15 -Werror=uninitialized in MessageMemoryStrategy::create_default()
   build_number: 31
 rclcpp_async:
@@ -191,8 +195,8 @@ rviz_rendering:
   build_number: 31
 rviz_satellite:
   build_number: 31
-spatio_temporal_voxel_layer:
-  build_number: 31
+spatio_temporal_voxel_layer:  # openexr 3.5
+  build_number: 35
 tf2_bullet:  # bullet rosdep mapped to bullet-cpp (no pybullet)
   build_number: 31
 zenoh_cpp_vendor:

@@ -101,3 +101,24 @@ def test_vinca_pinning_keeps_selectors_and_replaces_shared_entries(monkeypatch, 
         "    - 3.12.*   # [not riscv64]\n"
         "    - 3.14.*\n"
     )
+
+
+def test_vinca_pinning_null_drops_shared_entry(monkeypatch, tmp_path):
+    (tmp_path / "pinning").mkdir()
+    (tmp_path / "pinning" / "conda_forge.yaml").write_text("conda_forge_pinning_version: '1'\nmigrations: []\n")
+    (tmp_path / "pinning" / "overrides.yaml").write_text(
+        "pinning_overrides:\n"
+        "  # why lua is pinned\n"
+        "  lua:\n"
+        "    - 5.4\n"
+    )
+    (tmp_path / "x").mkdir()
+    (tmp_path / "x" / "distro.yaml").write_text("pinning_overrides:\n  lua: null\n")
+    monkeypatch.setattr(rs, "SHARED", tmp_path)
+    monkeypatch.setattr(rs, "DISTROS", tmp_path)
+    # a null, like the shared ones, makes vinca-pinning-render drop the key (not a [null] variant)
+    assert rs.vinca_pinning("x").endswith(
+        "pinning_overrides:\n"
+        "  # ros-x specific (distros/x/distro.yaml)\n"
+        "  lua:\n"
+    )
