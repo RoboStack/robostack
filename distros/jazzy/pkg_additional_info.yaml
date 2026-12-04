@@ -96,7 +96,6 @@ py_trees:
     dep_name: py-trees
     max_pin: 'x.x.x'
     override_version: '2.6.0'
-qt_gui_cpp:  # rqt on PyQt6 / Qt 6
 roboplan:
   generate_dummy_package_with_run_deps:
     dep_name: roboplan-python
@@ -201,10 +200,12 @@ plansys2_tools:  # rqt on PyQt6 / Qt 6
   build_number: 32
 py_trees_ros_tutorials:  # rqt on PyQt6 / Qt 6
   build_number: 32
-python_qt_binding:  # rqt on PyQt6 / Qt 6
-  build_number: 32
-qt_gui:  # rqt on PyQt6 / Qt 6
-  build_number: 32
+python_qt_binding:  # rqt on PyQt6 / Qt 6; pyqt6 6.12 / sip 6.17
+  build_number: 34
+qt_gui:  # rqt on PyQt6 / Qt 6; pyqt6 6.12
+  build_number: 34
+qt_gui_cpp:  # rqt on PyQt6 / Qt 6; pyqt6 6.12 / sip 6.17
+  build_number: 34
 rclcpp:  # avoid GCC 15 -Werror=uninitialized in MessageMemoryStrategy::create_default()
   build_number: 32
 rclcpp_async:
@@ -255,6 +256,8 @@ rviz_visual_tools:  # rviz on Qt 6
   build_number: 32
 slam_toolbox:  # rviz on Qt 6
   build_number: 32
+spatio_temporal_voxel_layer:  # openexr 3.5
+  build_number: 34
 swri_console:  # Qt 6
   build_number: 32
 tf2_bullet:  # bullet rosdep mapped to bullet-cpp (no pybullet)
