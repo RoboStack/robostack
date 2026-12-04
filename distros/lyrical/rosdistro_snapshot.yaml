@@ -22753,9 +22753,9 @@ rqt_runtime_monitor:
   - rqt_gui
   - rqt_gui_py
   repository: https://github.com/ros-visualization/rqt_runtime_monitor
-  tag: release/lyrical/rqt_runtime_monitor/1.0.0-6
+  tag: release/lyrical/rqt_runtime_monitor/1.0.1-1
   url: https://github.com/ros2-gbp/rqt_runtime_monitor-release.git
-  version: 1.0.0
+  version: 1.0.1
 rqt_service_caller:
   dependencies:
   - ament_copyright
