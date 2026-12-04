@@ -32,10 +32,14 @@ pinning_overrides:
   onnxruntime_cpp:
     - 1.22.2  # [osx and x86_64]
     - 1.31.1  # [not (osx and x86_64)]
-  # ffmpeg 9.1 on macOS needs fontconfig/cairo built for libintl 1.0 and icu 79, which no
-  # qt-main 5.15 accepts (it needs libintl 0.25 via gst-plugins-base): mrpt_hwdrivers built
-  # with 9.1 couldn't be installed next to mrpt_gui (mola). 9.0 still works with Qt 5.
-  ffmpeg:
-    - '9.0'  # [osx]
-    - '9'  # [not osx]
+  # stay on Visual Studio 2022: this pinning's `vs` without a Windows compiler version
+  # (shared/pinning/overrides.yaml) picks VS 2026
+  c_compiler:
+    - gcc  # [linux]
+    - clang  # [osx]
+    - vs2022  # [win]
+  cxx_compiler:
+    - gxx  # [linux]
+    - clangxx  # [osx]
+    - vs2022  # [win]
 rosdistro_sync: humble/2026-11-23
