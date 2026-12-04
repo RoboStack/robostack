@@ -70,7 +70,7 @@ environments:
       - conda: https://prefix.dev/conda-forge/linux-64/patchelf-0.19.2-hee9eb32_0.conda
       - conda: https://prefix.dev/conda-forge/linux-64/python-3.14.7-hcd007b5_106_cp314.conda
       - conda: https://prefix.dev/conda-forge/linux-64/pyyaml-6.0.3-py314h93e9acf_4.conda
-      - conda: https://prefix.dev/conda-forge/linux-64/rattler-build-0.81.0-hf01adef_0.conda
+      - conda: https://prefix.dev/conda-forge/linux-64/rattler-build-0.81.0-hf01adef_1.conda
       - conda: https://prefix.dev/conda-forge/linux-64/rattler-index-0.34.9-h91e2699_0.conda
       - conda: https://prefix.dev/conda-forge/linux-64/readline-8.3-hd6e31c0_1.conda
       - conda: https://prefix.dev/conda-forge/linux-64/rhash-1.4.6-hb03c661_2.conda
@@ -150,7 +150,7 @@ environments:
       - conda: https://prefix.dev/conda-forge/linux-aarch64/patchelf-0.19.2-hfb11796_0.conda
       - conda: https://prefix.dev/conda-forge/linux-aarch64/python-3.14.7-hbec3b18_106_cp314.conda
       - conda: https://prefix.dev/conda-forge/linux-aarch64/pyyaml-6.0.3-py314ha6eade7_4.conda
-      - conda: https://prefix.dev/conda-forge/linux-aarch64/rattler-build-0.81.0-hc342849_0.conda
+      - conda: https://prefix.dev/conda-forge/linux-aarch64/rattler-build-0.81.0-hc342849_1.conda
       - conda: https://prefix.dev/conda-forge/linux-aarch64/rattler-index-0.34.9-h8ee4276_0.conda
       - conda: https://prefix.dev/conda-forge/linux-aarch64/readline-8.3-ha7194a6_1.conda
       - conda: https://prefix.dev/conda-forge/linux-aarch64/rhash-1.4.6-he30d5cf_2.conda
@@ -236,7 +236,7 @@ environments:
       - conda: https://prefix.dev/conda-forge/osx-64/openssl-3.6.5-h332eb6d_0.conda
       - conda: https://prefix.dev/conda-forge/osx-64/python-3.14.7-hafa0b4b_106_cp314.conda
       - conda: https://prefix.dev/conda-forge/osx-64/pyyaml-6.0.3-py314h5a040e6_4.conda
-      - conda: https://prefix.dev/conda-forge/osx-64/rattler-build-0.81.0-h9a0f642_0.conda
+      - conda: https://prefix.dev/conda-forge/osx-64/rattler-build-0.81.0-h063bc13_1.conda
       - conda: https://prefix.dev/conda-forge/osx-64/rattler-index-0.34.9-h425651a_0.conda
       - conda: https://prefix.dev/conda-forge/osx-64/readline-8.3-h000c2f7_1.conda
       - conda: https://prefix.dev/conda-forge/osx-64/rhash-1.4.6-ha1e9b39_2.conda
@@ -309,7 +309,7 @@ environments:
       - conda: https://prefix.dev/conda-forge/osx-arm64/openssl-3.6.5-h55eecbc_0.conda
       - conda: https://prefix.dev/conda-forge/osx-arm64/python-3.14.7-h0ae1c2c_106_cp314.conda
       - conda: https://prefix.dev/conda-forge/osx-arm64/pyyaml-6.0.3-py314he08ecf6_4.conda
-      - conda: https://prefix.dev/conda-forge/osx-arm64/rattler-build-0.81.0-h2ace698_0.conda
+      - conda: https://prefix.dev/conda-forge/osx-arm64/rattler-build-0.81.0-hab7db58_1.conda
       - conda: https://prefix.dev/conda-forge/osx-arm64/rattler-index-0.34.9-he6b9e14_0.conda
       - conda: https://prefix.dev/conda-forge/osx-arm64/readline-8.3-h8b90a29_1.conda
       - conda: https://prefix.dev/conda-forge/osx-arm64/rhash-1.4.6-h84a0fba_2.conda
@@ -380,7 +380,7 @@ environments:
       - conda: https://prefix.dev/conda-forge/win-64/openssl-3.6.5-hf411b9b_0.conda
       - conda: https://prefix.dev/conda-forge/win-64/python-3.14.7-h53f6dd8_106_cp314.conda
       - conda: https://prefix.dev/conda-forge/win-64/pyyaml-6.0.3-py314h9aa99d3_4.conda
-      - conda: https://prefix.dev/conda-forge/win-64/rattler-build-0.81.0-h9092e4c_0.conda
+      - conda: https://prefix.dev/conda-forge/win-64/rattler-build-0.81.0-h9092e4c_1.conda
       - conda: https://prefix.dev/conda-forge/win-64/rattler-index-0.34.9-h91801bb_0.conda
       - conda: https://prefix.dev/conda-forge/win-64/tk-8.6.13-h967ab96_4.conda
       - conda: https://prefix.dev/conda-forge/win-64/ucrt-10.0.26100.0-h57928b3_0.conda
@@ -936,23 +936,22 @@ packages:
   run_exports: {}
   size: 226459
   timestamp: 1795255203641
-- conda: https://prefix.dev/conda-forge/linux-64/rattler-build-0.81.0-hf01adef_0.conda
-  sha256: 4e1706b13e42d904c7ef05c624371fdf5b70e245c19f1dd6a68d00f3b1fdaa8d
-  md5: 9aa0436fcb991e9a862573efb1452b0d
+- conda: https://prefix.dev/conda-forge/linux-64/rattler-build-0.81.0-hf01adef_1.conda
+  sha256: 6d4fb178e805231ba3604b13df14231b0e499da7f2680a5c040edd5a391575c0
+  md5: cb6d12a488bf0b56a4029f4c535ca24e
   depends:
   - patchelf
   - libstdcxx >=15
   - libgcc >=15
   - __glibc >=2.17,<3.0.a0
-  - openssl >=3.5.9,<4.0a0
+  - openssl >=3.5.10,<4.0a0
   constrains:
   - __glibc >=2.17
   license: BSD-3-Clause
-  license_family: BSD
   purls: []
   run_exports: {}
-  size: 22724496
-  timestamp: 1795256844714
+  size: 22727911
+  timestamp: 1796387983352
 - conda: https://prefix.dev/conda-forge/linux-64/rattler-index-0.34.9-h91e2699_0.conda
   sha256: 9973f6868ab76392ba014561c85b3da657024d3fe988274ce0960eb8964574e0
   md5: 864d7ac2dbcb83c7543169ad05bba3ad
@@ -1531,22 +1530,21 @@ packages:
   run_exports: {}
   size: 219271
   timestamp: 1795255208159
-- conda: https://prefix.dev/conda-forge/linux-aarch64/rattler-build-0.81.0-hc342849_0.conda
-  sha256: 1a880138aa5837dff75f103d5df9b7b75403762b4465622b203c373c746ea239
-  md5: 7fca99887fb0adc4c17a03f52c90a647
+- conda: https://prefix.dev/conda-forge/linux-aarch64/rattler-build-0.81.0-hc342849_1.conda
+  sha256: b09c1b9afca3e0028d462a70b38dbec6cdaf99fd70eed5aae8baec57d83cb1d8
+  md5: 5224414a0096e0d4436a20b658a46c6a
   depends:
   - patchelf
-  - libgcc >=15
   - libstdcxx >=15
-  - openssl >=3.5.9,<4.0a0
+  - libgcc >=15
+  - openssl >=3.5.10,<4.0a0
   constrains:
   - __glibc >=2.17
   license: BSD-3-Clause
-  license_family: BSD
   purls: []
   run_exports: {}
-  size: 22205073
-  timestamp: 1795256842700
+  size: 22198734
+  timestamp: 1796387983074
 - conda: https://prefix.dev/conda-forge/linux-aarch64/rattler-index-0.34.9-h8ee4276_0.conda
   sha256: eebe89dde473dd011dd1be140db75a72eb94e678431b9bbe6db6b83f9080b391
   md5: dc2d97157423ee8fcdeae85dc81cb68b
@@ -2226,20 +2224,19 @@ packages:
   run_exports: {}
   size: 211864
   timestamp: 1795255266885
-- conda: https://prefix.dev/conda-forge/osx-64/rattler-build-0.81.0-h9a0f642_0.conda
-  sha256: f69670bc7d297df8cc8e845fcd402fbb70e2c0d646c1a47c4b25697547c77cd2
-  md5: bfdc069124b0d389419e8c3539445aa7
+- conda: https://prefix.dev/conda-forge/osx-64/rattler-build-0.81.0-h063bc13_1.conda
+  sha256: e4fdd6175beb6c27a06fc6a8641a7f038a85554580433e533f46a2c0436c2711
+  md5: 7068a1ed6e5cd5cbd49f9cea2914fe73
   depends:
   - __osx >=11.0
-  - libcxx >=21
+  - libcxx >=22
   constrains:
   - __osx >=11.0
   license: BSD-3-Clause
-  license_family: BSD
   purls: []
   run_exports: {}
-  size: 22188518
-  timestamp: 1795256902555
+  size: 22098006
+  timestamp: 1796388117959
 - conda: https://prefix.dev/conda-forge/osx-64/rattler-index-0.34.9-h425651a_0.conda
   sha256: cf95e4bb44d4d7681c9af2139d7ec71c6730f6e5c2f37952c9031f3403c54614
   md5: 717c4441960ce997b395a1f6c080685f
@@ -2716,20 +2713,19 @@ packages:
   run_exports: {}
   size: 205838
   timestamp: 1795255225849
-- conda: https://prefix.dev/conda-forge/osx-arm64/rattler-build-0.81.0-h2ace698_0.conda
-  sha256: fcb9d6f135d0798b44a907353400bd47744d73f028c78667d4c9aaebf5e66626
-  md5: 32c7aa5db55bece884704656a8db972f
+- conda: https://prefix.dev/conda-forge/osx-arm64/rattler-build-0.81.0-hab7db58_1.conda
+  sha256: d9750b29f720a1d53b1ad83c3fc19a0c525ea6564136b133e025271a3475a532
+  md5: 3dfce42d939da4518057177fbddd9c66
   depends:
   - __osx >=11.0
-  - libcxx >=21
+  - libcxx >=22
   constrains:
   - __osx >=11.0
   license: BSD-3-Clause
-  license_family: BSD
   purls: []
   run_exports: {}
-  size: 20439000
-  timestamp: 1795256863250
+  size: 20425095
+  timestamp: 1796388013496
 - conda: https://prefix.dev/conda-forge/osx-arm64/rattler-index-0.34.9-he6b9e14_0.conda
   sha256: 1af1e7e31c8516bae08e0fbe9d4a39979a0dd409c8fb13aa4ad5b3b2d448ab9e
   md5: d7c80363e4cf90e5a7162b791f2e01bb
@@ -3169,19 +3165,18 @@ packages:
   run_exports: {}
   size: 198773
   timestamp: 1795255200977
-- conda: https://prefix.dev/conda-forge/win-64/rattler-build-0.81.0-h9092e4c_0.conda
-  sha256: b0accf5e0499ceecc145ca63e4285145115c74ca324da21f94a4be5064e865c5
-  md5: b51c648bec67b704db7e6dd0129aa3dd
+- conda: https://prefix.dev/conda-forge/win-64/rattler-build-0.81.0-h9092e4c_1.conda
+  sha256: e8feb85a5642af13f1873c8b6aabbe2e717cf06006cfbe24e7fa02741cb259ea
+  md5: 596c472e47f900d4fbe535391c1711d1
   depends:
   - vc >=14.3,<15
-  - vc14_runtime >=14.44.35208
+  - vc14_runtime >=14.44.35211
   - ucrt >=10.0.20348.0
   license: BSD-3-Clause
-  license_family: BSD
   purls: []
   run_exports: {}
-  size: 23452742
-  timestamp: 1795256837700
+  size: 23483140
+  timestamp: 1796387983067
 - conda: https://prefix.dev/conda-forge/win-64/rattler-index-0.34.9-h91801bb_0.conda
   sha256: aba05f5464b1c649b3bd7cec315b99206a3c5ae82cd75a32e1464034c3c89c3d
   md5: 386fb152e09427ed965f811102d5f249
