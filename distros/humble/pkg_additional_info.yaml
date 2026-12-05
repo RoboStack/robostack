@@ -122,39 +122,363 @@ urdfdom_headers:
 # Remove build_number fields below on new full rebuild
 as2_rviz_plugins:  # rviz on Qt 6
   build_number: 26
+autoware_adapi_adaptors:
+  build_number: 29
+autoware_behavior_velocity_planner:
+  build_number: 29
+autoware_behavior_velocity_planner_common:
+  build_number: 29
+autoware_behavior_velocity_stop_line_module:
+  build_number: 29
+autoware_core:
+  build_number: 29
+autoware_core_api:
+  build_number: 29
+autoware_core_localization:
+  build_number: 29
+autoware_core_map:
+  build_number: 29
+autoware_core_perception:
+  build_number: 29
+autoware_core_planning:
+  build_number: 29
+autoware_crop_box_filter:
+  build_number: 29
+autoware_downsample_filters:
+  build_number: 29
+autoware_euclidean_cluster_object_detector:
+  build_number: 29
+autoware_ground_filter:
+  build_number: 29
+autoware_lanelet2_map_visualizer:
+  build_number: 29
+autoware_map_height_fitter:
+  build_number: 29
+autoware_map_loader:
+  build_number: 29
+autoware_motion_velocity_obstacle_stop_module:
+  build_number: 29
+autoware_motion_velocity_planner:
+  build_number: 29
+autoware_motion_velocity_planner_common:
+  build_number: 29
+autoware_ndt_scan_matcher:
+  build_number: 29
+autoware_object_recognition_utils:
+  build_number: 29
+autoware_point_types:
+  build_number: 29
+autoware_pose_initializer:
+  build_number: 29
+autoware_utils:
+  build_number: 29
+autoware_utils_pcl:
+  build_number: 29
 cartographer_ros:
   additional_cmake_args: "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON"
-  build_number: 26  # offline_node.cpp out of the shared library (duplicate gflags abort)
+  build_number: 29  # offline_node.cpp out of the shared library (duplicate gflags abort)
+chomp_motion_planner:
+  build_number: 29
+clearpath_common:
+  build_number: 29
+clearpath_generator_common:
+  build_number: 29
+clearpath_manipulators:
+  build_number: 29
+cloudini_lib:
+  build_number: 29
+cloudini_ros:
+  build_number: 29
+coal:
+  build_number: 29
+desktop:
+  build_number: 29
+desktop_full:
+  build_number: 29
+dual_laser_merger:
+  build_number: 29
+easynav:
+  build_number: 29
+easynav_bonxai_maps_manager:
+  build_number: 29
+easynav_controller:
+  build_number: 29
+easynav_core:
+  build_number: 29
+easynav_costmap_localizer:
+  build_number: 29
+easynav_costmap_maps_manager:
+  build_number: 29
+easynav_costmap_planner:
+  build_number: 29
+easynav_diagnostic_recovery:
+  build_number: 29
+easynav_fusion_localizer:
+  build_number: 29
+easynav_localizer:
+  build_number: 29
+easynav_maps_manager:
+  build_number: 29
+easynav_mhamcl_localizer:
+  build_number: 29
+easynav_mpc_controller:
+  build_number: 29
+easynav_mppi_controller:
+  build_number: 29
+easynav_nav2_bridge:
+  build_number: 29
+easynav_navmap_localizer:
+  build_number: 29
+easynav_navmap_maps_manager:
+  build_number: 29
+easynav_navmap_planner:
+  build_number: 29
+easynav_octomap_maps_manager:
+  build_number: 29
+easynav_planner:
+  build_number: 29
+easynav_recovery:
+  build_number: 29
+easynav_regulated_pp_controller:
+  build_number: 29
+easynav_routes_maps_manager:
+  build_number: 29
+easynav_sensors:
+  build_number: 29
+easynav_serest_controller:
+  build_number: 29
+easynav_simple_controller:
+  build_number: 29
+easynav_simple_localizer:
+  build_number: 29
+easynav_simple_maps_manager:
+  build_number: 29
+easynav_simple_planner:
+  build_number: 29
+easynav_simple_recovery:
+  build_number: 29
+easynav_system:
+  build_number: 29
+easynav_vff_controller:
+  build_number: 29
+franka_bringup:
+  build_number: 29
+franka_example_controllers:
+  build_number: 29
+franka_fr3_moveit_config:
+  build_number: 29
+franka_gazebo_bringup:
+  build_number: 29
+franka_gripper:
+  build_number: 29
+franka_hardware:
+  build_number: 29
+franka_ign_ros2_control:
+  build_number: 29
+franka_robot_state_broadcaster:
+  build_number: 29
+franka_ros2:
+  build_number: 29
+franka_semantic_components:
+  build_number: 29
+geometric_shapes:
+  build_number: 29
+grid_map:
+  build_number: 29
+grid_map_demos:
+  build_number: 29
+grid_map_pcl:
+  build_number: 29
 grid_map_rviz_plugin:  # rviz on Qt 6
   build_number: 26
+grid_map_sdf:
+  build_number: 29
 gz_ros2_control:  # libabseil/libprotobuf in host: _25 links libabseil 20260817 without depending on it
   build_number: 27
 gz_ros2_control_demos:  # same as gz_ros2_control
   build_number: 27
+iiwa14_moveit_config:
+  build_number: 29
+iiwa7_moveit_config:
+  build_number: 29
+kinova_gen3_6dof_robotiq_2f_85_moveit_config:
+  build_number: 29
+kinova_gen3_7dof_robotiq_2f_85_moveit_config:
+  build_number: 29
+kinova_gen3_lite_moveit_config:
+  build_number: 29
+lbr_bringup:
+  build_number: 29
+lbr_demos_cpp:
+  build_number: 29
+lbr_demos_py:
+  build_number: 29
+lbr_fri_ros2_stack:
+  build_number: 29
+lbr_moveit_cpp:
+  build_number: 29
+libfranka:
+  build_number: 29
+med14_moveit_config:
+  build_number: 29
+med7_moveit_config:
+  build_number: 29
+mola:
+  build_number: 29
+mola_bridge_ros2:
+  build_number: 29
+mola_input_rawlog:
+  build_number: 29
+mola_input_rosbag2:
+  build_number: 29
+mola_input_video:
+  build_number: 29
+mola_kernel:
+  build_number: 29
+mola_launcher:
+  build_number: 29
+mola_metric_maps:
+  build_number: 29
+mola_pose_list:
+  build_number: 29
+mola_relocalization:
+  build_number: 29
+mola_viz:
+  build_number: 29
+motion_capture_tracking:
+  build_number: 29
+moveit:
+  build_number: 29
+moveit_chomp_optimizer_adapter:
+  build_number: 29
 moveit_core:  # bullet rosdep mapped to bullet-cpp (no pybullet)
-  build_number: 26
+  build_number: 29
+moveit_hybrid_planning:
+  build_number: 29
+moveit_kinematics:
+  build_number: 29
+moveit_planners:
+  build_number: 29
+moveit_planners_chomp:
+  build_number: 29
+moveit_planners_ompl:
+  build_number: 29
+moveit_plugins:
+  build_number: 29
+moveit_py:
+  build_number: 29
+moveit_resources_prbt_ikfast_manipulator_plugin:
+  build_number: 29
+moveit_resources_prbt_moveit_config:
+  build_number: 29
+moveit_resources_prbt_pg70_support:
+  build_number: 29
+moveit_ros:
+  build_number: 29
+moveit_ros_benchmarks:
+  build_number: 29
+moveit_ros_control_interface:
+  build_number: 29
+moveit_ros_move_group:
+  build_number: 29
+moveit_ros_occupancy_map_monitor:
+  build_number: 29
+moveit_ros_perception:
+  build_number: 29
+moveit_ros_planning:
+  build_number: 29
+moveit_ros_planning_interface:
+  build_number: 29
+moveit_ros_robot_interaction:
+  build_number: 29
 moveit_ros_visualization:  # rviz on Qt 6
-  build_number: 26
+  build_number: 29
+moveit_ros_warehouse:
+  build_number: 29
+moveit_runtime:
+  build_number: 29
+moveit_servo:
+  build_number: 29
 moveit_setup_app_plugins:  # rviz on Qt 6
-  build_number: 26
+  build_number: 29
 moveit_setup_assistant:  # rviz on Qt 6
-  build_number: 26
+  build_number: 29
 moveit_setup_controllers:  # rviz on Qt 6
-  build_number: 26
+  build_number: 29
 moveit_setup_core_plugins:  # rviz on Qt 6
-  build_number: 26
+  build_number: 29
 moveit_setup_framework:  # rviz on Qt 6
-  build_number: 26
+  build_number: 29
 moveit_setup_srdf_plugins:  # rviz on Qt 6
-  build_number: 26
+  build_number: 29
+moveit_simple_controller_manager:
+  build_number: 29
+moveit_task_constructor_capabilities:
+  build_number: 29
+moveit_task_constructor_core:
+  build_number: 29
+moveit_task_constructor_demo:
+  build_number: 29
+moveit_visual_tools:
+  build_number: 29
+mp2p_icp:
+  build_number: 29
+mp2p_icp_core:
+  build_number: 29
+mp2p_icp_viz:
+  build_number: 29
 mrpt_gui:  # Qt rosdep keys on Qt 6 (MRPT's optional Qt 5 support off, as in lyrical)
   build_number: 26
+mrpt_hwdrivers:
+  build_number: 29
+mrpt_libros_bridge:
+  build_number: 29
+mrpt_maps:
+  build_number: 29
+nav2_bringup:
+  build_number: 29
+nav2_mppi_controller:
+  build_number: 29
+nav2_route:
+  build_number: 29
 nav2_rviz_plugins:  # rviz on Qt 6
   build_number: 26
+navigation2:
+  build_number: 29
+navmap_examples:
+  build_number: 29
+navmap_ros:
+  build_number: 29
 navmap_rviz_plugin:  # rviz on Qt 6
-  build_number: 26
+  build_number: 29
+navmap_tools:
+  build_number: 29
+octomap_ros:
+  build_number: 29
 octomap_rviz_plugins:  # rviz on Qt 6
-  build_number: 26
+  build_number: 29
+octomap_server:
+  build_number: 29
+onnxruntime_vendor:
+  build_number: 29
+ouster_ros:
+  build_number: 29
+pcl_conversions:
+  build_number: 29
+pcl_ros:
+  build_number: 29
+perception:
+  build_number: 29
+perception_pcl:
+  build_number: 29
+pick_ik:
+  build_number: 29
+pilz_industrial_motion_planner:
+  build_number: 29
+pilz_industrial_motion_planner_testutils:
+  build_number: 29
+pinocchio:
+  build_number: 29
 plansys2_tools:  # no Qt 5 run dependency
   build_number: 26
 python_qt_binding:  # PyQt5 compatibility layer (rqt on PyQt6); pyqt6 6.12 / sip 6.17
@@ -184,9 +508,29 @@ rtabmap:
     if: win
     then: "-DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF -DWITH_GTSAM=OFF"
     else: "-DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF"
-  build_number: 26  # built with Qt (its GUI library, for rtabmap_viz)
+  build_number: 29  # built with Qt (its GUI library, for rtabmap_viz)
+rtabmap_conversions:
+  build_number: 29
+rtabmap_demos:
+  build_number: 29
+rtabmap_examples:
+  build_number: 29
+rtabmap_launch:
+  build_number: 29
+rtabmap_odom:
+  build_number: 29
+rtabmap_ros:
+  build_number: 29
 rtabmap_rviz_plugins:  # rviz on Qt 6
-  build_number: 26
+  build_number: 29
+rtabmap_slam:
+  build_number: 29
+rtabmap_sync:
+  build_number: 29
+rtabmap_util:
+  build_number: 29
+rtabmap_viz:
+  build_number: 29
 rviz2:  # rviz on Qt 6
   build_number: 26  # rviz on Qt 6
 rviz_2d_overlay_plugins:  # rviz on Qt 6
@@ -210,13 +554,43 @@ rviz_visual_tools:  # rviz on Qt 6
 slam_toolbox:  # rviz on Qt 6
   build_number: 26
 spatio_temporal_voxel_layer:  # openexr 3.5
-  build_number: 28
+  build_number: 29
 tf2_bullet:  # bullet rosdep mapped to bullet-cpp (no pybullet)
   build_number: 26
+turtlebot3:
+  build_number: 29
+turtlebot3_cartographer:
+  build_number: 29
+turtlebot3_navigation2:
+  build_number: 29
+turtlebot4_ignition_bringup:
+  build_number: 29
+turtlebot4_navigation:
+  build_number: 29
+turtlebot4_python_tutorials:
+  build_number: 29
+turtlebot4_simulator:
+  build_number: 29
+turtlebot4_tutorials:
+  build_number: 29
 turtlesim:  # Qt 6
   build_number: 26
+ur:
+  build_number: 29
+ur_moveit_config:
+  build_number: 29
+ur_simulation_gz:
+  build_number: 29
+velodyne:
+  build_number: 29
+velodyne_pointcloud:
+  build_number: 29
 vision_msgs_rviz_plugins:  # rviz on Qt 6
   build_number: 26
+visp:
+  build_number: 29
+yasmin_pcl:
+  build_number: 29
 zenoh_cpp_vendor:
   additional_cmake_args: "-DAMENT_VENDOR_POLICY=NEVER_VENDOR_IGNORE_SATISFIED_CHECK -DUSE_SYSTEM_ZENOH=ON"
   build_number: 27  # libzenohc/libzenohcxx 1.10.2
