@@ -1,0 +1,14 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 11aa299..11d54e4 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,6 +1,9 @@
+ cmake_minimum_required(VERSION 3.10)
+ project(mocap4r2_marker_viz)
+ 
++# no dllexport annotations: export everything so MSVC writes the import libraries (LNK1181)
++set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
++
+ if(NOT CMAKE_CXX_STANDARD)
+   set(CMAKE_CXX_STANDARD 17)
+ endif()

@@ -1,0 +1,140 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 36e80da028..093a487277 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -11,8 +11,7 @@ find_package(ament_index_cpp REQUIRED)
+ find_package(moveit_core REQUIRED)
+ find_package(moveit_ros_planning REQUIRED)
+ find_package(moveit_ros_visualization REQUIRED)
+-find_package(Qt5Core REQUIRED)
+-find_package(Qt5Widgets REQUIRED)
++find_package(Qt6 COMPONENTS Core Widgets REQUIRED)
+ find_package(pluginlib REQUIRED)
+ find_package(rclcpp REQUIRED)
+ find_package(rviz_common REQUIRED)
+@@ -22,7 +21,7 @@ find_package(urdf REQUIRED)
+ 
+ set(CMAKE_INCLUDE_CURRENT_DIR ON)
+ 
+-qt5_wrap_cpp(MOC_FILES
++qt6_wrap_cpp(MOC_FILES
+     include/moveit_setup_framework/qt/helper_widgets.hpp
+     include/moveit_setup_framework/qt/setup_step_widget.hpp
+     include/moveit_setup_framework/qt/rviz_panel.hpp
+@@ -42,6 +41,10 @@ add_library(${PROJECT_NAME}
+     src/xml_syntax_highlighter.cpp
+     ${MOC_FILES}
+ )
++
++include(GenerateExportHeader)
++generate_export_header(${PROJECT_NAME})
++
+ target_include_directories(${PROJECT_NAME} PUBLIC
+   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+   $<INSTALL_INTERFACE:include>
+@@ -52,8 +55,7 @@ ament_target_dependencies(${PROJECT_NAME}
+   moveit_ros_planning
+   moveit_ros_visualization
+   pluginlib
+-  Qt5Core
+-  Qt5Widgets
++  Qt6
+   rclcpp
+   rviz_common
+   rviz_rendering
+@@ -73,6 +75,7 @@ install(FILES moveit_setup_framework_plugins.xml
+ )
+ 
+ install(DIRECTORY templates DESTINATION share/${PROJECT_NAME})
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}_export.h DESTINATION include)
+ 
+ ament_export_targets(export_moveit_setup_framework HAS_LIBRARY_TARGET)
+ install(TARGETS ${PROJECT_NAME}
+@@ -84,8 +87,8 @@ install(TARGETS ${PROJECT_NAME}
+ )
+ ament_export_include_directories(include)
+ ament_export_dependencies(rclcpp)
+-ament_export_dependencies(Qt5Core)
+-ament_export_dependencies(Qt5Widgets)
++ament_export_dependencies(Qt6Core)
++ament_export_dependencies(Qt6Widgets)
+ ament_export_dependencies(moveit_common)
+ ament_export_dependencies(moveit_core)
+ ament_export_dependencies(moveit_ros_planning)
+diff --git a/include/moveit_setup_framework/qt/setup_step_widget.hpp b/include/moveit_setup_framework/qt/setup_step_widget.hpp
+index f32e7b5ad3..c6f472682d 100644
+--- a/include/moveit_setup_framework/qt/setup_step_widget.hpp
++++ b/include/moveit_setup_framework/qt/setup_step_widget.hpp
+@@ -40,12 +40,14 @@
+ #include <moveit_setup_framework/qt/rviz_panel.hpp>
+ #include <QWidget>
+ 
++#include <moveit_setup_framework_export.h>
++
+ namespace moveit_setup
+ {
+ /**
+  * @brief The GUI code for one SetupStep
+  */
+-class SetupStepWidget : public QWidget
++class MOVEIT_SETUP_FRAMEWORK_EXPORT SetupStepWidget : public QWidget
+ {
+   Q_OBJECT
+ public:
+diff --git a/include/moveit_setup_framework/qt/xml_syntax_highlighter.hpp b/include/moveit_setup_framework/qt/xml_syntax_highlighter.hpp
+index 0ec322cc2e..a7474edaf9 100644
+--- a/include/moveit_setup_framework/qt/xml_syntax_highlighter.hpp
++++ b/include/moveit_setup_framework/qt/xml_syntax_highlighter.hpp
+@@ -63,7 +63,7 @@ private:
+   using Rules = std::map<int, Rule>;
+   Rules rules;
+ 
+-  Rules::const_iterator highlight(Rules::const_iterator active, QStringRef text, int start, bool search_end, int& end);
++  Rules::const_iterator highlight(Rules::const_iterator active, QStringView text, int start, bool search_end, int& end);
+ };
+ 
+ }  // namespace moveit_setup
+diff --git a/include/moveit_setup_framework/templates.hpp b/include/moveit_setup_framework/templates.hpp
+index fb90a75703..695f7a9cfb 100644
+--- a/include/moveit_setup_framework/templates.hpp
++++ b/include/moveit_setup_framework/templates.hpp
+@@ -38,6 +38,8 @@
+ #include <moveit_setup_framework/generated_file.hpp>
+ #include <string>
+ 
++#include <moveit_setup_framework_export.h>
++
+ namespace moveit_setup
+ {
+ /**
+@@ -69,7 +71,7 @@ public:
+ 
+   bool write() override;
+ 
+-  static std::vector<TemplateVariable> variables_;
++  static MOVEIT_SETUP_FRAMEWORK_EXPORT std::vector<TemplateVariable> variables_;
+ };
+ 
+ }  // namespace moveit_setup
+diff --git a/src/xml_syntax_highlighter.cpp b/src/xml_syntax_highlighter.cpp
+index 50994498ae..cf91c6dc38 100644
+--- a/src/xml_syntax_highlighter.cpp
++++ b/src/xml_syntax_highlighter.cpp
+@@ -64,7 +64,7 @@ void XmlSyntaxHighlighter::addTag(const QString& tag, const QTextCharFormat& for
+ }
+ 
+ XmlSyntaxHighlighter::Rules::const_iterator
+-XmlSyntaxHighlighter::highlight(Rules::const_iterator active, QStringRef text, int start, bool search_end, int& end)
++XmlSyntaxHighlighter::highlight(Rules::const_iterator active, QStringView text, int start, bool search_end, int& end)
+ {
+   int offset = end;    // when passed, end indicates the end of the opening expression
+   auto next = active;  // return value: active rule at end of text
+@@ -121,7 +121,7 @@ void XmlSyntaxHighlighter::highlightBlock(const QString& text)
+ {
+   Rules::const_iterator active = previousBlockState() < 0 ? rules.end() : rules.find(previousBlockState());
+   int unused = 0;
+-  active = highlight(active, QStringRef(&text, 0, text.size()), 0, active != rules.cend(), unused);
++  active = highlight(active, QStringView(text), 0, active != rules.cend(), unused);
+   setCurrentBlockState(active != rules.cend() ? active->first : -1);
+ }
+ 
