@@ -1,10 +1,10 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 793044c..8796e32 100644
+index cfc1b11..cc1f8e1 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -1,6 +1,11 @@
- cmake_minimum_required(VERSION 3.5)
- project(sick_safetyscanners2)
+@@ -5,6 +5,11 @@ if(POLICY CMP0167)
+   cmake_policy(SET CMP0167 NEW)
+ endif()
  
 +# M_PI, and no min/max or ERROR (wingdi.h) macros from the Windows headers
 +if(MSVC)
