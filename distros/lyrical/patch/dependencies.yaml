@@ -45,13 +45,13 @@ gz_dartsim_vendor:
   add_host: ["dartsim-cpp", "eigen-abi-devel"]
   add_run: ["dartsim-cpp"]
 gz_fuel_tools_vendor:
-  add_host: ["gz-fuel-tools 11.*"]
+  add_host: ["gz-fuel-tools 11.*", "libabseil", "libprotobuf"]
   add_run: ["gz-fuel-tools 11.*"]
 gz_gui_vendor:
   # libabseil/libprotobuf in host so the pins pick the matching conda-forge build:
   # unpinned, the solver takes the newest (e.g. libgz-msgs 12.1.0, only built for
   # libabseil 20260817), which nothing pinned to 20260526 can install next to it.
-  # Same for the other gz vendors that link them.
+  # Same for the other gz vendors that link them or pull in libgz-msgs (fuel_tools).
   add_host: ["gz-gui 10.*", "libabseil", "libprotobuf"]
   add_run: ["gz-gui 10.*"]
 gz_launch_vendor:
