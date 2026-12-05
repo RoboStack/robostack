@@ -1,13 +1,11 @@
 diff --git a/pymavlink/generator/CPP11/include_v2.0/msgmap.hpp b/pymavlink/generator/CPP11/include_v2.0/msgmap.hpp
-index 91ce908..4506a52 100644
+index dd3bf89..5ea7a8a 100644
 --- a/pymavlink/generator/CPP11/include_v2.0/msgmap.hpp
 +++ b/pymavlink/generator/CPP11/include_v2.0/msgmap.hpp
-@@ -4,7 +4,14 @@
- #include <algorithm>
+@@ -5,6 +5,13 @@
  #ifdef FREEBSD
  #include <sys/endian.h>
--#elif __APPLE__
-+#elif defined(__APPLE__)
+ #elif defined(__APPLE__) && __APPLE__
 +#include <libkern/OSByteOrder.h>
 +#define htole16(x) OSSwapHostToLittleInt16(x)
 +#define htole32(x) OSSwapHostToLittleInt32(x)

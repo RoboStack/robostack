@@ -44,19 +44,23 @@ gz_dartsim_vendor:
   add_host: ["dartsim-cpp", "eigen-abi-devel"]
   add_run: ["dartsim-cpp"]
 gz_fuel_tools_vendor:
-  add_host: ["gz-fuel-tools 11.*"]
+  # libabseil/libprotobuf in host so the pins pick the matching conda-forge build:
+  # unpinned, the solver takes the newest (e.g. libgz-msgs 12.1.0, only built for
+  # libabseil 20260817), which nothing pinned to 20260526 can install next to it.
+  # Same for the other gz vendors that link them or pull in libgz-msgs (fuel_tools).
+  add_host: ["gz-fuel-tools 11.*", "libabseil", "libprotobuf"]
   add_run: ["gz-fuel-tools 11.*"]
 gz_gui_vendor:
-  add_host: ["gz-gui 10.*"]
+  add_host: ["gz-gui 10.*", "libabseil", "libprotobuf"]
   add_run: ["gz-gui 10.*"]
 gz_launch_vendor:
-  add_host: ["gz-launch 9.*"]
+  add_host: ["gz-launch 9.*", "libabseil", "libprotobuf"]
   add_run: ["gz-launch 9.*"]
 gz_math_vendor:
   add_host: ["gz-math 9.*"]
   add_run: ["gz-math 9.*"]
 gz_msgs_vendor:
-  add_host: ["gz-msgs 12.*"]
+  add_host: ["gz-msgs 12.*", "libabseil", "libprotobuf"]
   add_run: ["gz-msgs 12.*"]
 gz_ogre_next_vendor:
   add_host: ["ogre-next"]
@@ -81,16 +85,16 @@ gz_ros2_control_demos:
   # Same as gz_ros2_control.
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libabseil", "libprotobuf"]
 gz_sensors_vendor:
-  add_host: ["gz-sensors 10.*"]
+  add_host: ["gz-sensors 10.*", "libabseil", "libprotobuf"]
   add_run: ["gz-sensors 10.*"]
 gz_sim_vendor:
-  add_host: ["libgz-sim 10.*"]
+  add_host: ["libgz-sim 10.*", "libabseil", "libprotobuf"]
   add_run: ["libgz-sim 10.*"]
 gz_tools_vendor:
   add_host: ["gz-tools 2.*"]
   add_run: ["gz-tools 2.*"]
 gz_transport_vendor:
-  add_host: ["libgz-transport 15.*"]
+  add_host: ["libgz-transport 15.*", "libabseil", "libprotobuf"]
   add_run: ["libgz-transport 15.*"]
 gz_utils_vendor:
   add_host: ["gz-utils 4.*"]
