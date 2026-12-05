@@ -1,0 +1,15 @@
+diff --git a/cmake/gateway_core.cmake b/cmake/gateway_core.cmake
+index 65f8bdc..b88b906 100644
+--- a/cmake/gateway_core.cmake
++++ b/cmake/gateway_core.cmake
+@@ -123,6 +123,10 @@ target_link_libraries(gateway_core
+     SQLite::SQLite3
+     Threads::Threads
+     ${CMAKE_DL_LIBS}
++    # cpp-httplib's async client name resolution (getaddrinfo_a/gai_suspend/
++    # gai_error/gai_cancel) is glibc-only and, on this toolchain, still needs
++    # explicit -lanl even though the symbols live in glibc itself.
++    $<$<PLATFORM_ID:Linux>:anl>
+ )
+ 
+ # The public headers use C++17, so every consumer compiles as C++17 or newer.
