@@ -1,64 +1,15 @@
-diff --git a/src/plansys2_core/PddlRequirements.cpp b/src/plansys2_core/PddlRequirements.cpp
-index df789c2..5c4ee6e 100644
---- a/src/plansys2_core/PddlRequirements.cpp
-+++ b/src/plansys2_core/PddlRequirements.cpp
-@@ -16,6 +16,8 @@
- 
- #include <cctype>
- #include <charconv>
-+#include <locale>
-+#include <sstream>
- #include <set>
- #include <string>
- #include <vector>
-@@ -60,8 +62,17 @@ std::vector<std::string> tokenize(const std::string & text)
- bool is_number(const std::string & token)
- {
-   double value = 0.0;
-+#ifdef __APPLE__
-+  // libc++ has no floating-point std::from_chars on macOS ("introduced in macOS 99.0");
-+  // parse with the classic locale so a comma-decimal locale does not change the result
-+  std::istringstream stream(token);
-+  stream.imbue(std::locale::classic());
-+  stream >> std::noskipws >> value;
-+  return !token.empty() && !stream.fail() && stream.eof();
-+#else
-   const auto [ptr, ec] = std::from_chars(token.data(), token.data() + token.size(), value);
-   return ec == std::errc() && ptr == token.data() + token.size();
-+#endif
- }
- 
- bool is_comparison(const std::string & token)
 diff --git a/src/plansys2_core/PlanSolverBase.cpp b/src/plansys2_core/PlanSolverBase.cpp
-index 5402d9d..018504c 100644
 --- a/src/plansys2_core/PlanSolverBase.cpp
 +++ b/src/plansys2_core/PlanSolverBase.cpp
-@@ -40,7 +40,13 @@
- 
- using namespace std::chrono_literals;  // NOLINT
- 
-+#ifdef __APPLE__
-+// A shared library on macOS has no direct access to environ
-+#include <crt_externs.h>
-+#define environ (*_NSGetEnviron())
-+#else
- extern char ** environ;
-+#endif
- 
- namespace plansys2
- {
-@@ -120,7 +126,14 @@ bool PlanSolverBase::execute_planner(
+@@ -120,7 +120,10 @@
    }
  
    int pipe_fd[2];
-+#ifdef __APPLE__
-+  // No pipe2() on macOS
-+  if (pipe(pipe_fd) == -1 ||
-+    fcntl(pipe_fd[0], F_SETFD, FD_CLOEXEC) == -1 || fcntl(pipe_fd[1], F_SETFD, FD_CLOEXEC) == -1)
+-  if (pipe2(pipe_fd, O_CLOEXEC) == -1) {
++  // RoboStack: pipe2 is missing from older macOS SDKs
++  if (pipe(pipe_fd) == -1 || fcntl(pipe_fd[0], F_SETFD, FD_CLOEXEC) == -1 ||
++    fcntl(pipe_fd[1], F_SETFD, FD_CLOEXEC) == -1)
 +  {
-+#else
-   if (pipe2(pipe_fd, O_CLOEXEC) == -1) {
-+#endif
      RCLCPP_ERROR(logger, "Cannot create pipe for the planner: %s", std::strerror(errno));
      close(output_fd);
      return false;
