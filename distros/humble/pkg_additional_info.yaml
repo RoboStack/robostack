@@ -2,8 +2,37 @@ apriltag:
   generate_dummy_package_with_run_deps:
     dep_name: apriltag
     max_pin: 'x.x.x'
+as2_behaviors_trajectory_generation:
+  # conda-forge's NLopt (and glog, gflags) for the dynamic_trajectory_generator it fetches, so that
+  # doesn't build NLopt itself (fails with CMake 4); see patch/ros2-as2-behaviors-trajectory-generation.patch
+  add_host: ["nlopt", "glog", "gflags"]
+  add_run: ["nlopt", "glog", "gflags"]
+autoware_trajectory:
+  remove_host: ["ros2-tl-expected"]
+  remove_run: ["ros2-tl-expected"]
+  add_host: ["cpp-expected"]
+  add_run: ["cpp-expected"]
+aws_sdk_cpp_vendor:
+  add_host: ["aws-sdk-cpp"]
+  add_run: ["aws-sdk-cpp"]
+backward_ros:
+  # binutils linux-only: -liberty not found on macOS.
+  add_host: ["${{ 'binutils' if linux }}", "${{ 'elfutils' if linux }}", "ros2-ament-cmake-libraries"]
+behaviortree_cpp_v3:
+  add_host: ["libboost-devel", "cppzmq"]
+  add_run: ["libboost"]
+cartographer:
+  # Dummy package; drop unpinned lua/gflags, they conflict with the real cartographer's pins.
+  remove_host: ["lua", "gflags"]
+  remove_run: ["lua", "gflags"]
 cartographer_ros:
   additional_cmake_args: "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON"
+  add_host: ["cartographer 2.*", "libboost-devel"]
+console_bridge_vendor:
+  add_host: ["console_bridge"]
+  add_run: ["console_bridge"]
+depthai:
+  add_host: ["${{ 'elfutils' if linux }}"]
 eigenpy:
   generate_dummy_package_with_run_deps:
     dep_name: eigenpy
@@ -14,12 +43,29 @@ fastrtps:
   additional_cmake_args:
     if: unix
     then: '-DCMAKE_CXX_FLAGS="-include cstdint"'
+foxglove_bridge:
+  add_host: ["ros2-ament-cmake"]
+generate_parameter_library:
+  remove_host: ["ros2-tl-expected"]
+  remove_run: ["ros2-tl-expected"]
+  add_host: ["cpp-expected"]
+  add_run: ["cpp-expected"]
+geometric_shapes:
+  add_host: ["libboost-devel", "octomap"]
 gtsam:
   generate_dummy_package_with_run_deps:
     dep_name: gtsam
     max_pin: 'x.x'
     # humble is on 4.2.0, but we stick to 4.2.1 for compat with the rest of conda-forge
     override_version: '4.2.1'
+gz_ros2_control:
+  # Links libprotobuf and libabseil directly (through ignition-msgs' generated headers),
+  # but only gets them transitively, so neither the pins nor their run_exports
+  # apply (same as ros_gz_bridge in shared/pkg_additional_info.yaml).
+  add_host: ["libabseil", "libprotobuf"]
+gz_ros2_control_demos:
+  # Same as gz_ros2_control.
+  add_host: ["libabseil", "libprotobuf"]
 hpp_fcl:
   generate_dummy_package_with_run_deps:
     dep_name: hpp-fcl
@@ -45,11 +91,28 @@ ignition_cmake2_vendor:
   additional_cmake_args: "-DAMENT_VENDOR_POLICY=NEVER_VENDOR_IGNORE_SATISFIED_CHECK -DBUILD_TESTING=OFF"
 ignition_math6_vendor:
   additional_cmake_args: "-DAMENT_VENDOR_POLICY=NEVER_VENDOR_IGNORE_SATISFIED_CHECK -DBUILD_TESTING=OFF"
+image_view:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+  # Depends on opencv with gui support, see  https://github.com/ros-perception/image_pipeline/blob/746268fcfd21b389bc39ae60bb6345a53c838558/image_view/src/stereo_view_node.cpp#L253
+  add_run: ["libopencv * *qt6*"]
+intra_process_demo:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+  # Depends on opencv with gui support, see https://github.com/ros2/demos/blob/8f361a1ece2daae54016959f3ea9ab2e7692ddbb/intra_process_demo/include/image_pipeline/image_view_node.hpp#L58
+  add_run: ["libopencv * *qt6*"]
 kairos:
   # floating-point std::from_chars: libc++ marks it unavailable on macOS, conda-forge's libc++ has it
   additional_cmake_args:
     if: osx
     then: "-DCMAKE_CXX_FLAGS_INIT=-D_LIBCPP_DISABLE_AVAILABILITY"
+kdl_parser:
+  # package.xml doesn't declare eigen3_cmake_module, but orocos_kdl_vendor's cmake needs it.
+  add_host: ["ros2-eigen3-cmake-module"]
+lbr_description:
+  remove_run: ["ros2-gz-ros2-control"]
+  add_run: ["${{ 'ros2-gz-ros2-control' if linux }}"]
+lbr_ros2_control:
+  add_host: ["ros2-kinematics-interface"]
+  add_run: ["ros2-kinematics-interface"]
 libcamera:
   generate_dummy_package_with_run_deps:
     dep_name: libcamera
@@ -59,13 +122,26 @@ libcamera:
     override_version: '0.5.0'
 libg2o:
   additional_cmake_args: "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON"
+  add_host: ["${{ 'libglu' if linux }}", "${{ 'freeglut' if not osx }}"]
 librealsense2:
   generate_dummy_package_with_run_deps:
     dep_name: librealsense
     max_pin: 'x.x'
+libstatistics_collector:
+  add_host: ["ros2-yaml-cpp-vendor"]
 mimick_vendor:
   # its FetchContent'd mimick has cmake_minimum_required < 3.5 (CMake 4 rejects that)
   additional_cmake_args: "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+  add_build: ["vcstool"]
+moveit_visual_tools:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+nav2_constrained_smoother:
+  add_host: ["${{ 'openblas' if win }}"]
+nav2_rviz_plugins:
+  # QStateMachine: Qt 6's StateMachine module
+  add_host: ["qt6-scxml"]
+nav2_util:
+  add_host: ["libboost-devel"]
 octomap:
   generate_dummy_package_with_run_deps:
     dep_name: octomap
@@ -78,6 +154,19 @@ ompl:
     max_pin: 'x.x'
     # OMPL 2 is rebuilt for Boost 1.90 on all supported platforms.
     override_version: '2.0.1'
+opennav_coverage:
+  # package.xml misses deps that CMakeLists.txt finds
+  add_host: [ros2-rclcpp-components, ros2-std-msgs, ros2-visualization-msgs]
+  add_run: [ros2-rclcpp-components, ros2-std-msgs, ros2-visualization-msgs]
+openvdb_vendor:
+  add_host: ["openvdb"]
+parameter_traits:
+  remove_host: ["ros2-tl-expected"]
+  remove_run: ["ros2-tl-expected"]
+  add_host: ["cpp-expected"]
+  add_run: ["cpp-expected"]
+pcl_conversions:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libboost-devel"]
 plansys2_core:
   # floating-point std::from_chars: libc++ marks it unavailable on macOS, conda-forge's libc++ has it
   additional_cmake_args:
@@ -93,6 +182,21 @@ plansys2_popf_plan_solver:
   additional_cmake_args:
     if: osx
     then: "-DCMAKE_CXX_FLAGS_INIT=-D_LIBCPP_DISABLE_AVAILABILITY"
+plotjuggler:
+  # PlotJuggler 3.17 is Qt5-only (find_package(Qt5 ...)); the Qt rosdep keys map to Qt6
+  remove_host: ["qt6-main"]
+  remove_run: ["qt6-main"]
+  add_host: ["libxcb", "${{ 'elfutils' if linux }}", "ros2-ros-workspace", "git-lfs", "qt-main"]
+  add_run: ["qt-main"]
+plotjuggler_ros:
+  # Qt5-only like plotjuggler, which it links
+  remove_host: ["qt6-main"]
+  remove_run: ["qt6-main"]
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "qt-main"]  # GL: as in shared/
+  add_run: ["qt-main"]
+polygon_rviz_plugins:
+  add_host: ["libgl-devel"]
+  add_run: ["libgl-devel"]
 proxsuite:
   generate_dummy_package_with_run_deps:
     dep_name: proxsuite
@@ -105,15 +209,75 @@ py_trees:
     dep_name: py-trees
     max_pin: 'x.x.x'
     override_version: 2.6.0
+  add_host: ["hatchling"]  # 2.6 builds with hatchling (as in jazzy/lyrical)
+py_trees_js:
+  add_host: ["hatchling"]
+rcl:
+  add_host: ["ros2-yaml-cpp-vendor"]
+rcl_action:
+  add_host: ["ros2-yaml-cpp-vendor"]
+rclc:
+  add_host: ["ros2-yaml-cpp-vendor"]
+rclcpp:
+  add_host: ["ros2-yaml-cpp-vendor"]
+rclcpp_action:
+  add_host: ["ros2-yaml-cpp-vendor"]
+rclpy:
+  add_host: ["typing_extensions"]
+  add_run: ["typing_extensions"]
+rmf_traffic_editor:
+  # 1.9 is Qt5-only (find_package(Qt5 ...), QRegExp etc.; Qt6 from 1.14); the Qt rosdep keys map to Qt6
+  remove_host: ["qt6-main"]
+  remove_run: ["qt6-main"]
+  add_host: ["qt-main"]
+  add_run: ["qt-main"]
+rmw_implementation:
+  add_host:
+  - "ros2-yaml-cpp-vendor"
+  - "fmt"
+ros_gz_sim:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+ros_ign_gazebo:
+  add_host: ["ros2-std-msgs", "ros2-rclcpp", "${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+ros_ign_interfaces:
+  add_host: ["ros2-rcl-interfaces"]
 rtabmap:
   additional_cmake_args:
     if: win
     then: "-DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF -DWITH_GTSAM=OFF"
     else: "-DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF"
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ceres-solver", "${{ 'libdc1394' if not win }}", "libusb", "vtk"]
+  remove_host: ["ros2-qt-gui-cpp"]
+  remove_run: ["ros2-qt-gui-cpp"]
+rtabmap_viz:  # find_package(RTABMap COMPONENTS gui): needs rtabmap built with Qt, built before it in parallel CI builds
+  add_host: ["ros2-rtabmap"]
+  add_run: ["ros2-rtabmap"]
+rviz_ogre_vendor:
+  add_host: ["zlib", "freeimage", "freetype", "assimp", "zziplib", "pugixml", "${{ 'libglu' if linux }}"]
+  add_build: ["vcstool"]
+  add_run: ["assimp"]
+slam_toolbox:
+  add_build: ["${{ 'qt6-main' if (build_platform != target_platform) }}"]
+  # libblas/libcblas: picks up the netlib pin; the blas-devel ceres brings in otherwise resolves
+  # to BLIS, whose libblas aborts at load (CPU detection) on some aarch64 hosts and breaks `import numpy`
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libblas", "libcblas"]
+spatio_temporal_voxel_layer:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "openvdb"]
+spdlog_vendor:
+  add_host: ["spdlog"]
+  add_run: ["spdlog"]
+tracetools:
+  remove_host: ["pkg-config"]
 turtlebot3_node:  # odometry.cpp uses M_PI
   additional_cmake_args:
     if: win
     then: "-DCMAKE_CXX_FLAGS_INIT=/D_USE_MATH_DEFINES"
+uncrustify_vendor:
+  add_host: ["uncrustify"]
+  add_run: ["uncrustify"]
+ur_moveit_config:
+  add_host: ["ros2-rclpy"]
+  add_run: ["ros2-rclpy"]
 urdfdom:
   generate_dummy_package_with_run_deps:
     dep_name: urdfdom
@@ -125,6 +289,11 @@ urdfdom_headers:
     dep_name: urdfdom_headers
     max_pin: 'x.x'
     override_version: '3.0.0'
+vision_msgs_rviz_plugins:
+  add_build: ["${{ 'qt6-main' if (build_platform != target_platform) }}"]
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+warehouse_ros_sqlite:
+  add_host: ["ros2-sqlite3-vendor"]
+  add_run: ["ros2-sqlite3-vendor"]
 zenoh_cpp_vendor:
   additional_cmake_args: "-DAMENT_VENDOR_POLICY=NEVER_VENDOR_IGNORE_SATISFIED_CHECK -DUSE_SYSTEM_ZENOH=ON"
-# Remove build_number fields below on new full rebuild
