@@ -29,3 +29,36 @@ index df789c2..5c4ee6e 100644
  }
  
  bool is_comparison(const std::string & token)
+diff --git a/src/plansys2_core/PlanSolverBase.cpp b/src/plansys2_core/PlanSolverBase.cpp
+index 5402d9d..018504c 100644
+--- a/src/plansys2_core/PlanSolverBase.cpp
++++ b/src/plansys2_core/PlanSolverBase.cpp
+@@ -40,7 +40,13 @@
+ 
+ using namespace std::chrono_literals;  // NOLINT
+ 
++#ifdef __APPLE__
++// A shared library on macOS has no direct access to environ
++#include <crt_externs.h>
++#define environ (*_NSGetEnviron())
++#else
+ extern char ** environ;
++#endif
+ 
+ namespace plansys2
+ {
+@@ -120,7 +126,14 @@ bool PlanSolverBase::execute_planner(
+   }
+ 
+   int pipe_fd[2];
++#ifdef __APPLE__
++  // No pipe2() on macOS
++  if (pipe(pipe_fd) == -1 ||
++    fcntl(pipe_fd[0], F_SETFD, FD_CLOEXEC) == -1 || fcntl(pipe_fd[1], F_SETFD, FD_CLOEXEC) == -1)
++  {
++#else
+   if (pipe2(pipe_fd, O_CLOEXEC) == -1) {
++#endif
+     RCLCPP_ERROR(logger, "Cannot create pipe for the planner: %s", std::strerror(errno));
+     close(output_fd);
+     return false;
