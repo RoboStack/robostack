@@ -27,6 +27,11 @@ pinning_overrides:
   # macOS builds for our pythons: with 1.11 a package linking lz4-c directly cannot be
   # installed next to pcl/vtk (ros2-desktop-full test). Drop with the vtk/pinning bump.
   lz4_c: ['1.10']
+  # libopencv 5.0.0 is only built for libabseil 20260526 against openvino <=2026.4.0 and
+  # libjxl 0.12, while ffmpeg 9.1 (for 20260526) needs openvino 2026.4.1 and libjxl 0.13:
+  # with ffmpeg 9.1, gz_common_vendor and the opencv packages cannot be installed together
+  # (ros2-desktop-full test). Drop with the libabseil/pinning bump.
+  ffmpeg: ['9.0']
   # wxwidgets >= 3.3.2 (and the newest 3.3.1 builds) need gst-plugins-base 1.28 on Linux,
   # which no qt-main 5.15 accepts; keeps wxWidgets users (mrpt_gui) installable next to the
   # packages still on Qt5 (plotjuggler)

@@ -379,7 +379,7 @@ fastjet_cxx:
 feynhiggs:
   - '2.19'
 ffmpeg:
-  - '9'
+  - '9.0'
 fftw:
   - 3
 flann:
