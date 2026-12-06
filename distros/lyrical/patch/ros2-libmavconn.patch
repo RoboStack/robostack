@@ -13,20 +13,21 @@ index d349d81..607b852 100644
  # Allow GNU extensions (-std=gnu++20)
  set(CMAKE_C_EXTENSIONS ON)
 diff --git a/include/mavconn/thread_utils.hpp b/include/mavconn/thread_utils.hpp
-index d121768..654b8c9 100644
+index f0678c8..ce2e7b8 100644
 --- a/include/mavconn/thread_utils.hpp
 +++ b/include/mavconn/thread_utils.hpp
-@@ -20,7 +20,9 @@
+@@ -20,8 +20,10 @@
  #ifndef MAVCONN__THREAD_UTILS_HPP_
  #define MAVCONN__THREAD_UTILS_HPP_
  
 +#ifndef _WIN32
  #include <pthread.h>
+ #include <sched.h>
 +#endif
  
  #include <array>
- #include <cstdio>
-@@ -74,14 +76,20 @@ std::string format(const std::string & fmt, Args... args)
+ #include <cerrno>
+@@ -76,14 +78,20 @@ std::string format(const std::string & fmt, Args... args)
  template<typename ... Args>
  bool set_this_thread_name(const std::string & name, Args && ... args)
  {

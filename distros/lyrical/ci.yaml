@@ -23,4 +23,9 @@ full_rebuild: false
 #
 # Remember that dependents are not rebuilt automatically: evict them as well if
 # they must pick up the change.
-evict_cache: []
+evict_cache:  # #275: built against ffmpeg 9.1 before the ffmpeg pin went to 9.0
+  - ffmpeg_encoder_decoder
+  - gz_common_vendor
+  - mrpt_hwdrivers
+  - usb_cam
+  - web_video_server

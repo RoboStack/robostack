@@ -34,22 +34,26 @@ gz_dartsim_vendor:
   add_host: ["dartsim-cpp"]
   add_run: ["dartsim-cpp"]
 gz_fuel_tools_vendor:
-  add_host: ["gz-fuel-tools9"]
+  # libabseil/libprotobuf in host so the pins pick the matching conda-forge build:
+  # unpinned, the solver takes the newest (e.g. libgz-msgs 12.1.0, only built for
+  # libabseil 20260817), which nothing pinned to 20260526 can install next to it.
+  # Same for the other gz vendors that link them or pull in libgz-msgs (fuel_tools).
+  add_host: ["gz-fuel-tools9", "libabseil", "libprotobuf"]
   add_run: ["gz-fuel-tools9"]
 gz_gui_vendor:
   # Gazebo Harmonic's gz-gui8 is Qt5; the Qt rosdep keys map to Qt6
   remove_host: ["qt6-main"]
   remove_run: ["qt6-main"]
-  add_host: ["gz-gui8", "qt-main"]
+  add_host: ["gz-gui8", "qt-main", "libabseil", "libprotobuf"]
   add_run: ["gz-gui8", "qt-main"]
 gz_launch_vendor:
-  add_host: ["gz-launch7"]
+  add_host: ["gz-launch7", "libabseil", "libprotobuf"]
   add_run: ["gz-launch7"]
 gz_math_vendor:
   add_host: ["gz-math7"]
   add_run: ["gz-math7"]
 gz_msgs_vendor:
-  add_host: ["gz-msgs10"]
+  add_host: ["gz-msgs10", "libabseil", "libprotobuf"]
   add_run: ["gz-msgs10"]
 gz_ogre_next_vendor:
   # wraps conda-forge's ogre-next (no OGRE-Next build): no shaderc, as in lyrical
@@ -81,19 +85,19 @@ gz_ros2_control_demos:
   # Same as gz_ros2_control.
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libabseil", "libprotobuf"]
 gz_sensors_vendor:
-  add_host: ["gz-sensors8"]
+  add_host: ["gz-sensors8", "libabseil", "libprotobuf"]
   add_run: ["gz-sensors8"]
 gz_sim_vendor:
   # Gazebo Harmonic's gz-gui8 is Qt5; the Qt rosdep keys map to Qt6
   remove_host: ["qt6-main"]
   remove_run: ["qt6-main"]
-  add_host: ["gz-sim8", "qt-main"]
+  add_host: ["gz-sim8", "qt-main", "libabseil", "libprotobuf"]
   add_run: ["gz-sim8", "qt-main"]
 gz_tools_vendor:
   add_host: ["gz-tools2"]
   add_run: ["gz-tools2"]
 gz_transport_vendor:
-  add_host: ["gz-transport13"]
+  add_host: ["gz-transport13", "libabseil", "libprotobuf"]
   add_run: ["gz-transport13"]
 gz_utils_vendor:
   add_host: ["gz-utils2"]
