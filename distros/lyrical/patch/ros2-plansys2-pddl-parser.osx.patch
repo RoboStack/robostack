@@ -1,0 +1,42 @@
+diff --git a/src/plansys2_pddl_parser/Utils.cpp b/src/plansys2_pddl_parser/Utils.cpp
+index e4e5e70..b3282f1 100644
+--- a/src/plansys2_pddl_parser/Utils.cpp
++++ b/src/plansys2_pddl_parser/Utils.cpp
+@@ -18,6 +18,7 @@
+ #include <array>
+ #include <charconv>
+ #include <cmath>
++#include <cstdlib>
+ #include <functional>
+ #include <iostream>
+ #include <limits>
+@@ -361,8 +362,17 @@ bool parseNumber(const std::string & text, double & value)
+   double parsed = 0.0;
+   const char * first = text.data() + begin;
+   const char * last = text.data() + end;
++#ifdef __APPLE__
++  // libc++ has no floating-point std::from_chars on macOS ("introduced in macOS 99.0")
++  const std::string number(first, last);
++  char * number_end = nullptr;
++  parsed = std::strtod(number.c_str(), &number_end);
++  const bool ok = number_end == number.c_str() + number.size();
++  if (!ok || !std::isfinite(parsed)) {
++#else
+   auto [ptr, ec] = std::from_chars(first, last, parsed, std::chars_format::general);
+   if (ec != std::errc() || ptr != last || !std::isfinite(parsed)) {
++#endif
+     return false;
+   }
+   value = parsed;
+@@ -742,7 +752,11 @@ std::string numberToString(double value, int decimals)
+   if (decimals >= 0) {
+     auto written = std::to_chars(first, last, value, std::chars_format::fixed, decimals);
+     double read_back = 0.0;
++#ifdef __APPLE__
++    read_back = std::strtod(std::string(first, written.ptr).c_str(), nullptr);
++#else
+     std::from_chars(first, written.ptr, read_back);
++#endif
+     if (read_back == value) {
+       return std::string(first, written.ptr);
+     }
