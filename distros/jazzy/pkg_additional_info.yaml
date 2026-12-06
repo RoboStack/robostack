@@ -2,17 +2,95 @@ apriltag:
   generate_dummy_package_with_run_deps:
     dep_name: apriltag
     max_pin: 'x.x.x'
+autoware_utils_debug:
+  add_host: ["fmt"]
+autoware_utils_pcl:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+backward_ros:
+  # binutils linux-only: -liberty not found on macOS.
+  add_host: ["${{ 'binutils' if linux }}", "${{ 'elfutils' if linux }}", "ros2-ament-cmake-libraries"]
+cloudini_lib:
+  add_host: ["eigen-abi-devel"]
+cloudini_ros:
+  add_host: ["eigen-abi-devel"]
+depthai:
+  add_host: ["${{ 'elfutils' if linux }}"]
+easynav_bonxai_maps_manager:
+  # drop once easynav_bonxai_maps_manager is updated to 0.4.2
+  add_host: ["eigen-abi-devel"]
+easynav_octomap_maps_manager:
+  # drop once easynav_octomap_maps_manager is updated to 0.4.2
+  add_host: ["octomap"]
 eigenpy:
   generate_dummy_package_with_run_deps:
     dep_name: eigenpy
     max_pin: 'x.x.x'
     override_version: '3.13.0'
+foxglove_bridge:
+  add_host: ["ros2-ament-cmake"]
+geometric_shapes:
+  add_host: ["octomap"]
 gtsam:
   generate_dummy_package_with_run_deps:
     dep_name: gtsam
     max_pin: 'x.x'
     # jazzy is on 4.2.0, but we stick to 4.2.1 for compat with the rest of conda-forge
     override_version: '4.2.1'
+gz_cmake_vendor:
+  # Major version pin selects the Gazebo release matching jazzy (applies to all gz-* vendor packages).
+  add_host: ["gz-cmake3"]
+  add_run: ["gz-cmake3"]
+gz_common_vendor:
+  add_host: ["gz-common5"]
+  add_run: ["gz-common5"]
+gz_fuel_tools_vendor:
+  add_host: ["gz-fuel-tools9"]
+  add_run: ["gz-fuel-tools9"]
+gz_launch_vendor:
+  add_host: ["gz-launch7"]
+  add_run: ["gz-launch7"]
+gz_math_vendor:
+  add_host: ["gz-math7"]
+  add_run: ["gz-math7"]
+gz_msgs_vendor:
+  add_host: ["gz-msgs10"]
+  add_run: ["gz-msgs10"]
+gz_ogre_next_vendor:
+  # wraps conda-forge's ogre-next (no OGRE-Next build): no shaderc, as in lyrical
+  add_host: ["ogre-next"]
+  add_run: ["ogre-next"]
+  remove_host: ["shaderc"]
+  remove_run: ["shaderc"]
+gz_plugin_vendor:
+  add_host: ["gz-plugin2"]
+  add_run: ["gz-plugin2"]
+gz_rendering_vendor:
+  add_host: ["gz-rendering8", "swig"]
+  # find_package(gz-rendering) requires find_package(OpenGL) to work
+  add_run: ["gz-rendering8", "swig", "${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+  # libogre-dev is only needed to build gz-rendering from source; conda-forge's gz-rendering8
+  # no longer links OGRE 1 (8.2.2_1), so an unpinned ogre resolves to 14.x, which clashes
+  # with gz-gui8 (still built against ogre 1.10) in gz_gui_vendor.
+  remove_host: ["ogre"]
+  remove_run: ["ogre"]
+gz_sensors_vendor:
+  add_host: ["gz-sensors8"]
+  add_run: ["gz-sensors8"]
+gz_sim_vendor:
+  # Gazebo Harmonic's gz-gui8 is Qt5; the Qt rosdep keys map to Qt6
+  remove_host: ["qt6-main"]
+  remove_run: ["qt6-main"]
+  add_host: ["gz-sim8", "qt-main"]
+  add_run: ["gz-sim8", "qt-main"]
+gz_tools_vendor:
+  add_host: ["gz-tools2"]
+  add_run: ["gz-tools2"]
+gz_transport_vendor:
+  add_host: ["gz-transport13"]
+  add_run: ["gz-transport13"]
+gz_utils_vendor:
+  add_host: ["gz-utils2"]
+  add_run: ["gz-utils2"]
 hpp_fcl:
   generate_dummy_package_with_run_deps:
     dep_name: hpp-fcl
@@ -34,11 +112,22 @@ iceoryx_posh:
     dep_name: libiceoryx-posh
     max_pin: 'x.x'
     override_version: '2.95.8'
+image_view:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+  # Depends on opencv with gui support, see  https://github.com/ros-perception/image_pipeline/blob/746268fcfd21b389bc39ae60bb6345a53c838558/image_view/src/stereo_view_node.cpp#L253
+  add_run: ["libopencv * *qt6*"]
+intra_process_demo:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+  # Depends on opencv with gui support, see https://github.com/ros2/demos/blob/8f361a1ece2daae54016959f3ea9ab2e7692ddbb/intra_process_demo/include/image_pipeline/image_view_node.hpp#L58
+  add_run: ["libopencv * *qt6*"]
 kairos:
   # floating-point std::from_chars: libc++ marks it unavailable on macOS, conda-forge's libc++ has it
   additional_cmake_args:
     if: osx
     then: "-DCMAKE_CXX_FLAGS_INIT=-D_LIBCPP_DISABLE_AVAILABILITY"
+lbr_ros2_control:
+  add_host: ["ros2-kinematics-interface"]
+  add_run: ["ros2-kinematics-interface"]
 libcamera:
   generate_dummy_package_with_run_deps:
     dep_name: libcamera
@@ -48,6 +137,7 @@ libcamera:
     override_version: '0.5.0'
 libg2o:
   additional_cmake_args: "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON"
+  add_host: ["${{ 'libglu' if linux }}", "${{ 'freeglut' if not osx }}"]
 librealsense2:
   generate_dummy_package_with_run_deps:
     dep_name: librealsense
@@ -61,6 +151,17 @@ mcap_vendor:
   additional_cmake_args:
     if: unix
     then: '-DCMAKE_CXX_FLAGS="-include cstdint"'
+mimick_vendor:
+  add_build: ["vcstool", "setuptools <81"]
+  add_host: ["setuptools <81"]
+moveit_visual_tools:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+nav2_constrained_smoother:
+  add_host: ["${{ 'openblas' if win }}"]
+nav2_mppi_controller:
+  add_run: ["xtensor==0.25.0"]
+nav2_util:
+  add_host: ["libboost-devel"]
 octomap:
   generate_dummy_package_with_run_deps:
     dep_name: octomap
@@ -71,6 +172,14 @@ ompl:
     max_pin: 'x.x'
     # OMPL 2 is rebuilt for Boost 1.90 on all supported platforms.
     override_version: '2.0.1'
+opennav_coverage:
+  # package.xml misses deps that CMakeLists.txt finds
+  add_host: [ros2-rclcpp-components, ros2-std-msgs, ros2-visualization-msgs]
+  add_run: [ros2-rclcpp-components, ros2-std-msgs, ros2-visualization-msgs]
+openvdb_vendor:
+  add_host: ["openvdb"]
+pcl_conversions:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libboost-devel"]
 plansys2_core:
   # floating-point std::from_chars: libc++ marks it unavailable on macOS, conda-forge's libc++ has it
   additional_cmake_args:
@@ -86,6 +195,12 @@ plansys2_popf_plan_solver:
   additional_cmake_args:
     if: osx
     then: "-DCMAKE_CXX_FLAGS_INIT=-D_LIBCPP_DISABLE_AVAILABILITY"
+plotjuggler_ros:
+  # Qt5-only like plotjuggler, which it links
+  remove_host: ["qt6-main"]
+  remove_run: ["qt6-main"]
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "qt-main"]  # GL: as in shared/
+  add_run: ["qt-main"]
 proxsuite:
   generate_dummy_package_with_run_deps:
     dep_name: proxsuite
@@ -96,6 +211,16 @@ py_trees:
     dep_name: py-trees
     max_pin: 'x.x.x'
     override_version: '2.6.0'
+  add_host: ["hatchling"]  # 2.6 builds with hatchling (as in lyrical)
+py_trees_js:
+  add_host:
+  - hatchling
+rmf_traffic_editor:
+  # 1.9 is Qt5-only (find_package(Qt5 ...), QRegExp etc.; Qt6 from 1.14); the Qt rosdep keys map to Qt6
+  remove_host: ["qt6-main"]
+  remove_run: ["qt6-main"]
+  add_host: ["qt-main"]
+  add_run: ["qt-main"]
 roboplan:
   generate_dummy_package_with_run_deps:
     dep_name: roboplan-python
@@ -116,10 +241,16 @@ roboplan_example_models:
   generate_dummy_package_with_run_deps:
     dep_name: roboplan-example-models-python
     max_pin: 'x.x'
+  # src/resources.cpp uses dladdr() from dlfcn.h, which is POSIX-only.
+  # On Windows we need to depend on dlfcn-win32 instead.
+  add_host: ["${{ 'dlfcn-win32' if win }}"]
 roboplan_oink:
   generate_dummy_package_with_run_deps:
     dep_name: roboplan-oink-python
     max_pin: 'x.x'
+roboplan_ros_examples:
+  # package.xml misses the ament_cmake dep; fixed in roboplan_ros 0.7.0, drop after that release.
+  add_host: ["ros2-ament-cmake"]
 roboplan_rrt:
   generate_dummy_package_with_run_deps:
     dep_name: roboplan-rrt-python
@@ -132,14 +263,32 @@ roboplan_toppra:
   generate_dummy_package_with_run_deps:
     dep_name: roboplan-toppra-python
     max_pin: 'x.x'
+ros_gz_sim:
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
 rtabmap:
   additional_cmake_args: -DBUILD_TESTING=OFF
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ceres-solver", "${{ 'libdc1394' if not win }}", "libusb", "vtk"]
 rviz_ogre_vendor:
   additional_cmake_args: "-DRVIZ_OGRE_VENDOR_MANGLE_NAME_OF_LIBRARIES_USED_BY_RVIZ=ON"
+  add_host: ["zlib", "freeimage", "freetype", "assimp", "zziplib", "pugixml", "${{ 'libglu' if linux }}", "setuptools <81"]
+  add_build: ["vcstool", "setuptools <81"]
+  add_run: ["assimp"]
+sdformat_vendor:
+  add_host: ["sdformat14"]
+  add_run: ["sdformat14"]
 turtlebot3_node:  # 2.3.7's odometry.cpp uses M_PI
   additional_cmake_args:
     if: win
     then: "-DCMAKE_CXX_FLAGS_INIT=/D_USE_MATH_DEFINES"
+# TODO unvendor?!
+uncrustify_vendor:
+  add_build: ["vcstool", "setuptools <81"]
+  add_host: ["setuptools <81"]
+  # See https://github.com/ament/uncrustify_vendor/blob/jazzy/CMakeLists.txt#L19
+  add_run: ["uncrustify >=0.78"]
+ur_moveit_config:
+  add_host: ["ros2-rclpy"]
+  add_run: ["ros2-rclpy"]
 urdfdom:
   generate_dummy_package_with_run_deps:
     dep_name: urdfdom
@@ -151,9 +300,13 @@ urdfdom_headers:
     max_pin: 'x.x'
     override_version: '3.0'
 # Remove build_number fields below on new full rebuild
+warehouse_ros_sqlite:
+  add_host: ["ros2-sqlite3-vendor"]
+  add_run: ["ros2-sqlite3-vendor"]
 cartographer_ros:
   additional_cmake_args: "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON"
   build_number: 32  # offline_node.cpp out of the shared library (duplicate gflags abort)
+  add_host: ["cartographer 2.*", "libboost-devel"]
 class_loader:  # console_bridge outlives the class loaders (exit abort on macOS)
   build_number: 32
 fuse_viz:  # rviz on Qt 6
@@ -162,14 +315,29 @@ grid_map_rviz_plugin:  # rviz on Qt 6
   build_number: 32
 gz_dartsim_vendor:  # bullet rosdep mapped to bullet-cpp (no pybullet)
   build_number: 32
+  add_host: ["dartsim-cpp"]
+  add_run: ["dartsim-cpp"]
 gz_gui_vendor:  # only qt-main now (the Qt rosdep keys map to Qt 6); was mixed qt-main + qt6-main
   build_number: 32
+  # Gazebo Harmonic's gz-gui8 is Qt5; the Qt rosdep keys map to Qt6
+  remove_host: ["qt6-main"]
+  remove_run: ["qt6-main"]
+  add_host: ["gz-gui8", "qt-main"]
+  add_run: ["gz-gui8", "qt-main"]
 gz_physics_vendor:  # bullet rosdep mapped to bullet-cpp (no pybullet)
   build_number: 32
+  add_host: ["gz-physics7"]
+  add_run: ["gz-physics7"]
 gz_ros2_control:  # libabseil/libprotobuf in host: _31 links libabseil 20260526 without depending on it
   build_number: 33
+  # Links libprotobuf and libabseil directly (through gz-msgs' generated headers),
+  # but only gets them transitively, so neither the pins nor their run_exports
+  # apply (same as ros_gz_bridge in shared/pkg_additional_info.yaml).
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libabseil", "libprotobuf"]
 gz_ros2_control_demos:  # same as gz_ros2_control
   build_number: 33
+  # Same as gz_ros2_control.
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libabseil", "libprotobuf"]
 moveit_core:  # bullet rosdep mapped to bullet-cpp (no pybullet)
   build_number: 32
 moveit_ros_visualization:  # rviz on Qt 6
@@ -192,12 +360,21 @@ mrpt_gui:  # Qt rosdep keys on Qt 6 (MRPT's optional Qt 5 support off, as in lyr
   build_number: 32
 nav2_rviz_plugins:  # rviz on Qt 6
   build_number: 32
+  # QStateMachine: Qt 6's StateMachine module
+  add_host: ["qt6-scxml"]
 navmap_rviz_plugin:  # rviz on Qt 6
   build_number: 32
 octomap_rviz_plugins:  # rviz on Qt 6
   build_number: 32
 plansys2_tools:  # rqt on PyQt6 / Qt 6
   build_number: 32
+plotjuggler:
+  build_number: 32
+  # PlotJuggler 3.17 is Qt5-only (find_package(Qt5 ...)); the Qt rosdep keys map to Qt6
+  remove_host: ["qt6-main"]
+  remove_run: ["qt6-main"]
+  add_host: ["libxcb", "${{ 'elfutils' if linux }}", "ros2-ros-workspace", "git-lfs", "qt-main"]
+  add_run: ["qt-main"]
 py_trees_ros_tutorials:  # rqt on PyQt6 / Qt 6
   build_number: 32
 python_qt_binding:  # rqt on PyQt6 / Qt 6; pyqt6 6.12 / sip 6.17
@@ -256,16 +433,26 @@ rviz_visual_tools:  # rviz on Qt 6
   build_number: 32
 slam_toolbox:  # rviz on Qt 6
   build_number: 32
+  add_build: ["${{ 'qt6-main' if (build_platform != target_platform) }}"]
+  # libblas/libcblas: picks up the netlib pin; blas-devel alone resolved to BLIS, whose
+  # libblas aborts at load (CPU detection) on some aarch64 hosts and breaks `import numpy`
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "blas-devel", "libblas", "libcblas"]
 spatio_temporal_voxel_layer:  # openexr 3.5
   build_number: 34
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "openvdb"]
 swri_console:  # Qt 6
   build_number: 32
+  add_build: ["${{ 'qt6-main' if (build_platform != target_platform) }}"]
+  add_host: ["libboost-devel", "qt6-main", "${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
+  add_run: ["libboost"]
 tf2_bullet:  # bullet rosdep mapped to bullet-cpp (no pybullet)
   build_number: 32
 turtlesim:  # Qt 6
   build_number: 32
 vision_msgs_rviz_plugins:  # rviz on Qt 6
   build_number: 32
+  add_build: ["${{ 'qt6-main' if (build_platform != target_platform) }}"]
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
 zenoh_cpp_vendor:
   additional_cmake_args: "-DAMENT_VENDOR_POLICY=NEVER_VENDOR_IGNORE_SATISFIED_CHECK -DUSE_SYSTEM_ZENOH=ON"
   build_number: 33  # libzenohc/libzenohcxx 1.10.2
