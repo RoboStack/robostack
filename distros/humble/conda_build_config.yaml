@@ -288,7 +288,7 @@ bzip2:
 c_ares:
   - 1
 c_blosc2:
-  - '3.8'
+  - '3.9'
 cairo:
   - 1
 calchep:
@@ -298,7 +298,7 @@ capnproto:
 casadi:
   - 3.7
 ccr:
-  - 1.3
+  - '2.0'
 cfitsio:
   - 4.6.4
 clhep:
@@ -306,7 +306,7 @@ clhep:
   - 2.4.7.1
   - 2.4.7.2
 cmocka:
-  - 2.0.1
+  - 2.0.4
 coin_or_cbc:
   - 2.10
 coincbc:
@@ -414,6 +414,8 @@ gst_plugins_base:
   - '1.28'
 gdal:
   - '3.13'
+libgbm:
+  - '1.1'
 libgdal:
   - '3.13'
 libgdal_core:
@@ -659,7 +661,7 @@ libgsasl:
 libheif:
   - '1.23'
 libhiredis:
-  - '1.3'
+  - '1.5'
 libhugetlbfs:
   - 2
 libhwloc:
@@ -727,9 +729,9 @@ libopentelemetry_cpp:
 libosqp:
   - 1.0.0
 libopenvino:
-  - 2026.4.1
+  - 2026.5.0
 libopenvino_dev:
-  - 2026.4.1
+  - 2026.5.0
 libparu:
   - '1'
 libpcap:
@@ -765,7 +767,7 @@ librdkit:
 librealsense:
   - 2.59.2
 librerun_sdk:
-  - 0.43.2
+  - 0.45.0
 librsvg:
   - 2
 libsecret:
@@ -789,7 +791,7 @@ libsuitesparseconfig:
 libsuperiso:
   - '5.0'
 libsrtp2:
-  - 2.8.2
+  - 2.8.3
 libssh:
   - '0.12'
 libssh2:
@@ -885,7 +887,7 @@ magma:
 metis:
   - 5.1.0
 mimalloc:
-  - 3.7.0
+  - 3.7.2
 mkl:
   - '2026'  # [not osx]
   - '2023'  # [osx]
@@ -983,7 +985,7 @@ osqp_eigen:
 pango:
   - '1'
 pari:
-  - 2.17.* *_pthread
+  - '2.19'
 pcl:
   - 1.15.1
 perl:
@@ -1021,7 +1023,7 @@ pixman:
 poco:
   - 1.15.4
 poppler:
-  - '26.07'
+  - '26.11'
 portaudio:
   - '19.7'
 postgresql:
@@ -1164,7 +1166,7 @@ sqlite:
 srm_ifce:
   - 1.24.6
 starlink_ast:
-  - 9.5.0
+  - 9.6.0
 suitesparse:
   - '7'
 suitesparse_mongoose:
@@ -1214,11 +1216,11 @@ vmc:
 volk:
   - '3.3'
 vtk:
-  - 9.7.0
+  - 9.7.2
 vtk_base:
-  - 9.7.0
+  - 9.7.2
 vulkanscenegraph:
-  - 1.1.16
+  - 1.1.18
 wcslib:
   - '8'
 wxwidgets:
