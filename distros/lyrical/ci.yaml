@@ -23,5 +23,9 @@ full_rebuild: false
 #
 # Remember that dependents are not rebuilt automatically: evict them as well if
 # they must pick up the change.
-evict_cache:
-  - nav2-ros-common  # #275: new patch (Windows ERROR macro); dashes so the changed list evicts again
+evict_cache:  # #275: built against lz4-c 1.11 before the lz4_c pin went back to 1.10
+  - cloudini_lib
+  - gz_dartsim_vendor
+  - lz4_cmake_module
+  - mrpt_maps
+  - plotjuggler

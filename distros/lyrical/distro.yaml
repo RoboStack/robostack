@@ -23,6 +23,10 @@ pinning_overrides:
   # is_python_min is zipped with python, so it needs one entry per version
   python: [3.14.* *_cp314, 3.12.* *_cpython]
   is_python_min: [false, false]
+  # vtk 9.7.0 (this pinning) is only built against lz4-c 1.10, and vtk 9.7.2 has no
+  # macOS builds for our pythons: with 1.11 a package linking lz4-c directly cannot be
+  # installed next to pcl/vtk (ros2-desktop-full test). Drop with the vtk/pinning bump.
+  lz4_c: ['1.10']
   # wxwidgets >= 3.3.2 (and the newest 3.3.1 builds) need gst-plugins-base 1.28 on Linux,
   # which no qt-main 5.15 accepts; keeps wxWidgets users (mrpt_gui) installable next to the
   # packages still on Qt5 (plotjuggler)
