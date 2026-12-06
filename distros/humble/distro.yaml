@@ -7,16 +7,8 @@ upload_to: [anaconda]
 read_from: anaconda
 # Ahead of shared/pinning/conda_forge.yaml (#165) with this full rebuild; drop both
 # once the shared pinning has moved to this version.
-conda_forge_pinning_version: 2026.11.26.00.52.20
-conda_forge_migrations:
-  - elfutils0196
-  - go_macos
-  - gsl28
-  - gstreamer128
-  - hdf52
-  - libboost190
-  - libhwloc2150
-  - urdfdom6
+conda_forge_pinning_version: 2026.12.05.23.28.40
+conda_forge_migrations: [go_macos, gsl28, gstreamer128, hdf52, libboost190, libhwloc2150, urdfdom6]
 pinning_overrides:
   # wxwidgets >= 3.3.2 (and the newest 3.3.1 builds) need gst-plugins-base 1.28 on Linux,
   # which no qt-main 5.15 accepts; keeps wxWidgets users (mrpt_gui) installable next to the
