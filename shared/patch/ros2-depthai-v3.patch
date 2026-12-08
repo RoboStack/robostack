@@ -98,12 +98,12 @@ index 86a17fe..3acc116 100644
      if(DEPTHAI_HAS_APRIL_TAG)
          find_package(apriltag ${_QUIET} CONFIG REQUIRED)
      endif()
-@@ -119,6 +155,20 @@ endif()
+@@ -119,6 +155,21 @@ endif()
  
  if(DEPTHAI_ENABLE_REMOTE_CONNECTION)
      get_filename_component(PARENT_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/.. ABSOLUTE)
 +    # foxglove-websocket needs Luxonis' websocketpp fork (get_send_queue_size), as in
-+    # cmake/ports/websocketpp; header-only and only used in source files
++    # cmake/ports/websocketpp; header-only, and its deflate extension uses zlib
 +    FetchContent_Declare(
 +        websocketpp
 +        GIT_REPOSITORY https://github.com/luxonis/websocketpp.git
@@ -113,13 +113,14 @@ index 86a17fe..3acc116 100644
 +    )
 +    FetchContent_MakeAvailable(websocketpp)
 +    find_package(Boost REQUIRED)
++    find_package(ZLIB REQUIRED)
 +    add_library(websocketpp::websocketpp INTERFACE IMPORTED)
 +    target_include_directories(websocketpp::websocketpp SYSTEM INTERFACE "${websocketpp_SOURCE_DIR}")
-+    target_link_libraries(websocketpp::websocketpp INTERFACE Boost::headers)
++    target_link_libraries(websocketpp::websocketpp INTERFACE Boost::headers ZLIB::ZLIB)
      add_subdirectory("${PARENT_DIRECTORY}/3rdparty/foxglove/ws-protocol/cpp/foxglove-websocket" foxglove-websocket)
  endif()
  
-@@ -204,7 +254,7 @@ list(APPEND targets_to_export XLinkPublic)
+@@ -204,7 +255,7 @@ list(APPEND targets_to_export XLinkPublic)
  # OpenCV 4 - (optional)
  message("DEPTHAI_OPENCV_SUPPORT: ${DEPTHAI_OPENCV_SUPPORT}")
  if(DEPTHAI_OPENCV_SUPPORT)

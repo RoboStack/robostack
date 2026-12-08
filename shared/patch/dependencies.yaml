@@ -14,7 +14,7 @@ cuda_buffer:
 cuda_buffer_backend:
   add_host: ["cuda-driver-dev", "cuda-nvcc"]
 depthai_v3:
-  add_host: ["apriltag", "backward-cpp", "bzip2", "cpp-httplib", "eigen", "libarchive", "libboost-devel", "liblzma-devel", "libprotobuf", "lz4-c", "magic_enum", "openssl", "xtensor", "xtl", "yaml-cpp"]
+  add_host: ["apriltag", "backward-cpp", "bzip2", "cpp-httplib", "eigen", "libarchive", "libboost-devel", "liblzma-devel", "libprotobuf", "lz4-c", "magic_enum", "openssl", "xtensor", "xtl", "yaml-cpp", "zlib"]
   add_run: ["xtensor", "xtl"]
 dolly_ignition:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
