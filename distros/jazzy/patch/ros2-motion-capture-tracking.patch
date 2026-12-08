@@ -115,3 +115,26 @@ index ea440917..97b65b28 100644
          $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
          $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME}>
  
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 300f534..817bb93 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -20,6 +20,10 @@ find_package(PCL REQUIRED COMPONENTS common)
+ find_package(fmt REQUIRED)
+ 
+ # add dependencies
++# The bundled libraries are not installed, so always link them statically into the node,
++# even when the build sets BUILD_SHARED_LIBS=ON (as conda/robostack builds do).
++set(_mct_build_shared_libs ${BUILD_SHARED_LIBS})
++set(BUILD_SHARED_LIBS OFF)
+ add_subdirectory(deps/librigidbodytracker EXCLUDE_FROM_ALL)
+ set(LIBMOTIONCAPTURE_BUILD_PYTHON_BINDINGS OFF CACHE INTERNAL "")
+ set(LIBMOTIONCAPTURE_BUILD_EXAMPLE OFF CACHE INTERNAL "")
+@@ -42,6 +46,7 @@ set(LIBMOTIONCAPTURE_ENABLE_NOKOV OFF CACHE INTERNAL "")
+ set(LIBMOTIONCAPTURE_ENABLE_MOTIONANALYSIS OFF CACHE INTERNAL "")
+ 
+ add_subdirectory(deps/libmotioncapture EXCLUDE_FROM_ALL)
++set(BUILD_SHARED_LIBS ${_mct_build_shared_libs})
+ 
+ include_directories(
+   deps/librigidbodytracker/include
