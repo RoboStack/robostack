@@ -1,8 +1,19 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 65ed590..fb0c26a 100644
+index 65ed590..8821ca8 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -106,6 +106,14 @@ target_link_libraries(
+@@ -3,6 +3,10 @@ project(depthai_ros_driver_v3 VERSION 3.2.1)
+ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+ set(CMAKE_BUILD_SHARED_LIBS ON)
+ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
++# RoboStack: every source file includes depthai, rclcpp and OpenCV and needs several
++# GB to compile; with more than one at a time the Linux CI runners run out of memory
++set_property(GLOBAL APPEND PROPERTY JOB_POOLS depthai_ros_driver_compile=1)
++set(CMAKE_JOB_POOL_COMPILE depthai_ros_driver_compile)
+ 
+ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+   add_compile_options(-Wall -Wextra -Wpedantic -Wno-deprecated-declarations
+@@ -106,6 +110,14 @@ target_link_libraries(
    PUBLIC ${COMMON_LIB_NAME} depthai_v3::core depthai_bridge_v3::depthai_bridge_v3
    rclcpp::rclcpp ${vision_msgs_TARGETS})
  
