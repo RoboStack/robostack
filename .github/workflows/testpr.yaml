@@ -267,9 +267,19 @@ jobs:
         build=(python tools/robostack.py "$DISTRO" build --target-platform "$PLATFORM" "${extra[@]}")
         if [ "$PLATFORM" != "win-64" ]; then
           build=(python tools/ci_build.py --cache-dir "$CACHE_DIR" --timeout 19800 -- "${build[@]}")
+          # On cancel the runner signals only this shell, then kills what is left, so
+          # ci_build.py never got to stop the build and mark the cache ready: run the build
+          # as a job in its own process group and pass the signal on to that group.
+          set -m
+          pixi run "${build[@]}" > >(tee rattler-build.log) 2>&1 &
+          job=$!
+          trap 'kill -INT -- "-$job" 2>/dev/null' INT TERM
+          wait "$job"; status=$?
+          while kill -0 "$job" 2>/dev/null; do wait "$job"; status=$?; done
+        else
+          pixi run "${build[@]}" 2>&1 | tee rattler-build.log
+          status=${PIPESTATUS[0]}
         fi
-        pixi run "${build[@]}" 2>&1 | tee rattler-build.log
-        status=${PIPESTATUS[0]}
         echo "exit-code=${status}" >> "$GITHUB_OUTPUT"
         exit "$status"
 

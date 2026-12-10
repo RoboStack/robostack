@@ -1,0 +1,28 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 6fdc5a0..541192c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,6 +1,12 @@
+ cmake_minimum_required(VERSION 3.5)
+ project(rmf_fleet_adapter_python)
+ 
++# RoboStack: each pybind11 translation unit here needs several GB of RAM, and CI builds
++# three recipes side by side (two Python variants of this one among them): compile one
++# file at a time so the 16 GB linux-aarch64 runner is not starved (Ninja only)
++set_property(GLOBAL APPEND PROPERTY JOB_POOLS rmf_adapter_compile=1)
++set(CMAKE_JOB_POOL_COMPILE rmf_adapter_compile)
++
+ set(CMAKE_EXPORT_COMPILE_COMMANDS on)
+ 
+ find_package(ament_cmake REQUIRED)
+@@ -56,7 +62,9 @@ find_package(nlohmann_json REQUIRED)
+ find_package(pybind11_json_vendor REQUIRED)
+ find_package(pybind11_json REQUIRED)
+ 
+-pybind11_add_module(rmf_adapter SHARED
++# A Python extension module, not a SHARED library: SHARED makes pybind11 link pybind11::embed,
++# i.e. libpython, and on macOS importing it then crashes (a second, uninitialised interpreter)
++pybind11_add_module(rmf_adapter MODULE
+   src/adapter.cpp
+   src/tests.cpp
+   src/types/types.cpp

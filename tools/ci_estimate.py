@@ -8,7 +8,9 @@ package is in the restored cache are skipped by rattler-build; the rest are buil
 taking its recipe's measured time per build (shared/build_timings, see build_timings.py).
 The seconds per package below are rough averages from the jazzy full rebuild in October
 2026 (wall clock of the build step, including environment setup): building one package,
-for platforms without measured times, and skipping one that is already in the cache.
+for platforms without measured times, and skipping one that is already in the cache. The
+cached packages are now filtered out before rattler-build starts (all ~2800 in under a
+minute on every platform, #275), so skipping costs nothing.
 """
 
 import argparse
@@ -21,11 +23,11 @@ from pathlib import Path
 import build_timings
 
 SECONDS = {  # platform: (per built package, per skipped package)
-    "linux-64": (19, 2),
-    "linux-aarch64": (21, 3),
-    "osx-arm64": (29, 3),
-    "osx-64": (51, 9),
-    "win-64": (69, 16),
+    "linux-64": (19, 0),
+    "linux-aarch64": (21, 0),
+    "osx-arm64": (29, 0),
+    "osx-64": (51, 0),
+    "win-64": (69, 0),
 }
 JOB_LIMIT_HOURS = 6  # GitHub-hosted runners stop a job after 6 hours
 
