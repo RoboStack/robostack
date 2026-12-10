@@ -1,0 +1,30 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index c1fe386..2d6b40d 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,6 +1,9 @@
+ cmake_minimum_required(VERSION 3.10)
+ project(sick_safetyscanners_base CXX)
+ 
++# no dllexport annotations: export everything so MSVC writes the import library (LNK1181)
++set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
++
+ if(POLICY CMP0167)
+   cmake_policy(SET CMP0167 NEW)
+ endif()
+diff --git a/include/sick_safetyscanners_base/Exceptions.h b/include/sick_safetyscanners_base/Exceptions.h
+index bdc42f4..da4da9b 100644
+--- a/include/sick_safetyscanners_base/Exceptions.h
++++ b/include/sick_safetyscanners_base/Exceptions.h
+@@ -40,6 +40,11 @@
+ #include <exception>
+ #include <sstream>
+ #include <stdexcept>
++#ifdef _WIN32
++#include <winsock2.h>  // timeval
++#else
++#include <sys/time.h>
++#endif
+ 
+ namespace sick {
+ 
