@@ -115,3 +115,26 @@ index ea440917..97b65b28 100644
          $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
          $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME}>
  
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 300f534..89303cc 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -72,6 +72,18 @@ target_compile_features(motion_capture_tracking_node PUBLIC c_std_99 cxx_std_17)
+ install(TARGETS motion_capture_tracking_node
+   DESTINATION lib/${PROJECT_NAME})
+ 
++# The bundled libraries are shared when BUILD_SHARED_LIBS=ON; the node needs them at runtime.
++foreach(_lib librigidbodytracker libmotioncapture qualisys_cpp_sdk vrpn quat)
++  if(TARGET ${_lib})
++    get_target_property(_type ${_lib} TYPE)
++    if(_type STREQUAL "SHARED_LIBRARY")
++      install(TARGETS ${_lib}
++        LIBRARY DESTINATION lib
++        RUNTIME DESTINATION bin)
++    endif()
++  endif()
++endforeach()
++
+ # The precompiled libNatNet library is only available for x64 Linux
+ if ((CMAKE_SYSTEM_NAME STREQUAL "Linux") AND (CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64"))
+   install(FILES

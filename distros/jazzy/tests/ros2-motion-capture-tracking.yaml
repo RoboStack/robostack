@@ -1,0 +1,4 @@
+tests:
+  # Smoke test in mock mode (no motion capture system needed): `motion_capture_tracking_node` starts and is still running after 5 s. Without the bundled shared libraries (`liblibrigidbodytracker`, `liblibmotioncapture`) installed, it fails to load at once. It's stopped before the test exits, or the test runner waits for it.
+  - script:
+      - python -c "import os, subprocess, sys, time; d = os.path.join(os.environ['PREFIX'], 'Library') if os.name == 'nt' else os.environ['PREFIX']; p = subprocess.Popen([os.path.join(d, 'lib', 'motion_capture_tracking', 'motion_capture_tracking_node'), '--ros-args', '-p', 'type:=mock']); time.sleep(5); r = p.poll(); p.terminate(); time.sleep(3); p.kill(); p.wait(); sys.exit(0 if r is None else 1)"
