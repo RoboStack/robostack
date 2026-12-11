@@ -8,16 +8,8 @@ read_from: prefix
 rosdistro_sync: lyrical/2026-12-04
 # Ahead of shared/pinning/conda_forge.yaml (#165) with this full rebuild; drop both
 # once the shared pinning has moved to this version.
-conda_forge_pinning_version: 2026.11.26.00.52.20
-conda_forge_migrations:
-  - elfutils0196
-  - go_macos
-  - gsl28
-  - gstreamer128
-  - hdf52
-  - libboost190
-  - libhwloc2150
-  - urdfdom6
+conda_forge_pinning_version: 2026.12.10.19.34.51
+conda_forge_migrations: [go_macos, gsl28, gstreamer128, hdf52, libboost190, libhwloc2150, urdfdom6]
 pinning_overrides:
   # build every python package for 3.14 (the shared default) and 3.12;
   # is_python_min is zipped with python, so it needs one entry per version

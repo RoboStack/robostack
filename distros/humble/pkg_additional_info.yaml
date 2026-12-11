@@ -2,8 +2,6 @@ apriltag:
   generate_dummy_package_with_run_deps:
     dep_name: apriltag
     max_pin: 'x.x.x'
-cartographer_ros:
-  additional_cmake_args: "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON"
 eigenpy:
   generate_dummy_package_with_run_deps:
     dep_name: eigenpy
@@ -105,11 +103,6 @@ py_trees:
     dep_name: py-trees
     max_pin: 'x.x.x'
     override_version: 2.6.0
-rtabmap:
-  additional_cmake_args:
-    if: win
-    then: "-DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF -DWITH_GTSAM=OFF"
-    else: "-DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF"
 turtlebot3_node:  # odometry.cpp uses M_PI
   additional_cmake_args:
     if: win
@@ -128,3 +121,202 @@ urdfdom_headers:
 zenoh_cpp_vendor:
   additional_cmake_args: "-DAMENT_VENDOR_POLICY=NEVER_VENDOR_IGNORE_SATISFIED_CHECK -DUSE_SYSTEM_ZENOH=ON"
 # Remove build_number fields below on new full rebuild
+autoware_adapi_adaptors:
+  build_number: 30
+autoware_behavior_velocity_planner:
+  build_number: 30
+autoware_behavior_velocity_planner_common:
+  build_number: 30
+autoware_behavior_velocity_stop_line_module:
+  build_number: 30
+autoware_core:
+  build_number: 30
+autoware_core_api:
+  build_number: 30
+autoware_core_localization:
+  build_number: 30
+autoware_core_map:
+  build_number: 30
+autoware_core_perception:
+  build_number: 30
+autoware_core_planning:
+  build_number: 30
+autoware_crop_box_filter:
+  build_number: 30
+autoware_downsample_filters:
+  build_number: 30
+autoware_euclidean_cluster_object_detector:
+  build_number: 30
+autoware_ground_filter:
+  build_number: 30
+autoware_lanelet2_map_visualizer:
+  build_number: 30
+autoware_map_height_fitter:
+  build_number: 30
+autoware_map_loader:
+  build_number: 30
+autoware_motion_velocity_obstacle_stop_module:
+  build_number: 30
+autoware_motion_velocity_planner:
+  build_number: 30
+autoware_motion_velocity_planner_common:
+  build_number: 30
+autoware_ndt_scan_matcher:
+  build_number: 30
+autoware_object_recognition_utils:
+  build_number: 30
+autoware_point_types:
+  build_number: 30
+autoware_pose_initializer:
+  build_number: 30
+autoware_utils:
+  build_number: 30
+autoware_utils_pcl:
+  build_number: 30
+cartographer_ros:
+  additional_cmake_args: "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON"
+  build_number: 30
+cloudini_lib:
+  build_number: 30
+cloudini_ros:
+  build_number: 30
+desktop:
+  build_number: 30
+desktop_full:
+  build_number: 30
+dual_laser_merger:
+  build_number: 30
+easynav:
+  build_number: 30
+easynav_bonxai_maps_manager:
+  build_number: 30
+easynav_controller:
+  build_number: 30
+easynav_core:
+  build_number: 30
+easynav_costmap_localizer:
+  build_number: 30
+easynav_costmap_maps_manager:
+  build_number: 30
+easynav_costmap_planner:
+  build_number: 30
+easynav_diagnostic_recovery:
+  build_number: 30
+easynav_fusion_localizer:
+  build_number: 30
+easynav_localizer:
+  build_number: 30
+easynav_maps_manager:
+  build_number: 30
+easynav_mhamcl_localizer:
+  build_number: 30
+easynav_mpc_controller:
+  build_number: 30
+easynav_mppi_controller:
+  build_number: 30
+easynav_nav2_bridge:
+  build_number: 30
+easynav_navmap_localizer:
+  build_number: 30
+easynav_navmap_maps_manager:
+  build_number: 30
+easynav_navmap_planner:
+  build_number: 30
+easynav_octomap_maps_manager:
+  build_number: 30
+easynav_planner:
+  build_number: 30
+easynav_recovery:
+  build_number: 30
+easynav_regulated_pp_controller:
+  build_number: 30
+easynav_routes_maps_manager:
+  build_number: 30
+easynav_sensors:
+  build_number: 30
+easynav_serest_controller:
+  build_number: 30
+easynav_simple_controller:
+  build_number: 30
+easynav_simple_localizer:
+  build_number: 30
+easynav_simple_maps_manager:
+  build_number: 30
+easynav_simple_planner:
+  build_number: 30
+easynav_simple_recovery:
+  build_number: 30
+easynav_system:
+  build_number: 30
+easynav_vff_controller:
+  build_number: 30
+grid_map:
+  build_number: 30
+grid_map_demos:
+  build_number: 30
+grid_map_pcl:
+  build_number: 30
+grid_map_sdf:
+  build_number: 30
+motion_capture_tracking:
+  build_number: 30
+navmap_examples:
+  build_number: 30
+navmap_ros:
+  build_number: 30
+navmap_rviz_plugin:
+  build_number: 30
+navmap_tools:
+  build_number: 30
+octomap_server:
+  build_number: 30
+ouster_ros:
+  build_number: 30
+pcl_conversions:
+  build_number: 30
+pcl_ros:
+  build_number: 30
+perception:
+  build_number: 30
+perception_pcl:
+  build_number: 30
+rtabmap:
+  additional_cmake_args:
+    if: win
+    then: "-DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF -DWITH_GTSAM=OFF"
+    else: "-DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF"
+  build_number: 30
+rtabmap_conversions:
+  build_number: 30
+rtabmap_demos:
+  build_number: 30
+rtabmap_examples:
+  build_number: 30
+rtabmap_launch:
+  build_number: 30
+rtabmap_odom:
+  build_number: 30
+rtabmap_ros:
+  build_number: 30
+rtabmap_rviz_plugins:
+  build_number: 30
+rtabmap_slam:
+  build_number: 30
+rtabmap_sync:
+  build_number: 30
+rtabmap_util:
+  build_number: 30
+rtabmap_viz:
+  build_number: 30
+spatio_temporal_voxel_layer:
+  build_number: 30
+turtlebot3:
+  build_number: 30
+turtlebot3_cartographer:
+  build_number: 30
+velodyne:
+  build_number: 30
+velodyne_pointcloud:
+  build_number: 30
+yasmin_pcl:
+  build_number: 30

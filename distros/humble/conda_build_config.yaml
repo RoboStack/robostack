@@ -238,7 +238,7 @@ assimp:
 attr:
   - 2.5
 aws_c_auth:
-  - '1.0'
+  - '1.1'
 aws_c_cal:
   - '1.0'
 aws_c_common:
@@ -248,11 +248,11 @@ aws_c_compression:
 aws_c_event_stream:
   - '1.0'
 aws_c_http:
-  - '1.2'
+  - '1.3'
 aws_c_io:
   - 1.1
 aws_c_mqtt:
-  - '1.0'
+  - '1.1'
 aws_c_s3:
   - '1.5'
 aws_c_sdkutils:
@@ -282,13 +282,13 @@ brotli:
 bullet_cpp:
   - 3.25
 bxdecay0:
-  - 1.2.1
+  - 1.2.2
 bzip2:
   - 1
 c_ares:
   - 1
 c_blosc2:
-  - '3.8'
+  - '3.9'
 cairo:
   - 1
 calchep:
@@ -298,7 +298,7 @@ capnproto:
 casadi:
   - 3.7
 ccr:
-  - 1.3
+  - '2.0'
 cfitsio:
   - 4.6.4
 clhep:
@@ -306,7 +306,7 @@ clhep:
   - 2.4.7.1
   - 2.4.7.2
 cmocka:
-  - 2.0.1
+  - 2.0.4
 coin_or_cbc:
   - 2.10
 coincbc:
@@ -352,6 +352,8 @@ dbus:
   - 1
 dcap:
   - 2.47
+dd4hep:
+  - '1.38'
 delphes:
   - 3.5.1
 double_down:
@@ -366,6 +368,8 @@ elfutils:
   - '0.196'
 emela:
   - '1.0'
+evtgen:
+  - '2.2'
 exiv2:
   - '0.28'
 expat:
@@ -385,7 +389,7 @@ fftw:
 flann:
   - 1.9.2
 flatbuffers:
-  - 25.9.23
+  - 25.12.19
 fmt:
   - '12.1'
 fontconfig:
@@ -393,7 +397,7 @@ fontconfig:
 freetype:
   - 2
 gaudi:
-  - '40.4'
+  - '41.0'
 gct:
   - 6.2.1705709074
 gf2x:
@@ -414,6 +418,8 @@ gst_plugins_base:
   - '1.28'
 gdal:
   - '3.13'
+libgbm:
+  - '1.1'
 libgdal:
   - '3.13'
 libgdal_core:
@@ -569,6 +575,8 @@ libcholmod:
   - '5'
 libcolamd:
   - '3'
+libcups:
+  - '2'
 libcurl:
   - 8
 # match with cudnn
@@ -581,7 +589,7 @@ libcxsparse:
 libdap4:
   - 3.20.6
 libdeflate:
-  - '1.26'
+  - '1.27'
 libdovi:
   - '3'
 libduckdb_devel:
@@ -591,7 +599,7 @@ libeantic:
 libedit:
   - '3.1'
 libevent:
-  - 2.1.12
+  - 2.1.13
 libexactreal:
   - '4'
 libffi:
@@ -659,7 +667,7 @@ libgsasl:
 libheif:
   - '1.23'
 libhiredis:
-  - '1.3'
+  - '1.5'
 libhugetlbfs:
   - 2
 libhwloc:
@@ -727,9 +735,9 @@ libopentelemetry_cpp:
 libosqp:
   - 1.0.0
 libopenvino:
-  - 2026.4.1
+  - 2026.5.0
 libopenvino_dev:
-  - 2026.4.1
+  - 2026.5.0
 libparu:
   - '1'
 libpcap:
@@ -765,7 +773,7 @@ librdkit:
 librealsense:
   - 2.59.2
 librerun_sdk:
-  - 0.43.2
+  - 0.45.0
 librsvg:
   - 2
 libsecret:
@@ -789,7 +797,7 @@ libsuitesparseconfig:
 libsuperiso:
   - '5.0'
 libsrtp2:
-  - 2.8.2
+  - 2.8.3
 libssh:
   - '0.12'
 libssh2:
@@ -822,6 +830,8 @@ libultrahdr:
   - 2.0.2
 libumfpack:
   - '6'
+libunistring:
+  - '1'
 libunwind:
   - '1.8'
 libutf8proc:
@@ -885,7 +895,7 @@ magma:
 metis:
   - 5.1.0
 mimalloc:
-  - 3.7.0
+  - 3.7.2
 mkl:
   - '2026'  # [not osx]
   - '2023'  # [osx]
@@ -895,7 +905,7 @@ mkl_devel:
 moab:
   - '5.6'
 mpg123:
-  - '1.33'
+  - '1.34'
 mpich:
   - 4
 mpfr:
@@ -983,7 +993,7 @@ osqp_eigen:
 pango:
   - '1'
 pari:
-  - 2.17.* *_pthread
+  - '2.19'
 pcl:
   - 1.15.1
 perl:
@@ -992,6 +1002,8 @@ petsc:
   - '3.26'
 petsc4py:
   - '3.26'
+photos:
+  - '3.64'
 plutovg:
   - 1.3.3
 plutosvg:
@@ -1009,7 +1021,7 @@ p11_kit:
 pcre:
   - '8'
 pcre2:
-  - '10.47'
+  - '10.49'
 pdal:
   - '2.10'
 libpdal:
@@ -1021,7 +1033,7 @@ pixman:
 poco:
   - 1.15.4
 poppler:
-  - '26.07'
+  - '26.12'
 portaudio:
   - '19.7'
 postgresql:
@@ -1124,7 +1136,7 @@ s2geography:
 s2geometry:
   - '0.14'
 s2n:
-  - 1.7.14
+  - 1.7.15
 sdl2:
   - '2'
 sdl2_image:
@@ -1136,11 +1148,11 @@ sdl2_net:
 sdl2_ttf:
   - '2'
 shaderc:
-  - '2026.4'
+  - '2026.5'
 sherpa:
   - '3.0'
 simdjson:
-  - '5.3'
+  - '5.4'
 singular:
   - 4.4.1
 siscone:
@@ -1164,7 +1176,7 @@ sqlite:
 srm_ifce:
   - 1.24.6
 starlink_ast:
-  - 9.5.0
+  - 9.6.0
 suitesparse:
   - '7'
 suitesparse_mongoose:
@@ -1175,6 +1187,8 @@ superlu_dist:
   - '9'
 swig_abi:
   - '5'
+tauloa:
+  - 1.1.9
 tbb:
   - '2023'
 tbb_devel:
@@ -1194,13 +1208,15 @@ tiledb:
 ucc:
   - 1
 ucx:
-  - '1.22'
+  - '1.23'
 uhd:
   - 4.11.0
 unibilium:
   - 2.1.4
 urdfdom:
   - '6'
+uriparser:
+  - '1'
 vc:                    # [win]
   - 14                 # [win]
 vgm:
@@ -1214,11 +1230,11 @@ vmc:
 volk:
   - '3.3'
 vtk:
-  - 9.7.0
+  - 9.7.2
 vtk_base:
-  - 9.7.0
+  - 9.7.2
 vulkanscenegraph:
-  - 1.1.16
+  - 1.1.18
 wcslib:
   - '8'
 wxwidgets:
