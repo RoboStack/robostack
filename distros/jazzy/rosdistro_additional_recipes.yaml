@@ -7,6 +7,16 @@ bonxai_ros:
   url: https://github.com/facontidavide/Bonxai.git
   version: 0.6.0
 
+explore_lite:
+  url: https://github.com/robo-friends/m-explore-ros2.git
+  rev: 326cf8a0b487c34246bb8f3326afbcd69576dc60
+  version: 1.0.0
+  additional_folder: explore
+explore_lite_msgs:
+  url: https://github.com/robo-friends/m-explore-ros2.git
+  rev: 326cf8a0b487c34246bb8f3326afbcd69576dc60
+  version: 1.0.0
+  additional_folder: explore_lite_msgs
 iiwa14_moveit_config:
   url: https://github.com/lbr-stack/lbr_fri_ros2_stack.git
   rev: 14ecad839f482da0ee4ac4b9d222d0787db3bf11
