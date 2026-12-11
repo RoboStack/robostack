@@ -14,7 +14,9 @@ cuda_buffer:
 cuda_buffer_backend:
   add_host: ["cuda-driver-dev", "cuda-nvcc"]
 depthai_v3:
-  add_host: ["apriltag", "backward-cpp", "bzip2", "cpp-httplib", "eigen", "libarchive", "libboost-devel", "liblzma-devel", "libprotobuf", "lz4-c", "magic_enum", "openssl", "xtensor", "xtl", "yaml-cpp", "zlib"]
+  # zstd: libcurl comes in as a dependency; with zstd in host the zstd 1.5 pin keeps it on a
+  # zstd 1.5 build (libcurl 8.23.0_1 and later need zstd 1.6, which clashes with elfutils)
+  add_host: ["apriltag", "backward-cpp", "bzip2", "cpp-httplib", "eigen", "libarchive", "libboost-devel", "liblzma-devel", "libprotobuf", "lz4-c", "magic_enum", "openssl", "xtensor", "xtl", "yaml-cpp", "zlib", "zstd"]
   add_run: ["xtensor", "xtl"]
 dolly_ignition:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
