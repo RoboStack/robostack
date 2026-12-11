@@ -23,5 +23,4 @@ full_rebuild: false
 #
 # Remember that dependents are not rebuilt automatically: evict them as well if
 # they must pick up the change.
-evict_cache:
-  - depthai_v3  # patch changed after the first PR build (zlib)
+evict_cache: []
