@@ -76,3 +76,30 @@ index 210812c..21e3f78 100644
    <depend>std_msgs</depend>
    <depend>tf2</depend>
    <depend>tf2_ros</depend>
+diff --git a/explore/src/costmap_client.cpp b/explore/src/costmap_client.cpp
+index ae2da83..c2c320d 100644
+--- a/explore/src/costmap_client.cpp
++++ b/explore/src/costmap_client.cpp
+@@ -36,11 +36,12 @@
+  *********************************************************************/
+ 
+ #include <explore/costmap_client.h>
+-#include <unistd.h>
+ 
++#include <chrono>
+ #include <functional>
+ #include <mutex>
+ #include <string>
++#include <thread>
+ 
+ namespace explore
+ {
+@@ -89,7 +90,7 @@ Costmap2DClient::Costmap2DClient(rclcpp::Node& node, const tf2_ros::Buffer* tf)
+   while (!costmap_received_) {
+     rclcpp::spin_some(node_.get_node_base_interface());
+     // Wait for a second
+-    usleep(1000000);
++    std::this_thread::sleep_for(std::chrono::seconds(1));
+   }
+   // updateFullMap(costmap_msg); // this is already called in the callback of
+   // the costmap_sub_
