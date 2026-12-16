@@ -1,0 +1,31 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index cfb1b9b..577696c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -12,6 +12,12 @@ cmake_minimum_required(VERSION 3.22...3.31)  # Ubuntu 22.04+
+ 
+ # Tell CMake we'll use C++ for use in its tests/flags
+ project(mola_input_rosbag2 LANGUAGES CXX)
++if(MSVC)
++  # RoboStack: with mola_common's /std:c++latest, CMake >= 4.5 builds the std module for
++  # the C++20 targets, with mrpt's /std:c++17 that breaks it; no modules are used
++  set(CMAKE_CXX_MODULE_STD OFF)
++  set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
++endif()
+ 
+ # MOLA CMake scripts: "mola_xxx()"
+ find_package(mola_common REQUIRED)
+diff --git a/src/Rosbag2Dataset.cpp b/src/Rosbag2Dataset.cpp
+index a5c6c8e..92dda92 100644
+--- a/src/Rosbag2Dataset.cpp
++++ b/src/Rosbag2Dataset.cpp
+@@ -1366,7 +1366,8 @@ void Rosbag2Dataset::installRgbdCallbacks(
+   p.fixedSensorPose = fixedSensorPose;
+ 
+   constexpr const char* kImage      = "sensor_msgs/msg/Image";
+-  constexpr const char* kCompressed = "sensor_msgs/msg/CompressedImage";
++  // RoboStack: static, as MSVC requires a capture for a local constexpr in the lambda below
++  static constexpr const char* kCompressed = "sensor_msgs/msg/CompressedImage";
+   constexpr const char* kInfo       = "sensor_msgs/msg/CameraInfo";
+   std::vector<std::pair<std::string, std::vector<std::string>>> expected = {
+       {topics.depth, {kImage, kCompressed}}, {topics.depthCameraInfo, {kInfo}}};
