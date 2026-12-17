@@ -552,6 +552,32 @@ easynav_vff_controller:
   tag: release/lyrical/easynav_vff_controller/0.5.0-1
   url: https://github.com/EasyNavigation/easynav_plugins-release.git
   version: 0.5.0
+grid_map_cmake_helpers:
+  # grid_map isn't released for rolling: lyrical's release, without the grid_map
+  # metapackage (grid_map_costmap_2d needs nav2_costmap_2d, which rolling doesn't have)
+  tag: release/lyrical/grid_map_cmake_helpers/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_core:
+  tag: release/lyrical/grid_map_core/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_cv:
+  tag: release/lyrical/grid_map_cv/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_msgs:
+  tag: release/lyrical/grid_map_msgs/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_ros:
+  tag: release/lyrical/grid_map_ros/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_rviz_plugin:
+  tag: release/lyrical/grid_map_rviz_plugin/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
 libnabo:
   # released for humble/jazzy only; jazzy's release (dependency of libpointmatcher)
   tag: release/jazzy/libnabo/1.1.1-2
