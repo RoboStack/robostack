@@ -172,6 +172,8 @@ ros_ign_gazebo_demos:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
 rosx_introspection:
   add_host: ["rapidjson"]
+rsl:  # doxygen is only a doc_depend, and robostack.yaml maps it to graphviz too
+  remove_host: ["doxygen", "graphviz"]
 rviz2:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
 rviz_assimp_vendor:

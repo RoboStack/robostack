@@ -234,6 +234,8 @@ rqt_msg:  # rqt_msg#37 (constants helper)
   build_number: 32
 rqt_py_common:  # rqt on PyQt6 / Qt 6
   build_number: 32
+rsl:  # doxygen and graphviz dropped from host
+  build_number: 32
 rtabmap_rviz_plugins:  # rviz on Qt 6
   build_number: 32
 rviz2:  # rviz on Qt 6
