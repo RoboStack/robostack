@@ -1,0 +1,15 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 511c4f6..22bb33b 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -85,6 +85,10 @@ mola_add_library(
+ )
+ 
+ message(STATUS "Found: mrpt_libros_bridge_VERSION: ${mrpt_libros_bridge_VERSION}")
++if(MSVC)
++  # error C1128: number of sections exceeded object file format limit
++  target_compile_options(${PROJECT_NAME} PRIVATE /bigobj)
++endif()
+ 
+ if (gps_msgs_FOUND)
+   target_compile_definitions(${PROJECT_NAME} PRIVATE HAS_GPS_MSGS)
