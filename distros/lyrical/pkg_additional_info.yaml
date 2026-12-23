@@ -134,5 +134,13 @@ urdfdom_headers:
     # the version on ros is outdated w.r.t. to the conda-forge one
     override_version: '3.0.0'
 # Remove build_number fields below on new full rebuild
+gz_common_vendor:  # libgdal-core 3.13.3 (pinning_overrides in distro.yaml)
+  build_number: 37
+gz_transport_vendor:  # sqlite 3.54 (pinning_overrides in distro.yaml)
+  build_number: 37
+resource_retriever:  # libcurl 8.23 (pinning_overrides in distro.yaml)
+  build_number: 37
+ros_industrial_cmake_boilerplate:  # libclang 22 (pinning_overrides in distro.yaml)
+  build_number: 37
 zenoh_cpp_vendor:
   additional_cmake_args: "-DAMENT_VENDOR_POLICY=NEVER_VENDOR_IGNORE_SATISFIED_CHECK -DUSE_SYSTEM_ZENOH=ON"

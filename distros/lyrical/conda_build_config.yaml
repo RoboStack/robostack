@@ -417,7 +417,7 @@ gdal:
 libgdal:
   - '3.13'
 libgdal_core:
-  - '3.13'
+  - 3.13.3
 geant4:
   - 10.7.4
   - 11.3.2
@@ -570,8 +570,7 @@ libcholmod:
 libcolamd:
   - '3'
 libcurl:
-  - 8
-# match with cudnn
+  - '8.23'
 libcudnn_dev:
   - '9'
 libcrc32c:
@@ -1162,7 +1161,7 @@ spheno:
 spirv_tools:
   - '2026'
 sqlite:
-  - 3
+  - '3.54'
 srm_ifce:
   - 1.24.6
 starlink_ast:
@@ -1259,5 +1258,7 @@ lua:
   # The exact qt6-main conda-forge's pyqt6 is built for (pyqt6 6.12.0 requires
   # qt6-main 6.12.0.*): '6' or '6.12' would build against a newer qt6-main and
   # rule pyqt6 out (RoboStack/ros-lyrical#65). Move it when pyqt6 moves.
+libclang:
+  - '22'
 xtensor:
   - 0.25.0
