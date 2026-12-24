@@ -133,6 +133,10 @@ open3d_conversions:
 ortools_vendor:
   add_host: ["eigen", "libabseil", "libprotobuf", "re2", "zlib"]
   add_run: ["eigen", "libabseil", "libprotobuf", "re2", "zlib"]
+pcl_conversions:
+  # also holds it for everything that uses PCL through this package, see libpcl-all in
+  # shared/robostack.yaml
+  add_run: ["fast_float 8.*"]
 pcl_ros:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libboost-devel"]
 plotjuggler_ros:
