@@ -1027,8 +1027,8 @@ postgresql:
   - '18'
 postgresql_plpython:
   - '18'
-proj:
-  - '9.9'
+proj:            # rmf_traffic_ros2 with 9.9.1 also conflicts with elfutils (backward_ros)
+  - 9.9.0
 proxsuite:
   - 0.8.3
 pulseaudio:

@@ -142,5 +142,7 @@ gz_transport_vendor:  # sqlite 3.54 (pinning_overrides in distro.yaml)
   build_number: 37
 resource_retriever:  # libcurl 8.23 (pinning_overrides in distro.yaml)
   build_number: 37
+rmf_traffic_ros2:  # proj 9.9.0 (pinning_overrides in distro.yaml)
+  build_number: 37
 ros_industrial_cmake_boilerplate:  # libclang 22 (pinning_overrides in distro.yaml)
   build_number: 37

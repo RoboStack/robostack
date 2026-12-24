@@ -39,6 +39,7 @@ pinning_overrides:
   libclang: ['22']
   libcurl: ['8.23']
   libgdal_core: [3.13.3]
+  proj: [9.9.0]  # rmf_traffic_ros2 with 9.9.1 also conflicts with elfutils (backward_ros)
   sqlite: ['3.54']
   # wxwidgets >= 3.3.2 (and the newest 3.3.1 builds) need gst-plugins-base 1.28 on Linux,
   # which no qt-main 5.15 accepts; keeps wxWidgets users (mrpt_gui) installable next to the
