@@ -85,19 +85,19 @@ def test_vinca_pinning_keeps_selectors_and_replaces_shared_entries(monkeypatch, 
         "conda_forge_pinning_version: '1'\n"
         "migrations: []\n"
         "pinning_overrides:\n"
-        "  # why channels are dropped\n"
-        "  channel_sources:\n"
-        "  # why glibc is pinned\n"
+        "  channel_sources:\n"  # dropped by vinca-pinning-render, so no comment
         "  glibc:\n"
+        "  # why glibc is pinned\n"
         "    - 2.28   # [not riscv64]\n"
         "    - 2.39   # [riscv64]\n"
-        "  # why lua is pinned\n"
         "  lua:\n"
+        "  # why lua is pinned\n"
         "    - 5.4\n"
-        "  # ros-x specific (distros/x/distro.yaml)\n"
         "  xtensor:\n"
+        "  # ros-x specific (distros/x/distro.yaml)\n"
         "    - '0.25.0'\n"
         "  python:\n"
+        "  # ros-x specific (distros/x/distro.yaml)\n"
         "    - 3.12.*   # [not riscv64]\n"
         "    - 3.14.*\n"
     )
@@ -119,6 +119,5 @@ def test_vinca_pinning_null_drops_shared_entry(monkeypatch, tmp_path):
     # a null, like the shared ones, makes vinca-pinning-render drop the key (not a [null] variant)
     assert rs.vinca_pinning("x").endswith(
         "pinning_overrides:\n"
-        "  # ros-x specific (distros/x/distro.yaml)\n"
         "  lua:\n"
     )
