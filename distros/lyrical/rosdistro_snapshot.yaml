@@ -7289,6 +7289,248 @@ greenwave_monitor_interfaces:
   tag: release/lyrical/greenwave_monitor_interfaces/1.0.0-4
   url: https://github.com/ros2-gbp/greenwave_monitor-release.git
   version: 1.0.0
+grid_map:
+  dependencies:
+  - ament_cmake
+  - grid_map_cmake_helpers
+  - grid_map_core
+  - grid_map_costmap_2d
+  - grid_map_cv
+  - grid_map_demos
+  - grid_map_filters
+  - grid_map_loader
+  - grid_map_msgs
+  - grid_map_octomap
+  - grid_map_pcl
+  - grid_map_ros
+  - grid_map_rviz_plugin
+  - grid_map_sdf
+  - grid_map_visualization
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_cmake_helpers:
+  dependencies:
+  - ament_cmake_core
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_cmake_helpers/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_core:
+  dependencies:
+  - ament_cmake
+  - ament_cmake_gtest
+  - ament_lint_auto
+  - ament_lint_common
+  - grid_map_cmake_helpers
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_core/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_costmap_2d:
+  dependencies:
+  - ament_cmake
+  - ament_cmake_gtest
+  - ament_lint_auto
+  - ament_lint_common
+  - geometry_msgs
+  - grid_map_cmake_helpers
+  - grid_map_core
+  - nav2_costmap_2d
+  - tf2_geometry_msgs
+  - tf2_ros
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_costmap_2d/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_cv:
+  dependencies:
+  - ament_cmake
+  - ament_cmake_gtest
+  - ament_lint_auto
+  - ament_lint_common
+  - cv_bridge
+  - filters
+  - grid_map_cmake_helpers
+  - grid_map_core
+  - pluginlib
+  - rclcpp
+  - sensor_msgs
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_cv/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_demos:
+  dependencies:
+  - ament_cmake
+  - ament_cmake_gtest
+  - ament_lint_auto
+  - ament_lint_common
+  - cv_bridge
+  - geometry_msgs
+  - grid_map_cmake_helpers
+  - grid_map_core
+  - grid_map_cv
+  - grid_map_filters
+  - grid_map_loader
+  - grid_map_msgs
+  - grid_map_octomap
+  - grid_map_ros
+  - grid_map_rviz_plugin
+  - grid_map_visualization
+  - octomap_msgs
+  - octomap_rviz_plugins
+  - octomap_server
+  - rclcpp
+  - rclpy
+  - rviz2
+  - sensor_msgs
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_demos/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_filters:
+  dependencies:
+  - ament_cmake
+  - ament_cmake_gtest
+  - ament_lint_auto
+  - ament_lint_common
+  - filters
+  - grid_map_cmake_helpers
+  - grid_map_core
+  - grid_map_msgs
+  - grid_map_ros
+  - pluginlib
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_filters/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_loader:
+  dependencies:
+  - ament_cmake
+  - ament_cmake_gtest
+  - ament_lint_auto
+  - ament_lint_common
+  - grid_map_cmake_helpers
+  - grid_map_msgs
+  - grid_map_ros
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_loader/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_msgs:
+  dependencies:
+  - ament_cmake
+  - geometry_msgs
+  - grid_map_cmake_helpers
+  - rclcpp
+  - rosidl_default_generators
+  - std_msgs
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_msgs/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_octomap:
+  dependencies:
+  - ament_cmake
+  - ament_cmake_gtest
+  - ament_lint_auto
+  - ament_lint_common
+  - grid_map_cmake_helpers
+  - grid_map_core
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_octomap/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_pcl:
+  dependencies:
+  - ament_cmake
+  - ament_cmake_gtest
+  - ament_lint_auto
+  - ament_lint_common
+  - grid_map_cmake_helpers
+  - grid_map_core
+  - grid_map_msgs
+  - grid_map_ros
+  - rclcpp
+  - rcutils
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_pcl/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_ros:
+  dependencies:
+  - ament_cmake
+  - ament_cmake_gtest
+  - ament_lint_auto
+  - ament_lint_common
+  - cv_bridge
+  - geometry_msgs
+  - grid_map_cmake_helpers
+  - grid_map_core
+  - grid_map_cv
+  - grid_map_msgs
+  - nav2_msgs
+  - nav_msgs
+  - rclcpp
+  - rcutils
+  - rosbag2_cpp
+  - rosbag2_storage_default_plugins
+  - sensor_msgs
+  - std_msgs
+  - tf2
+  - visualization_msgs
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_ros/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_rviz_plugin:
+  dependencies:
+  - ament_cmake
+  - ament_lint_auto
+  - ament_lint_common
+  - grid_map_cmake_helpers
+  - grid_map_msgs
+  - grid_map_ros
+  - rclcpp
+  - rviz_common
+  - rviz_ogre_vendor
+  - rviz_rendering
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_rviz_plugin/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_sdf:
+  dependencies:
+  - ament_cmake
+  - ament_cmake_gtest
+  - ament_lint_auto
+  - ament_lint_common
+  - grid_map_cmake_helpers
+  - grid_map_core
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_sdf/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_visualization:
+  dependencies:
+  - ament_cmake
+  - ament_cmake_gtest
+  - ament_lint_auto
+  - ament_lint_common
+  - grid_map_cmake_helpers
+  - grid_map_core
+  - grid_map_msgs
+  - grid_map_ros
+  - nav_msgs
+  - rclcpp
+  - sensor_msgs
+  - visualization_msgs
+  repository: https://github.com/ANYbotics/grid_map
+  tag: release/lyrical/grid_map_visualization/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
 gscam:
   dependencies:
   - ament_cmake
