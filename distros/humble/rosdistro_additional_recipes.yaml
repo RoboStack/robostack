@@ -3,6 +3,16 @@
 # automatically generated, but manually maintained. Entries can pin a commit with `rev`
 # (instead of a tag), and `additional_folder` names the package's subfolder when it isn't
 # at the root of the repository.
+explore_lite:
+  url: https://github.com/robo-friends/m-explore-ros2.git
+  rev: 326cf8a0b487c34246bb8f3326afbcd69576dc60
+  version: 1.0.0
+  additional_folder: explore
+explore_lite_msgs:
+  url: https://github.com/robo-friends/m-explore-ros2.git
+  rev: 326cf8a0b487c34246bb8f3326afbcd69576dc60
+  version: 1.0.0
+  additional_folder: explore_lite_msgs
 iiwa14_moveit_config:
   url: https://github.com/lbr-stack/lbr_fri_ros2_stack.git
   rev: 2e932d4e062966afe216710a7cc2fe50a8099365
