@@ -1033,6 +1033,9 @@ qt:
 qt_main:
   - 5.15
 qt6_main:
+  # The exact qt6-main conda-forge's pyqt6 is built for (pyqt6 6.12.0 requires
+  # qt6-main 6.12.0.*): '6' or '6.12' would build against a newer qt6-main and
+  # rule pyqt6 out (RoboStack/ros-lyrical#65). Move it when pyqt6 moves.
   - 6.12.0
 qtkeychain:
   - '0.17'
@@ -1197,9 +1200,6 @@ libzenohc:
   - 1.10.2
 libzenohcxx:
   - 1.10.2
-  # cartographer was built with lua 5.4.8, otherwise it pulls in 5.5 which leads to conflicts
 lua:
+  # cartographer was built with lua 5.4.8, otherwise it pulls in 5.5 which leads to conflicts
   - 5.4
-  # The exact qt6-main conda-forge's pyqt6 is built for (pyqt6 6.12.0 requires
-  # qt6-main 6.12.0.*): '6' or '6.12' would build against a newer qt6-main and
-  # rule pyqt6 out (RoboStack/ros-lyrical#65). Move it when pyqt6 moves.
