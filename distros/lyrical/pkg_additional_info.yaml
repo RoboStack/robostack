@@ -136,9 +136,17 @@ urdfdom_headers:
 zenoh_cpp_vendor:
   additional_cmake_args: "-DAMENT_VENDOR_POLICY=NEVER_VENDOR_IGNORE_SATISFIED_CHECK -DUSE_SYSTEM_ZENOH=ON"
 # Remove build_number fields below on new full rebuild
+behaviortree_cpp:  # sqlite 3.54 (pinning_overrides in distro.yaml)
+  build_number: 37
+diagnostic_remote_logging:  # libcurl 8.23 (pinning_overrides in distro.yaml)
+  build_number: 37
 gz_common_vendor:  # libgdal-core 3.13.3 (pinning_overrides in distro.yaml)
   build_number: 37
+gz_fuel_tools_vendor:  # libcurl 8.23 (pinning_overrides in distro.yaml)
+  build_number: 37
 gz_transport_vendor:  # sqlite 3.54 (pinning_overrides in distro.yaml)
+  build_number: 37
+ntrip_client_node:  # libcurl 8.23 (pinning_overrides in distro.yaml)
   build_number: 37
 resource_retriever:  # libcurl 8.23 (pinning_overrides in distro.yaml)
   build_number: 37
