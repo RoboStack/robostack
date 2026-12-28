@@ -9,6 +9,9 @@ build_number: 32
 mutex_package:
   version: "0.23.0"
 
+packages_exclude:
+  - explore_lite  # needs nav2_costmap_2d, which rolling's rosdistro doesn't have
+
 packages_skip:
 
   - if: osx or win

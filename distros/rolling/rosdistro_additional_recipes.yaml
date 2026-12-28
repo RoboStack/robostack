@@ -552,6 +552,16 @@ easynav_vff_controller:
   tag: release/lyrical/easynav_vff_controller/0.5.0-1
   url: https://github.com/EasyNavigation/easynav_plugins-release.git
   version: 0.5.0
+explore_lite:
+  url: https://github.com/robo-friends/m-explore-ros2.git
+  rev: 326cf8a0b487c34246bb8f3326afbcd69576dc60
+  version: 1.0.0
+  additional_folder: explore
+explore_lite_msgs:
+  url: https://github.com/robo-friends/m-explore-ros2.git
+  rev: 326cf8a0b487c34246bb8f3326afbcd69576dc60
+  version: 1.0.0
+  additional_folder: explore_lite_msgs
 libnabo:
   # released for humble/jazzy only; jazzy's release (dependency of libpointmatcher)
   tag: release/jazzy/libnabo/1.1.1-2

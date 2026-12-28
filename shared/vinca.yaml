@@ -122,6 +122,7 @@ packages_select_by_deps:
   - domain_bridge
   - dynamixel_sdk
   - executive_smach
+  - explore_lite
   - flex_sync
   - foxglove_bridge
   - foxglove_msgs

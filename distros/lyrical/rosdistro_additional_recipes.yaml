@@ -372,9 +372,19 @@ cm_executors:
   tag: 0.9.1
   url: https://github.com/cellumation/cm_executors.git
   version: 0.9.1
-# grid_map has no lyrical release yet, so build it from the kilted tags.
-# TODO: delete these grid_map_* entries once grid_map is in the lyrical rosdistro.
+explore_lite:
+  url: https://github.com/robo-friends/m-explore-ros2.git
+  rev: 326cf8a0b487c34246bb8f3326afbcd69576dc60
+  version: 1.0.0
+  additional_folder: explore
+explore_lite_msgs:
+  url: https://github.com/robo-friends/m-explore-ros2.git
+  rev: 326cf8a0b487c34246bb8f3326afbcd69576dc60
+  version: 1.0.0
+  additional_folder: explore_lite_msgs
 grid_map_cmake_helpers:
+  # grid_map has no lyrical release yet, so build it from the kilted tags.
+  # TODO: delete these grid_map_* entries once grid_map is in the lyrical rosdistro.
   tag: release/kilted/grid_map_cmake_helpers/2.4.0-1
   url: https://github.com/ros2-gbp/grid_map-release.git
   version: 2.4.0
