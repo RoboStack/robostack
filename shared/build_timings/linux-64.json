@@ -730,7 +730,7 @@
 "ros2-moveit-visual-tools": {"humble": 22.0, "jazzy": 29.8, "lyrical": 63.7, "rolling": 54.6},
 "ros2-moveit2-tutorials": {"jazzy": 154.3},
 "ros2-mp2p-icp": {"humble": 5.2, "jazzy": 22.0, "lyrical": 20.6, "rolling": 27.4},
-"ros2-mp2p-icp-core": {"humble": 516.3, "jazzy": 334.5, "lyrical": 863.7, "rolling": 298.2},
+"ros2-mp2p-icp-core": {"humble": 516.3, "jazzy": 334.5, "lyrical": 351.0, "rolling": 298.2},
 "ros2-mp2p-icp-viz": {"humble": 45.3, "jazzy": 43.0, "lyrical": 79.5, "rolling": 44.6},
 "ros2-mrpt-bayes": {"humble": 12.0, "jazzy": 16.8, "lyrical": 30.2, "rolling": 35.3},
 "ros2-mrpt-common": {"humble": 11.5, "jazzy": 10.3, "lyrical": 53.6, "rolling": 50.1},

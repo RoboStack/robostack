@@ -468,25 +468,27 @@ liborocos-kdl-dev:
   robostack: [orocos-kdl]
 libpcap:
   robostack: [libpcap]
+# fast_float 8 next to pcl and vtk: VTK 9.7.0's CMake config does not accept fast_float 9, so
+# find_package(PCL) and find_package(VTK) fail with it. Remove once vtk is pinned to 9.7.2.
 libpcl-all:
-  robostack: [pcl]
+  robostack: [pcl, fast_float 8.*]
 libpcl-all-dev:
   robostack:
-    linux: [pcl, libboost-devel, vtk-base, libopengl-devel, libgl-devel, eigen-abi-devel]
-    osx: [pcl, libboost-devel, vtk-base, eigen-abi-devel]
-    win64: [pcl, libboost-devel, vtk-base, eigen-abi-devel]
+    linux: [pcl, fast_float 8.*, libboost-devel, vtk-base, libopengl-devel, libgl-devel, eigen-abi-devel]
+    osx: [pcl, fast_float 8.*, libboost-devel, vtk-base, eigen-abi-devel]
+    win64: [pcl, fast_float 8.*, libboost-devel, vtk-base, eigen-abi-devel]
 libpcl-common:
-  robostack: [pcl]
+  robostack: [pcl, fast_float 8.*]
 libpcl-features:
-  robostack: [pcl]
+  robostack: [pcl, fast_float 8.*]
 libpcl-filters:
-  robostack: [pcl]
+  robostack: [pcl, fast_float 8.*]
 libpcl-io:
-  robostack: [pcl]
+  robostack: [pcl, fast_float 8.*]
 libpcl-segmentation:
-  robostack: [pcl]
+  robostack: [pcl, fast_float 8.*]
 libpcl-surface:
-  robostack: [pcl]
+  robostack: [pcl, fast_float 8.*]
 libpng-dev:
   robostack: [libpng]
 libpoco-dev:
@@ -614,7 +616,7 @@ libsndfile1-dev:
 libspnav-dev:
   robostack: [libspnav, xorg-xorgproto]
 libsqlite3-dev:
-  robostack: [sqlite 3.*]
+  robostack: [sqlite]
 libssl-dev:
   robostack: [openssl]
 libsystemd-dev:
@@ -658,10 +660,11 @@ libuvc-dev:
     linux: [libusb, libudev, libuvc]
     osx: [libusb, libuvc]
     win64: [libusb, libuvc]
+# fast_float: see libpcl-all
 libvtk:
-  robostack: [vtk]
+  robostack: [vtk, fast_float 8.*]
 libvtk-qt:
-  robostack: [vtk]
+  robostack: [vtk, fast_float 8.*]
 libvulkan-dev:
   robostack:
     linux: [libvulkan-headers, libvulkan-loader]
@@ -1270,7 +1273,7 @@ spacenavd:
 spdlog:
   robostack: [spdlog, fmt]
 sqlite3:
-  robostack: [sqlite 3.*]
+  robostack: [sqlite]
 sshpass:
   robostack: [sshpass]
 subversion:
