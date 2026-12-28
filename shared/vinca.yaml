@@ -180,6 +180,7 @@ packages_select_by_deps:
   - mavros
   - mavros_extras
   - mavros_msgs
+  - metavision_driver
   - microstrain_inertial_description
   - microstrain_inertial_driver
   - microstrain_inertial_examples
