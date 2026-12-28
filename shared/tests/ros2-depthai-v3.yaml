@@ -1,0 +1,9 @@
+tests:
+  # A CMake project finds depthai_v3 and links `depthai_v3::core` with only the run dependencies installed: its CMake config looks up OpenCV, and its public headers include xtensor, which is why xtensor and xtl are run dependencies.
+  - script:
+    - cmake-package-check depthai_v3 --targets depthai_v3::core
+    requirements:
+      run:
+        - cmake-package-check
+        - ${{ compiler('c') }}
+        - ${{ compiler('cxx') }}
