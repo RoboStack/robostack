@@ -1,0 +1,22 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -10,6 +10,18 @@ pkg_check_modules(GST1.0 gstreamer-1.0 REQUIRED)
+ pkg_check_modules(GST1.0_BASE gstreamer-plugins-base-1.0 REQUIRED)
+ find_package(Boost REQUIRED COMPONENTS thread)
+ 
++# rclcpp needs C++17 or newer; MSVC's default is C++14
++if(NOT CMAKE_CXX_STANDARD)
++  set(CMAKE_CXX_STANDARD 17)
++endif()
++# Link to targets: the lists of all libraries are too long for MSVC's linker (LNK1170)
++set(rclcpp_LIBRARIES rclcpp::rclcpp)
++set(rclcpp_components_LIBRARIES rclcpp_components::component)
++set(audio_common_msgs_LIBRARIES ${audio_common_msgs_TARGETS})
++# Full paths: the names alone aren't found on Windows
++set(GST1.0_LIBRARIES ${GST1.0_LINK_LIBRARIES})
++set(GST1.0_BASE_LIBRARIES ${GST1.0_BASE_LINK_LIBRARIES})
++
+ add_library(${PROJECT_NAME} SHARED
+   src/audio_play_node.cpp
+ )
