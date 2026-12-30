@@ -45,6 +45,9 @@ packages_select_by_deps:
   - apriltag_tools
   - aruco_ros # requested in https://github.com/RoboStack/ros-lyrical/pull/87
   - asio_cmake_module
+  - audio_capture
+  - audio_common_msgs
+  - audio_play
   - automatika_ros_sugar
   - autoware_adapi_v1_msgs
   - autoware_adapi_version_msgs
