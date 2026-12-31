@@ -1006,7 +1006,7 @@ python3-jinja2:
 python3-kitchen:
   robostack: [kitchen]
 python3-lark-parser:
-  robostack: [lark-parser]
+  robostack: [lark]
 python3-lxml:
   robostack: [lxml]
 python3-matplotlib:
