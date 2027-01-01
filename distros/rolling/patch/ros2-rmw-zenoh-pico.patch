@@ -162,7 +162,7 @@ index 7cc5e97..604733e 100644
  #include <rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_nodeInfo.h>
  #include <rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_string.h>
 diff --git a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_event.h b/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_event.h
-index 9ef8ddf..4c04b53 100644
+index 9ef8ddf..31eb015 100644
 --- a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_event.h
 +++ b/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_event.h
 @@ -29,16 +29,18 @@ extern "C"
@@ -209,7 +209,7 @@ index 9ef8ddf..4c04b53 100644
    } EventStatus;
  
    typedef struct _DataEventManager {
-@@ -75,7 +87,10 @@ extern "C"
+@@ -75,12 +87,17 @@ extern "C"
    } DataEventManager;
  
    extern void add_rmw_zenoh_pico_event_total(DataEventManager *event_mgr, rmw_event_type_t type, bool change);
@@ -220,6 +220,14 @@ index 9ef8ddf..4c04b53 100644
    extern bool is_rmw_zenoh_pico_event_changed(DataEventManager *event_mgr, rmw_event_type_t type);
  
    extern bool event_condition_check_and_attach(DataEventManager *event_data,
++					       rmw_event_type_t type,
+ 					ZenohPicoWaitSetData *wait_set_data);
+-  extern bool event_condition_detach_and_queue_is_empty(DataEventManager *event_data);
++  extern bool event_condition_detach_and_queue_is_empty(DataEventManager *event_data,
++							rmw_event_type_t type);
+ 
+   extern void data_callback_init(DataEventManager *data_callback);
+   extern void data_callback_set(DataEventManager *data_callback,
 diff --git a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_service.h b/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_service.h
 index f65088f..83301d3 100644
 --- a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_service.h
@@ -395,7 +403,7 @@ index f17bd1d..a6462eb 100644
  
    <depend>zenohpico</depend>
 diff --git a/rmw_zenoh_pico/src/rmw_client.c b/rmw_zenoh_pico/src/rmw_client.c
-index ee15681..3045252 100644
+index ee15681..8edd74f 100644
 --- a/rmw_zenoh_pico/src/rmw_client.c
 +++ b/rmw_zenoh_pico/src/rmw_client.c
 @@ -137,6 +137,20 @@ rmw_create_client(
@@ -427,7 +435,25 @@ index ee15681..3045252 100644
      undeclaration_service_data(client_data);
      zenoh_pico_destroy_service_data(client_data);
      client->data = NULL;
-@@ -308,7 +323,21 @@ rmw_send_request(
+@@ -222,7 +237,16 @@ rmw_get_gid_for_client(
+     client->implementation_identifier,
+     return RMW_RET_INCORRECT_RMW_IMPLEMENTATION);
+ 
+-  return RMW_RET_ERROR;
++  const ZenohPicoServiceData * data = (const ZenohPicoServiceData *)client->data;
++  RMW_CHECK_ARGUMENT_FOR_NULL(data, RMW_RET_INVALID_ARGUMENT);
++
++  const z_loaned_slice_t * slice = z_loan(data->attachment.gid);
++  size_t len = z_slice_len(slice);
++  memset(gid->data, 0, sizeof(gid->data));
++  memcpy(gid->data, z_slice_data(slice), len < sizeof(gid->data) ? len : sizeof(gid->data));
++  gid->implementation_identifier = rmw_get_implementation_identifier();
++
++  return RMW_RET_OK;
+ }
+ 
+ static void add_new_replay_message(ZenohPicoServiceData *client_data, ReceiveMessageData *recv_data)
+@@ -308,7 +332,21 @@ rmw_send_request(
    // set attachment value
    z_get_options_t options;
    z_get_options_default(&options);
@@ -450,7 +476,7 @@ index ee15681..3045252 100644
  
    z_owned_bytes_t attachment;
    if(_Z_IS_ERR(attachment_gen(&client_data->attachment, &attachment))){
-@@ -401,9 +430,27 @@ rmw_ret_t rmw_service_server_is_available(
+@@ -401,9 +439,27 @@ rmw_ret_t rmw_service_server_is_available(
  {
    RMW_ZENOH_FUNC_ENTRY(node);
  
@@ -484,7 +510,7 @@ index ee15681..3045252 100644
 +  return RMW_RET_OK;
  }
 diff --git a/rmw_zenoh_pico/src/rmw_event.c b/rmw_zenoh_pico/src/rmw_event.c
-index 66b6528..40cefce 100644
+index 66b6528..ef9d242 100644
 --- a/rmw_zenoh_pico/src/rmw_event.c
 +++ b/rmw_zenoh_pico/src/rmw_event.c
 @@ -17,12 +17,28 @@
@@ -543,39 +569,52 @@ index 66b6528..40cefce 100644
    EventStatus *status = take_event_status(event_mgr, type);
    if(status != NULL){
      status->current_count += 1;
-@@ -73,6 +100,47 @@ void add_rmw_zenoh_pico_event_current(DataEventManager *event_mgr, rmw_event_typ
+@@ -73,36 +100,61 @@ void add_rmw_zenoh_pico_event_current(DataEventManager *event_mgr, rmw_event_typ
    return;
  }
  
+-bool is_rmw_zenoh_pico_event_changed(DataEventManager *event_mgr, rmw_event_type_t type)
 +// Counterpart to add_rmw_zenoh_pico_event_current() for event types whose
 +// current_count can genuinely decrease (RMW_EVENT_*_MATCHED: how many
 +// peers are matched *right now*, as opposed to the monotonic total_count
 +// lifetime counter -- see rmw_matched_status_t's own documented
 +// semantics). Floors at 0 rather than underflowing.
 +void sub_rmw_zenoh_pico_event_current(DataEventManager *event_mgr, rmw_event_type_t type, bool change)
-+{
+ {
 +
-+  z_mutex_lock(z_loan_mut(event_mgr->mutex));
-+
-+  EventStatus *status = take_event_status(event_mgr, type);
+   z_mutex_lock(z_loan_mut(event_mgr->mutex));
+ 
+-  bool ret = false;
+   EventStatus *status = take_event_status(event_mgr, type);
+-
+-  if(status != NULL){
+-    if(status->changed){
+-      status->changed = false;
+-      ret = true;
+-    }
 +  if(status != NULL && status->current_count > 0){
 +    status->current_count -= 1;
 +    if(change)
 +      status->current_count_change += 1;
 +    status->changed = true;
-+  }
-+
-+  z_mutex_unlock(z_loan_mut(event_mgr->mutex));
+   }
+ 
+   z_mutex_unlock(z_loan_mut(event_mgr->mutex));
+-  return ret;
 +
 +  return;
-+}
-+
+ }
+ 
+-static bool event_condition_check(DataEventManager *event_mgr)
 +// Reads back an event's live current_count (e.g. RMW_EVENT_*_MATCHED) without
 +// consuming/clearing its "changed" flag -- used by
 +// rmw_publisher_count_matched_subscriptions() / rmw_subscription_count_matched_publishers(),
 +// which report a live snapshot rather than a one-shot event.
 +size_t get_rmw_zenoh_pico_event_current_count(DataEventManager *event_mgr, rmw_event_type_t type)
-+{
+ {
+-#ifndef EVENT_TABLE_SIZE
+-  for(size_t index = 0; index < EVENT_TABLE_SIZE; index++){
+-    rmw_event_type_t type = _support_event[index];
 +  z_mutex_lock(z_loan_mut(event_mgr->mutex));
 +
 +  size_t count = 0;
@@ -588,31 +627,60 @@ index 66b6528..40cefce 100644
 +  return count;
 +}
 +
- bool is_rmw_zenoh_pico_event_changed(DataEventManager *event_mgr, rmw_event_type_t type)
- {
-   z_mutex_lock(z_loan_mut(event_mgr->mutex));
-@@ -93,14 +161,18 @@ bool is_rmw_zenoh_pico_event_changed(DataEventManager *event_mgr, rmw_event_type
++bool is_rmw_zenoh_pico_event_changed(DataEventManager *event_mgr, rmw_event_type_t type)
++{
++  z_mutex_lock(z_loan_mut(event_mgr->mutex));
++
++  bool ret = false;
++  EventStatus *status = take_event_status(event_mgr, type);
  
- static bool event_condition_check(DataEventManager *event_mgr)
- {
--#ifndef EVENT_TABLE_SIZE
-+  // Same broken `#ifndef EVENT_TABLE_SIZE` upstream bug as
-+  // support_event_type() above -- always false, so this loop was always
-+  // skipped and event_condition_check() always returned false. Meant
-+  // rmw_wait() could never be woken by a genuine event-status change
-+  // reaching event_condition_check_and_attach()/
-+  // event_condition_detach_and_queue_is_empty() through this path.
-   for(size_t index = 0; index < EVENT_TABLE_SIZE; index++){
-     rmw_event_type_t type = _support_event[index];
- 
-     if(is_rmw_zenoh_pico_event_changed(event_mgr, type))
-       return true;
+-    if(is_rmw_zenoh_pico_event_changed(event_mgr, type))
+-      return true;
++  if(status != NULL){
++    // only look: rmw_take_event() clears the flag once it hands the event out
++    ret = status->changed;
    }
 -#endif
  
+-  return false;
++  z_mutex_unlock(z_loan_mut(event_mgr->mutex));
++  return ret;
+ }
+ 
+ void event_condition_trigger(DataEventManager *event_mgr)
+@@ -116,11 +168,12 @@ void event_condition_trigger(DataEventManager *event_mgr)
+ }
+ 
+ bool event_condition_check_and_attach(DataEventManager *event_mgr,
++				      rmw_event_type_t type,
+ 				      ZenohPicoWaitSetData *wait_set_mgr)
+ {
+   z_mutex_lock(z_loan_mut(event_mgr->condition_mutex));
+ 
+-  if(event_condition_check(event_mgr)){
++  if(is_rmw_zenoh_pico_event_changed(event_mgr, type)){
+     z_mutex_unlock(z_loan_mut(event_mgr->condition_mutex));
+     return true;
+   }
+@@ -132,14 +185,15 @@ bool event_condition_check_and_attach(DataEventManager *event_mgr,
    return false;
  }
-@@ -240,7 +312,7 @@ rmw_publisher_event_init(
+ 
+-bool event_condition_detach_and_queue_is_empty(DataEventManager *event_mgr)
++bool event_condition_detach_and_queue_is_empty(DataEventManager *event_mgr,
++					       rmw_event_type_t type)
+ {
+   bool ret;
+ 
+   z_mutex_lock(z_loan_mut(event_mgr->condition_mutex));
+ 
+   event_mgr->wait_set_data = NULL;
+-  ret = !event_condition_check(event_mgr);
++  ret = !is_rmw_zenoh_pico_event_changed(event_mgr, type);
+ 
+   z_mutex_unlock(z_loan_mut(event_mgr->condition_mutex));
+ 
+@@ -240,7 +294,7 @@ rmw_publisher_event_init(
  
    if(support_event_type(event_type) < 0){
      RMW_SET_ERROR_MSG("Publisher implementation identifier not from this implementation");
@@ -621,7 +689,7 @@ index 66b6528..40cefce 100644
    }
  
    ZenohPicoPubData *pub_data = (ZenohPicoPubData *)publisher->data;
-@@ -271,7 +343,7 @@ rmw_subscription_event_init(
+@@ -271,7 +325,7 @@ rmw_subscription_event_init(
  
    if(support_event_type(event_type) < 0){
      RMW_SET_ERROR_MSG("Publisher implementation identifier not from this implementation");
@@ -630,7 +698,7 @@ index 66b6528..40cefce 100644
    }
  
    ZenohPicoSubData *pub_data = (ZenohPicoSubData *)subscription->data;
-@@ -295,7 +367,33 @@ void data_callback_init(DataEventManager *data_callback)
+@@ -295,7 +349,33 @@ void data_callback_init(DataEventManager *data_callback)
    data_callback->callback = NULL;
    data_callback->user_data = NULL;
    data_callback->unread_count = 0;
@@ -665,7 +733,7 @@ index 66b6528..40cefce 100644
  }
  
  void data_callback_set(DataEventManager *data_callback,
-@@ -311,7 +409,7 @@ void data_callback_set(DataEventManager *data_callback,
+@@ -311,7 +391,7 @@ void data_callback_set(DataEventManager *data_callback,
        data_callback->callback(data_callback->user_data,
  			      data_callback->unread_count);
        data_callback->unread_count = 0;
@@ -674,26 +742,11 @@ index 66b6528..40cefce 100644
      }
      data_callback->user_data = user_data;
      data_callback->callback  = callback;
-@@ -365,12 +463,44 @@ rmw_take_event(const rmw_event_t * event_handle,
+@@ -365,12 +445,29 @@ rmw_take_event(const rmw_event_t * event_handle,
      "Publisher implementation identifier not from this implementation",
      return RMW_RET_INCORRECT_RMW_IMPLEMENTATION);
  
-+  // event_condition_check() (used by rmw_wait() to decide whether a
-+  // wait-set entry is "ready") checks whether *any* of this shared
-+  // DataEventManager's event types changed, not specifically the one
-+  // `event_handle` here represents -- a publisher/subscription with more
-+  // than one registered rmw_event_t (e.g. the default incompatible-QoS
-+  // handler alongside a real MATCHED status change) had every sibling
-+  // handle spuriously reported "ready" whenever *any* of them changed.
-+  // rmw_take_event() used to compound that by never checking its own
-+  // type's `changed` flag either, so a spurious wakeup for -- say --
-+  // OFFERED_QOS_INCOMPATIBLE would still unconditionally report
-+  // total_count=0/last_policy_kind=RMW_QOS_POLICY_INVALID with
-+  // *taken=true, firing rclpy's default incompatible-QoS callback for an
-+  // incident that never happened. Gate on this event's own `changed`
-+  // flag first: a genuine change still reports normally below (and the
-+  // switch cases each clear `changed` once taken); nothing to report
-+  // otherwise.
++  // nothing to report unless this very event changed
 +  z_mutex_lock(z_loan_mut(event_mgr->mutex));
 +  bool has_changed = st->changed;
 +  z_mutex_unlock(z_loan_mut(event_mgr->mutex));
@@ -719,7 +772,7 @@ index 66b6528..40cefce 100644
      st->changed = false;
      *taken = true;
      return RMW_RET_OK;
-@@ -381,6 +511,7 @@ rmw_take_event(const rmw_event_t * event_handle,
+@@ -381,6 +478,7 @@ rmw_take_event(const rmw_event_t * event_handle,
      rmw_requested_qos_incompatible_event_status_t *ei = (rmw_requested_qos_incompatible_event_status_t *)event_info;
      ei->total_count = st->total_count;
      ei->total_count_change = st->total_count_change;
@@ -727,6 +780,19 @@ index 66b6528..40cefce 100644
      st->changed = false;
      *taken = true;
      return RMW_RET_OK;
+diff --git a/rmw_zenoh_pico/src/rmw_gid.c b/rmw_zenoh_pico/src/rmw_gid.c
+index 50afa4c..13ccb89 100644
+--- a/rmw_zenoh_pico/src/rmw_gid.c
++++ b/rmw_zenoh_pico/src/rmw_gid.c
+@@ -36,7 +36,7 @@ rmw_compare_gids_equal(
+     gid2->implementation_identifier,
+     return RMW_RET_INCORRECT_RMW_IMPLEMENTATION);
+ 
+-  *result = memcmp(gid1->data, gid2->data, sizeof(rmw_gid_t)) == 0;
++  *result = memcmp(gid1->data, gid2->data, sizeof(gid1->data)) == 0;
+ 
+   return RMW_RET_OK;
+ }
 diff --git a/rmw_zenoh_pico/src/rmw_init.c b/rmw_zenoh_pico/src/rmw_init.c
 index 2695094..fca09f1 100644
 --- a/rmw_zenoh_pico/src/rmw_init.c
@@ -773,10 +839,78 @@ index 92604b2..32d2f67 100644
  
  void z_log_prefix(const char *prefix, const char *func_name, const char *fmt, ...) {
    static char tstamp[64];
+diff --git a/rmw_zenoh_pico/src/rmw_names.c b/rmw_zenoh_pico/src/rmw_names.c
+index e23f324..a9ea14f 100644
+--- a/rmw_zenoh_pico/src/rmw_names.c
++++ b/rmw_zenoh_pico/src/rmw_names.c
+@@ -14,6 +14,10 @@
+ // limitations under the License.
+ 
+ #include <rmw/rmw.h>
++#include <rmw/get_node_info_and_types.h>  // these headers export the functions below
++#include <rmw/get_service_endpoint_info.h>
++#include <rmw/get_service_names_and_types.h>
++#include <rmw/get_topic_names_and_types.h>
+ #include <rmw/sanity_checks.h>
+ 
+ #include <rcutils/types/string_array.h>
+@@ -168,3 +172,43 @@ rmw_get_topic_names_and_types(
+     "Function not available");
+   return RMW_RET_UNSUPPORTED;
+ }
++
++rmw_ret_t
++rmw_get_clients_info_by_service(
++  const rmw_node_t * node,
++  rcutils_allocator_t * allocator,
++  const char * service_name,
++  bool no_mangle,
++  rmw_service_endpoint_info_array_t * clients_info)
++{
++  RMW_ZENOH_FUNC_ENTRY(node);
++
++  (void)node;
++  (void)allocator;
++  (void)service_name;
++  (void)no_mangle;
++  (void)clients_info;
++  RMW_ZENOH_LOG_INFO(
++    "Function not available");
++  return RMW_RET_UNSUPPORTED;
++}
++
++rmw_ret_t
++rmw_get_servers_info_by_service(
++  const rmw_node_t * node,
++  rcutils_allocator_t * allocator,
++  const char * service_name,
++  bool no_mangle,
++  rmw_service_endpoint_info_array_t * servers_info)
++{
++  RMW_ZENOH_FUNC_ENTRY(node);
++
++  (void)node;
++  (void)allocator;
++  (void)service_name;
++  (void)no_mangle;
++  (void)servers_info;
++  RMW_ZENOH_LOG_INFO(
++    "Function not available");
++  return RMW_RET_UNSUPPORTED;
++}
 diff --git a/rmw_zenoh_pico/src/rmw_publisher.c b/rmw_zenoh_pico/src/rmw_publisher.c
-index 4faa566..cfc0054 100644
+index 4faa566..e7f3b4e 100644
 --- a/rmw_zenoh_pico/src/rmw_publisher.c
 +++ b/rmw_zenoh_pico/src/rmw_publisher.c
+@@ -59,7 +59,7 @@ static ZenohPicoPubData * zenoh_pico_generate_publisher_data(
+     goto error);
+ 
+   pub_data->id				= entity->id;
+-  pub_data->node			= node;
++  pub_data->node			= ZenohPicoDataRefClone(node);
+   pub_data->entity			= entity;
+   pub_data->callbacks			= (const message_type_support_callbacks_t *)(type_support->data);
+   pub_data->adapted_qos_profile		= *qos_profile;
 @@ -327,6 +327,19 @@ rmw_create_publisher(
    if(!declaration_publisher_data(pub_data))
      goto error;
@@ -826,10 +960,49 @@ index 4faa566..cfc0054 100644
  }
  
  rmw_ret_t
+@@ -403,6 +423,11 @@ rmw_publisher_get_actual_qos(
+   RMW_CHECK_ARGUMENT_FOR_NULL(publisher, RMW_RET_INVALID_ARGUMENT);
+   RMW_CHECK_ARGUMENT_FOR_NULL(qos, RMW_RET_INVALID_ARGUMENT);
+ 
++  const ZenohPicoPubData * data = (const ZenohPicoPubData *)publisher->data;
++  RMW_CHECK_ARGUMENT_FOR_NULL(data, RMW_RET_INVALID_ARGUMENT);
++
++  *qos = data->adapted_qos_profile;
++
+   return RMW_RET_OK;
+ }
+ 
+@@ -449,7 +474,16 @@ rmw_get_gid_for_publisher(
+     publisher->implementation_identifier,
+     return RMW_RET_INCORRECT_RMW_IMPLEMENTATION);
+ 
+-  return RMW_RET_ERROR;
++  const ZenohPicoPubData * data = (const ZenohPicoPubData *)publisher->data;
++  RMW_CHECK_ARGUMENT_FOR_NULL(data, RMW_RET_INVALID_ARGUMENT);
++
++  const z_loaned_slice_t * slice = z_loan(data->attachment.gid);
++  size_t len = z_slice_len(slice);
++  memset(gid->data, 0, sizeof(gid->data));
++  memcpy(gid->data, z_slice_data(slice), len < sizeof(gid->data) ? len : sizeof(gid->data));
++  gid->implementation_identifier = rmw_get_implementation_identifier();
++
++  return RMW_RET_OK;
+ }
+ 
+ rmw_ret_t
 diff --git a/rmw_zenoh_pico/src/rmw_service.c b/rmw_zenoh_pico/src/rmw_service.c
-index 852fb95..7102ea6 100644
+index 852fb95..7230cac 100644
 --- a/rmw_zenoh_pico/src/rmw_service.c
 +++ b/rmw_zenoh_pico/src/rmw_service.c
+@@ -91,7 +91,7 @@ ZenohPicoServiceData * zenoh_pico_generate_service_data(
+     goto error);
+ 
+   data->id			= entity->id;
+-  data->node			= node;
++  data->node			= ZenohPicoDataRefClone(node);
+   data->entity			= entity;
+   data->request_callback	= get_request_callback(type_support);
+   data->response_callback	= get_response_callback(type_support);
 @@ -134,6 +134,8 @@ ZenohPicoServiceData * zenoh_pico_generate_service_data(
    z_slice_copy_from_buf(&data->attachment.gid, _gid, sizeof(_gid));
    data->attachment.sequence_num = 0;
@@ -849,9 +1022,18 @@ index 852fb95..7102ea6 100644
    RMW_ZENOH_FUNC_ENTRY(service);
  
 diff --git a/rmw_zenoh_pico/src/rmw_subscription.c b/rmw_zenoh_pico/src/rmw_subscription.c
-index 78c7c08..4c79383 100644
+index 78c7c08..7b6d841 100644
 --- a/rmw_zenoh_pico/src/rmw_subscription.c
 +++ b/rmw_zenoh_pico/src/rmw_subscription.c
+@@ -56,7 +56,7 @@ static ZenohPicoSubData * zenoh_pico_generate_subscription_data(
+     goto error);
+ 
+   sub_data->id			= entity->id;
+-  sub_data->node		= node;
++  sub_data->node		= ZenohPicoDataRefClone(node);
+   sub_data->entity		= entity;
+   sub_data->callbacks		= (const message_type_support_callbacks_t *)(type_support->data);
+   sub_data->adapted_qos_profile = *qos_profile;
 @@ -395,6 +395,20 @@ rmw_create_subscription(
    if(!declaration_subscription_data(sub_data))
      goto error;
@@ -904,11 +1086,23 @@ index 78c7c08..4c79383 100644
  }
  
  rmw_ret_t
+@@ -458,6 +479,11 @@ rmw_subscription_get_actual_qos(
+   RMW_CHECK_ARGUMENT_FOR_NULL(subscription, RMW_RET_INVALID_ARGUMENT);
+   RMW_CHECK_ARGUMENT_FOR_NULL(qos, RMW_RET_INVALID_ARGUMENT);
+ 
++  const ZenohPicoSubData * data = (const ZenohPicoSubData *)subscription->data;
++  RMW_CHECK_ARGUMENT_FOR_NULL(data, RMW_RET_INVALID_ARGUMENT);
++
++  *qos = data->adapted_qos_profile;
++
+   return RMW_RET_OK;
+ }
+ 
 diff --git a/rmw_zenoh_pico/src/rmw_wait.c b/rmw_zenoh_pico/src/rmw_wait.c
-index 1302caa..f6a54b2 100644
+index 1302caa..7b41045 100644
 --- a/rmw_zenoh_pico/src/rmw_wait.c
 +++ b/rmw_zenoh_pico/src/rmw_wait.c
-@@ -57,8 +57,26 @@ static bool _check_and_attach_condition(const rmw_subscriptions_t * const subscr
+@@ -57,13 +57,31 @@ static bool _check_and_attach_condition(const rmw_subscriptions_t * const subscr
    }
  
    if(events) {
@@ -935,6 +1129,12 @@ index 1302caa..f6a54b2 100644
 +      DataEventManager *event_mgr = (rmw_event != NULL) ? (DataEventManager *)rmw_event->data : NULL;
        if (event_mgr == NULL) {
          continue;
+       }
+ 
+-      if(event_condition_check_and_attach(event_mgr, wait_set_data)) {
++      if(event_condition_check_and_attach(event_mgr, rmw_event->event_type, wait_set_data)) {
+ 	// RMW_ZENOH_LOG_INFO("found attach event");
+ 	return true;
        }
 @@ -137,10 +155,65 @@ rmw_wait(rmw_subscriptions_t * subscriptions,
      "waitset data struct is null",
@@ -1050,7 +1250,7 @@ index 1302caa..f6a54b2 100644
 +	continue;
 +      }
 +
-+      if(event_condition_detach_and_queue_is_empty(event_mgr)) {
++      if(event_condition_detach_and_queue_is_empty(event_mgr, rmw_event->event_type)) {
 +	events->events[i] = NULL;
 +      }else{
 +	wait_result = true;
@@ -1544,6 +1744,36 @@ index 0000000..a3dac20
 +  }
 +  session->graph_local_entities = NULL;
 +}
+diff --git a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_messageType.c b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_messageType.c
+index 20fda53..9c899c2 100644
+--- a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_messageType.c
++++ b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_messageType.c
+@@ -21,6 +21,12 @@ const rosidl_message_type_support_t * find_message_type_support(
+ {
+   const rosidl_message_type_support_t * type_support = get_message_typesupport_handle(
+     type_supports, RMW_ZENOH_PICO_TYPESUPPORT_C);
++  if (!type_support) {
++    // rclcpp only offers the C++ flavour
++    rcutils_reset_error();
++    type_support = get_message_typesupport_handle(
++      type_supports, "rosidl_typesupport_microxrcedds_cpp");
++  }
+   if (!type_support) {
+     rcutils_error_string_t error_string = rcutils_get_error_string();
+     RMW_SET_ERROR_MSG_WITH_FORMAT_STRING(
+@@ -39,6 +45,12 @@ const rosidl_service_type_support_t * find_service_type_support(
+ {
+   const rosidl_service_type_support_t * type_support = get_service_typesupport_handle(
+     type_supports, RMW_ZENOH_PICO_TYPESUPPORT_C);
++  if (!type_support) {
++    // rclcpp only offers the C++ flavour
++    rcutils_reset_error();
++    type_support = get_service_typesupport_handle(
++      type_supports, "rosidl_typesupport_microxrcedds_cpp");
++  }
+   if (!type_support) {
+     rcutils_error_string_t error_string = rcutils_get_error_string();
+     rcutils_reset_error();
 diff --git a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_session.c b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_session.c
 index f54ac92..b202e9d 100644
 --- a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_session.c

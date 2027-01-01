@@ -1,0 +1,14 @@
+diff --git a/src/rclcpp/signal_handler.cpp b/src/rclcpp/signal_handler.cpp
+index c76f0ac..3f3c40e 100644
+--- a/src/rclcpp/signal_handler.cpp
++++ b/src/rclcpp/signal_handler.cpp
+@@ -124,6 +124,9 @@ SignalHandler::install(SignalHandlerOptions signal_handler_options)
+   if (already_installed) {
+     return false;
+   }
++#if defined(__EMSCRIPTEN__)
++  signal_handler_options = SignalHandlerOptions::None;  // no signals and no threads in the browser
++#endif
+   if (signal_handler_options == SignalHandlerOptions::None) {
+     return true;
+   }

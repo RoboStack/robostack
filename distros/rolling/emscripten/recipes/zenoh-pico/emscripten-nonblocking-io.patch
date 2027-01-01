@@ -119,7 +119,7 @@ index 66f745fe..1e6b20bc 100644
  }
  
  size_t _z_read_exact_ws(const _z_sys_net_socket_t sock, uint8_t *ptr, size_t len) {
-@@ -167,18 +220,18 @@ size_t _z_read_exact_ws(const _z_sys_net_socket_t sock, uint8_t *ptr, size_t len
+@@ -167,18 +220,20 @@ size_t _z_read_exact_ws(const _z_sys_net_socket_t sock, uint8_t *ptr, size_t len
  }
  
  size_t _z_send_ws(const _z_sys_net_socket_t sock, const uint8_t *ptr, size_t len) {
@@ -138,9 +138,12 @@ index 66f745fe..1e6b20bc 100644
 +    // becoming writable mid-loop). If the underlying WebSocket isn't open
 +    // yet, send()/write() fails immediately; the caller is responsible for
 +    // retrying later once the socket has had a chance to actually open.
++    // A failure must not count as "0 bytes sent": the caller would retry forever
++    // once the connection is gone, and freeze the page.
 +    ssize_t sb = send(sock._ws._fd, ptr, len, 0);
      if (sb < 0) {
-         sb = 0;
+-        sb = 0;
++        return SIZE_MAX;
      }
 -    return sb;
 +    return (size_t)sb;

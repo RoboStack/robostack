@@ -1,0 +1,25 @@
+diff --git a/src/thread_name.cpp b/src/thread_name.cpp
+index e19603e..6c87514 100644
+--- a/src/thread_name.cpp
++++ b/src/thread_name.cpp
+@@ -73,7 +73,10 @@ void set_thread_name_posix(const std::string & name)
+   } else {
+     thread_name_ptr = name.c_str();
+   }
+-#if defined(__APPLE__)
++#if defined(__EMSCRIPTEN__)
++  (void)thread_name_ptr;
++  int rc = 0;  // no threads to name
++#elif defined(__APPLE__)
+   int rc = pthread_setname_np(thread_name_ptr);
+ #else  // posix
+   int rc = pthread_setname_np(pthread_self(), thread_name_ptr);
+@@ -121,7 +124,7 @@ std::string get_thread_name()
+     std::error_code error_code_obj(error_code, std::system_category());
+     throw std::system_error(error_code_obj, "Failed to convert thread name from wide characters");
+   }
+-#else  // posix and apple
++#elif !defined(__EMSCRIPTEN__)  // posix and apple
+   char thread_name[MAXTHREADNAMESIZE];  // This includes the null terminator
+   int rc = pthread_getname_np(pthread_self(), thread_name, sizeof(thread_name));
+   if (rc != 0) {
