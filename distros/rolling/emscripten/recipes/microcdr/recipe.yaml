@@ -8,7 +8,12 @@ source:
   tag: "v2.0.2"
 
 build:
-  script: build.sh
+  script:
+    - unset -f cmake || true
+    - >-
+      emcmake cmake -S . -B build -G Ninja $CMAKE_ARGS -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON
+      -DUCDR_SUPERBUILD=OFF -DUCDR_ISOLATED_INSTALL=OFF -DUCDR_BUILD_TESTS=OFF -DUCDR_BUILD_EXAMPLES=OFF
+    - cmake --build build --target install
   number: 2
 
 requirements:
@@ -17,9 +22,6 @@ requirements:
     - ${{ compiler('c') }}
     - cmake
     - ninja
-    - if: build_platform != target_platform
-      then:
-        - emscripten_emscripten-wasm32
   host:
   run:
 

@@ -37,7 +37,7 @@ SHARED = ROOT / "shared"
 TOOLS = ROOT / "tools"
 CONDA_FORGE = "https://prefix.dev/conda-forge"
 EMSCRIPTEN = "emscripten-wasm32"
-EMSCRIPTEN_FORGE = "https://repo.prefix.dev/emscripten-forge-4x"
+EMSCRIPTEN_FORGE = "https://prefix.dev/emscripten-forge/6x"
 
 # Files whose change affects every distribution (anything outside distros/).
 PER_DISTRO_PREFIX = "distros/"

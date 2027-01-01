@@ -11,7 +11,7 @@ build:
   number: 0
   script:
     - unset -f cmake || true
-    - emcmake cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PREFIX -DCMAKE_PREFIX_PATH=$PREFIX -DCMAKE_FIND_ROOT_PATH=$PREFIX -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DSPDLOG_FMT_EXTERNAL=ON -DSPDLOG_BUILD_EXAMPLE=OFF
+    - emcmake cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PREFIX $CMAKE_ARGS -DSPDLOG_FMT_EXTERNAL=ON -DSPDLOG_BUILD_EXAMPLE=OFF
     - cmake --build build --target install
 
 requirements:
@@ -20,11 +20,10 @@ requirements:
     - ${{ compiler('c') }}
     - cmake
     - ninja
-    - emscripten_emscripten-wasm32
   host:
-    - fmt 12.1.*
+    - fmt-static 12.2.*
   run:
-    - fmt 12.1.*
+    - fmt-static 12.2.*
 
 about:
   license: MIT

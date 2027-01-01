@@ -171,7 +171,11 @@ gstreamer1.0-plugins-good:
 gstreamer1.0-plugins-ugly:
   robostack: [gst-plugins-ugly]
 gtest:
-  robostack: [gtest]
+  robostack:
+    linux: [gtest]
+    osx: [gtest]
+    win64: [gtest]
+    emscripten: [gtest-static]
 gtk2:
   robostack: [gtk2]
 gtk3:
@@ -397,7 +401,11 @@ libgstreamer-plugins-base1.0-dev:
 libgstreamer1.0-dev:
   robostack: [gstreamer]
 libgtest-dev:
-  robostack: [gtest]
+  robostack:
+    linux: [gtest]
+    osx: [gtest]
+    win64: [gtest]
+    emscripten: [gtest-static]
 libgts:
   robostack: [gts]
 libhdf5-dev:
@@ -730,7 +738,7 @@ libyaml-dev:
     linux: [yaml]
     osx: [yaml]
     win64: [yaml]
-    emscripten: [libyaml]
+    emscripten: [libyaml-static]
 libzip-dev:
   robostack: [libzip]
 libzmq3-dev:
@@ -1310,7 +1318,11 @@ sophus:
 spacenavd:
   robostack: [libspnav]
 spdlog:
-  robostack: [spdlog, fmt]
+  robostack:
+    linux: [spdlog, fmt]
+    osx: [spdlog, fmt]
+    win64: [spdlog, fmt]
+    emscripten: [spdlog]
 sqlite3:
   robostack: [sqlite]
 sshpass:
@@ -1377,7 +1389,7 @@ yaml:
     linux: [yaml, yaml-cpp]
     osx: [yaml, yaml-cpp]
     win64: [yaml, yaml-cpp]
-    emscripten: [libyaml]
+    emscripten: [libyaml-static]
 yaml-cpp:
   robostack:
     linux: [yaml-cpp]

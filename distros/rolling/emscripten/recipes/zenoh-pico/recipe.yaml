@@ -15,7 +15,14 @@ source:
     - emscripten-stddef-include.patch
 
 build:
-  script: build.sh
+  script:
+    - unset -f cmake || true
+    - >-
+      emcmake cmake -S . -B build -G Ninja $CMAKE_ARGS -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON
+      -DZP_PLATFORM=emscripten -DZ_FEATURE_MULTI_THREAD=0 -DZ_FEATURE_LINK_WS=1 -DZ_FEATURE_LINK_TCP=0
+      -DZ_FEATURE_LINK_UDP_MULTICAST=0 -DZ_FEATURE_LINK_UDP_UNICAST=0 -DZ_FEATURE_SCOUTING_UDP=0
+      -DZ_FEATURE_LOCAL_SUBSCRIBER=1 -DZ_FEATURE_LOCAL_QUERYABLE=1 -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF
+    - cmake --build build --target install
   number: 20
 
 requirements:
@@ -24,9 +31,6 @@ requirements:
     - ${{ compiler('c') }}
     - cmake
     - ninja
-    - if: build_platform != target_platform
-      then:
-        - emscripten_emscripten-wasm32
   host:
   run:
 
