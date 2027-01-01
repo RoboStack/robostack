@@ -22,6 +22,8 @@ setup_pixi_version: "0.11.4"
 pixi_version: "0.87.0"
 
 packages_select_by_deps:
+  if: not wasm32  # selected in distros/rolling/vinca.yaml
+  then:
   - ackermann_msgs
   - ament_cmake
   - ament_cmake_black

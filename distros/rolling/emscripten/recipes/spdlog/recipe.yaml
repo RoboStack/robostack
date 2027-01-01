@@ -1,0 +1,32 @@
+# Not on emscripten-forge. Static: only rcl_logging_spdlog links it.
+package:
+  name: spdlog
+  version: "1.17.0"
+
+source:
+  git: https://github.com/gabime/spdlog.git
+  tag: v1.17.0
+
+build:
+  number: 0
+  script:
+    - unset -f cmake || true
+    - emcmake cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PREFIX -DCMAKE_PREFIX_PATH=$PREFIX -DCMAKE_FIND_ROOT_PATH=$PREFIX -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DSPDLOG_FMT_EXTERNAL=ON -DSPDLOG_BUILD_EXAMPLE=OFF
+    - cmake --build build --target install
+
+requirements:
+  build:
+    - ${{ compiler('cxx') }}
+    - ${{ compiler('c') }}
+    - cmake
+    - ninja
+    - emscripten_emscripten-wasm32
+  host:
+    - fmt 12.1.*
+  run:
+    - fmt 12.1.*
+
+about:
+  license: MIT
+  summary: Fast C++ logging library.
+  homepage: https://github.com/gabime/spdlog

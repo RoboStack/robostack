@@ -698,11 +698,26 @@ rclcpp_async:
   url: https://github.com/otamachan/rclcpp_async.git
   version: 0.1.0
   additional_folder: rclcpp_async
+rmw_zenoh_pico:  # for emscripten-wasm32, as the two typesupports below
+  rev: 54e20a460c9533d279e07a581d0e69e647d60a0e
+  url: https://github.com/esol-community/rmw_zenoh_pico.git
+  version: 0.0.0
+  additional_folder: rmw_zenoh_pico
 ros_image_to_qimage:
   # not released for rolling; lyrical's release (needed by rqt_image_overlay)
   tag: release/lyrical/ros_image_to_qimage/0.4.1-5
   url: https://github.com/ros2-gbp/ros_image_to_qimage-release.git
   version: 0.4.1
+rosidl_typesupport_microxrcedds_c:  # micro-ROS/rosidl_typesupport_microxrcedds#83
+  rev: 8e69408bb799853cae12272acaed113e7ca347ec
+  url: https://github.com/Tobias-Fischer/rosidl_typesupport_microxrcedds.git
+  version: 6.0.0
+  additional_folder: rosidl_typesupport_microxrcedds_c
+rosidl_typesupport_microxrcedds_cpp:
+  rev: 8e69408bb799853cae12272acaed113e7ca347ec
+  url: https://github.com/Tobias-Fischer/rosidl_typesupport_microxrcedds.git
+  version: 6.0.0
+  additional_folder: rosidl_typesupport_microxrcedds_cpp
 rplidar_ros:
   # 2.1.4 (as humble) for its win32 SDK arch; the released 2.1.0 is POSIX only
   tag: 2.1.4

@@ -1,0 +1,11 @@
+# On top of conda_build_config.yaml for emscripten-wasm32: what emscripten-forge-4x has.
+c_compiler: [emscripten]
+c_compiler_version: [4.0.9]
+cxx_compiler: [emscripten]
+cxx_compiler_version: [4.0.9]
+emscripten_emscripten-wasm32: [4.0.9]
+cross-python_emscripten-wasm32: [3.13.1]
+python: [3.13.* *_cp313]
+python_impl: [cpython]
+is_python_min: [false]
+zip_keys: [[c_compiler_version, cxx_compiler_version]]

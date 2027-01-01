@@ -7,4 +7,5 @@ tests:
         - cmake-package-check
         - ${{ compiler('c') }}
         - ${{ compiler('cxx') }}
-        - ${{ stdlib('c') }}
+        - if: not emscripten
+          then: ${{ stdlib('c') }}
