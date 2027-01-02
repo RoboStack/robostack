@@ -34,6 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       distros: ${{ steps.plan.outputs.distros }}
+      platforms: ${{ steps.plan.outputs.platforms }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -52,6 +53,7 @@ jobs:
             distros=$(python3 tools/robostack.py changed-distros --base HEAD --all)
           fi
           echo "distros=$distros" | tee -a "$GITHUB_OUTPUT"
+          echo "platforms=$(python3 tools/robostack.py build-targets --labels "$LABELS" | jq -c 'map(.platform)')" | tee -a "$GITHUB_OUTPUT"
 
   build-branches:
     needs: plan
@@ -68,7 +70,7 @@ jobs:
       fail-fast: false
       matrix:
         distro: ${{ fromJSON(needs.plan.outputs.distros) }}
-        platform: [linux-64, linux-aarch64, osx-64, osx-arm64, win-64]
+        platform: ${{ fromJSON(needs.plan.outputs.platforms) }}
     env:
       DISTRO: ${{ matrix.distro }}
       PLATFORM: ${{ matrix.platform }}
