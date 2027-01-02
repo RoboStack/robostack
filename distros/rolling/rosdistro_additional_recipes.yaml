@@ -22,10 +22,6 @@ autoware_behavior_velocity_stop_line_module:
   tag: release/humble/autoware_behavior_velocity_stop_line_module/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
   version: 1.7.0
-autoware_cmake:
-  tag: release/jazzy/autoware_cmake/1.1.0-1
-  url: https://github.com/ros2-gbp/autoware_cmake-release.git
-  version: 1.1.0
 autoware_component_interface_specs:
   tag: release/humble/autoware_component_interface_specs/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
@@ -106,14 +102,6 @@ autoware_gyro_odometer:
   tag: release/humble/autoware_gyro_odometer/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
   version: 1.7.0
-autoware_internal_localization_msgs:
-  tag: release/jazzy/autoware_internal_localization_msgs/1.10.0-1
-  url: https://github.com/ros2-gbp/autoware_internal_msgs-release.git
-  version: 1.10.0
-autoware_internal_planning_msgs:
-  tag: release/humble/autoware_internal_planning_msgs/1.12.0-1
-  url: https://github.com/ros2-gbp/autoware_internal_msgs-release.git
-  version: 1.12.0
 autoware_interpolation:
   tag: release/humble/autoware_interpolation/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
@@ -123,13 +111,14 @@ autoware_kalman_filter:
   url: https://github.com/ros2-gbp/autoware_core-release.git
   version: 1.7.0
 autoware_lanelet2_extension:
-  tag: release/humble/autoware_lanelet2_extension/0.8.0-1
+  # no longer in rosdistro for rolling (December 2026); its last release
+  tag: release/rolling/autoware_lanelet2_extension/1.1.0-1
   url: https://github.com/ros2-gbp/autoware_lanelet2_extension-release.git
-  version: 0.8.0
+  version: 1.1.0
 autoware_lanelet2_extension_python:
-  tag: release/humble/autoware_lanelet2_extension_python/0.8.0-1
+  tag: release/rolling/autoware_lanelet2_extension_python/1.1.0-1
   url: https://github.com/ros2-gbp/autoware_lanelet2_extension-release.git
-  version: 0.8.0
+  version: 1.1.0
 autoware_lanelet2_map_visualizer:
   tag: release/humble/autoware_lanelet2_map_visualizer/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
@@ -138,10 +127,6 @@ autoware_lanelet2_utils:
   tag: release/humble/autoware_lanelet2_utils/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
   version: 1.7.0
-autoware_localization_msgs:
-  tag: release/humble/autoware_localization_msgs/1.9.0-1
-  url: https://github.com/ros2-gbp/autoware_msgs-release.git
-  version: 1.9.0
 autoware_localization_util:
   tag: release/humble/autoware_localization_util/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
@@ -214,10 +199,6 @@ autoware_planning_factor_interface:
   tag: release/humble/autoware_planning_factor_interface/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
   version: 1.7.0
-autoware_planning_msgs:
-  tag: release/humble/autoware_planning_msgs/1.9.0-1
-  url: https://github.com/ros2-gbp/autoware_msgs-release.git
-  version: 1.9.0
 autoware_planning_test_manager:
   tag: release/humble/autoware_planning_test_manager/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
@@ -262,10 +243,6 @@ autoware_stop_filter:
   tag: release/humble/autoware_stop_filter/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
   version: 1.7.0
-autoware_system_msgs:
-  tag: release/humble/autoware_system_msgs/1.9.0-1
-  url: https://github.com/ros2-gbp/autoware_msgs-release.git
-  version: 1.9.0
 autoware_test_node:
   tag: release/humble/autoware_test_node/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
@@ -286,54 +263,6 @@ autoware_twist2accel:
   tag: release/humble/autoware_twist2accel/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
   version: 1.7.0
-autoware_utils:
-  tag: release/jazzy/autoware_utils/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
-autoware_utils_debug:
-  tag: release/jazzy/autoware_utils_debug/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
-autoware_utils_diagnostics:
-  tag: release/jazzy/autoware_utils_diagnostics/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
-autoware_utils_geometry:
-  tag: release/jazzy/autoware_utils_geometry/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
-autoware_utils_logging:
-  tag: release/jazzy/autoware_utils_logging/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
-autoware_utils_math:
-  tag: release/jazzy/autoware_utils_math/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
-autoware_utils_pcl:
-  tag: release/jazzy/autoware_utils_pcl/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
-autoware_utils_rclcpp:
-  tag: release/jazzy/autoware_utils_rclcpp/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
-autoware_utils_system:
-  tag: release/jazzy/autoware_utils_system/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
-autoware_utils_tf:
-  tag: release/jazzy/autoware_utils_tf/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
-autoware_utils_uuid:
-  tag: release/jazzy/autoware_utils_uuid/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
-autoware_utils_visualization:
-  tag: release/jazzy/autoware_utils_visualization/1.4.2-1
-  url: https://github.com/ros2-gbp/autoware_utils-release.git
-  version: 1.4.2
 autoware_vehicle_info_utils:
   tag: release/humble/autoware_vehicle_info_utils/1.7.0-1
   url: https://github.com/ros2-gbp/autoware_core-release.git
@@ -350,6 +279,18 @@ better_launch:
   tag: 1.3.0
   url: https://github.com/dfki-ric/better_launch.git
   version: 1.3.0
+data_tamer_cpp:
+  tag: release/rolling/data_tamer_cpp/1.0.3-2
+  url: https://github.com/ros2-gbp/data_tamer-release.git
+  version: 1.0.3
+data_tamer_msgs:
+  tag: release/rolling/data_tamer_msgs/1.0.3-2
+  url: https://github.com/ros2-gbp/data_tamer-release.git
+  version: 1.0.3
+dual_laser_merger:
+  tag: release/rolling/dual_laser_merger/0.0.1-2
+  url: https://github.com/ros2-gbp/dual_laser_merger-release.git
+  version: 0.0.1
 easynav:
   # EasyNav, NavMap and yaets aren't released for rolling: lyrical's releases, plus the
   # nav2_common/nav2_msgs that easynav_nav2_bridge needs (RoboStack/ros-rolling#57)
@@ -552,6 +493,76 @@ easynav_vff_controller:
   tag: release/lyrical/easynav_vff_controller/0.5.0-1
   url: https://github.com/EasyNavigation/easynav_plugins-release.git
   version: 0.5.0
+grid_map_cmake_helpers:
+  # grid_map isn't released for rolling: lyrical's release, without the grid_map
+  # metapackage (grid_map_costmap_2d needs nav2_costmap_2d, which rolling doesn't have)
+  tag: release/lyrical/grid_map_cmake_helpers/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_core:
+  tag: release/lyrical/grid_map_core/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_cv:
+  tag: release/lyrical/grid_map_cv/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_msgs:
+  tag: release/lyrical/grid_map_msgs/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_ros:
+  tag: release/lyrical/grid_map_ros/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+grid_map_rviz_plugin:
+  tag: release/lyrical/grid_map_rviz_plugin/2.5.1-1
+  url: https://github.com/ros2-gbp/grid_map-release.git
+  version: 2.5.1
+lanelet2:
+  tag: release/rolling/lanelet2/1.2.1-7
+  url: https://github.com/ros2-gbp/lanelet2-release.git
+  version: 1.2.1
+lanelet2_core:
+  tag: release/rolling/lanelet2_core/1.2.1-7
+  url: https://github.com/ros2-gbp/lanelet2-release.git
+  version: 1.2.1
+lanelet2_examples:
+  tag: release/rolling/lanelet2_examples/1.2.1-7
+  url: https://github.com/ros2-gbp/lanelet2-release.git
+  version: 1.2.1
+lanelet2_io:
+  tag: release/rolling/lanelet2_io/1.2.1-7
+  url: https://github.com/ros2-gbp/lanelet2-release.git
+  version: 1.2.1
+lanelet2_maps:
+  tag: release/rolling/lanelet2_maps/1.2.1-7
+  url: https://github.com/ros2-gbp/lanelet2-release.git
+  version: 1.2.1
+lanelet2_matching:
+  tag: release/rolling/lanelet2_matching/1.2.1-7
+  url: https://github.com/ros2-gbp/lanelet2-release.git
+  version: 1.2.1
+lanelet2_projection:
+  tag: release/rolling/lanelet2_projection/1.2.1-7
+  url: https://github.com/ros2-gbp/lanelet2-release.git
+  version: 1.2.1
+lanelet2_python:
+  tag: release/rolling/lanelet2_python/1.2.1-7
+  url: https://github.com/ros2-gbp/lanelet2-release.git
+  version: 1.2.1
+lanelet2_routing:
+  tag: release/rolling/lanelet2_routing/1.2.1-7
+  url: https://github.com/ros2-gbp/lanelet2-release.git
+  version: 1.2.1
+lanelet2_traffic_rules:
+  tag: release/rolling/lanelet2_traffic_rules/1.2.1-7
+  url: https://github.com/ros2-gbp/lanelet2-release.git
+  version: 1.2.1
+lanelet2_validation:
+  tag: release/rolling/lanelet2_validation/1.2.1-7
+  url: https://github.com/ros2-gbp/lanelet2-release.git
+  version: 1.2.1
 libnabo:
   # released for humble/jazzy only; jazzy's release (dependency of libpointmatcher)
   tag: release/jazzy/libnabo/1.1.1-2
@@ -614,6 +625,10 @@ mocap4r2_robot_gt_msgs:
   url: https://github.com/MOCAP4ROS2-Project/mocap4r2.git
   version: 0.0.7
   additional_folder: mocap4r2_robot_gt/mocap4r2_robot_gt_msgs
+mrt_cmake_modules:
+  tag: release/rolling/mrt_cmake_modules/1.0.11-2
+  url: https://github.com/ros2-gbp/mrt_cmake_modules-release.git
+  version: 1.0.11
 nav2_common:
   tag: release/lyrical/nav2_common/1.5.2-2
   url: https://github.com/ros2-gbp/navigation2-release.git
@@ -670,6 +685,14 @@ opennav_coverage_msgs:
   rev: 04858cf8e3512f59d1ecc7dde5483ee5a6a0f201
   version: 0.0.1
   additional_folder: opennav_coverage_msgs
+plotjuggler:
+  tag: release/rolling/plotjuggler/3.17.2-1
+  url: https://github.com/ros2-gbp/plotjuggler-release.git
+  version: 3.17.2
+plotjuggler_ros:
+  tag: release/rolling/plotjuggler_ros/2.3.1-2
+  url: https://github.com/ros2-gbp/plotjuggler-ros-plugins-release.git
+  version: 2.3.1
 rclcpp_async:
   rev: 5fec5cf6ff2ad72165fae1e923a56ef11c048e50
   url: https://github.com/otamachan/rclcpp_async.git
@@ -694,13 +717,10 @@ rslidar_sdk:
   tag: v1.5.18
   url: https://github.com/RoboSense-LiDAR/rslidar_sdk.git
   version: 1.5.18
-rtabmap:
-  # rolling's own release is 0.22.1, which no longer links on Windows against gtsam (LNK2005
-  # on a std::vector<std::uint64_t, tbb_allocator> member); jazzy's 0.23.13 does. rolling has
-  # no rtabmap_ros to keep in step.
-  tag: release/jazzy/rtabmap/0.23.13-1
-  url: https://github.com/ros2-gbp/rtabmap-release.git
-  version: 0.23.13
+sbg_driver:
+  tag: release/rolling/sbg_driver/3.4.0-1
+  url: https://github.com/ros2-gbp/sbg_ros2-release.git
+  version: 3.4.0
 yaets:
   tag: release/lyrical/yaets/1.2.0-1
   url: https://github.com/fmrico/yaets-release.git
