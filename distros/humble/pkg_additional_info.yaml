@@ -28,6 +28,11 @@ cartographer:
 cartographer_ros:
   additional_cmake_args: "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON"
   add_host: ["cartographer 2.*", "libboost-devel"]
+clearpath_control:
+  # joy_linux is Linux-only (packages_skip in vinca.yaml)
+  remove_run:
+    - if: not linux
+      then: [ros2-joy-linux]
 console_bridge_vendor:
   add_host: ["console_bridge"]
   add_run: ["console_bridge"]
@@ -142,6 +147,9 @@ nav2_rviz_plugins:
   add_host: ["qt6-scxml"]
 nav2_util:
   add_host: ["libboost-devel"]
+nlohmann_json_schema_validator_vendor:  # uses conda-forge's library instead of downloading and building it
+  add_host: ["json_schema_validator"]
+  add_run: ["json_schema_validator"]
 octomap:
   generate_dummy_package_with_run_deps:
     dep_name: octomap
@@ -203,15 +211,6 @@ proxsuite:
     max_pin: 'x.x'
     # the version on ros is outdated w.r.t. to the conda-forge one
     override_version: '0.7.3'
-# remember on next rebuild to remove build number override
-py_trees:
-  generate_dummy_package_with_run_deps:
-    dep_name: py-trees
-    max_pin: 'x.x.x'
-    override_version: 2.6.0
-  add_host: ["hatchling"]  # 2.6 builds with hatchling (as in jazzy/lyrical)
-py_trees_js:
-  add_host: ["hatchling"]
 rcl:
   add_host: ["ros2-yaml-cpp-vendor"]
 rcl_action:
@@ -246,15 +245,14 @@ rtabmap:
     if: win
     then: "-DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF -DWITH_GTSAM=OFF"
     else: "-DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF"
-  # fast_float: see libpcl-all in shared/robostack.yaml
-  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ceres-solver", "${{ 'libdc1394' if not win }}", "libusb", "vtk", "fast_float 8.*"]
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ceres-solver", "${{ 'libdc1394' if not win }}", "libusb", "vtk"]
   remove_host: ["ros2-qt-gui-cpp"]
   remove_run: ["ros2-qt-gui-cpp"]
 rtabmap_viz:  # find_package(RTABMap COMPONENTS gui): needs rtabmap built with Qt, built before it in parallel CI builds
   add_host: ["ros2-rtabmap"]
   add_run: ["ros2-rtabmap"]
 rviz_ogre_vendor:
-  add_host: ["zlib", "freeimage", "freetype", "assimp", "zziplib", "pugixml", "${{ 'libglu' if linux }}"]
+  add_host: ["zlib", "freeimage", "freetype", "assimp", "zziplib", "pugixml", "imgui", "${{ 'libglu' if linux }}"]
   add_build: ["vcstool"]
   add_run: ["assimp"]
 slam_toolbox:

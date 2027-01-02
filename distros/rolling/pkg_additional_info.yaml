@@ -12,6 +12,11 @@ autoware_utils_pcl:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
 backward_ros:
   add_host: ["${{ 'binutils' if linux }}", "${{ 'elfutils' if linux }}", "ros2-ament-cmake-libraries"]
+cartographer_ros:
+  additional_cmake_args: "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON -DCMAKE_CXX_FLAGS=-DBOOST_ZLIB_BINARY=kernel32"
+  # ceres-solver pinned to cpu since RoboStack disables CUDA.
+  add_host: ["cartographer 2.*", "libboost-devel", "ceres-solver * cpu*", "ros2-pcl-conversions"]
+  add_run: ["ros2-pcl-conversions"]
 console_bridge_vendor:
   add_host: ["console_bridge"]
   add_run: ["console_bridge"]
@@ -43,10 +48,13 @@ gz_cmake_vendor:
 gz_common_vendor:
   add_host: ["gz-common 7.*"]
   add_run: ["gz-common 7.*"]
+gz_dartsim_vendor:
+  add_host: ["dartsim-cpp", "eigen-abi-devel"]
+  add_run: ["dartsim-cpp"]
 gz_fuel_tools_vendor:
   # libabseil/libprotobuf in host so the pins pick the matching conda-forge build:
-  # unpinned, the solver takes the newest (e.g. libgz-msgs 12.1.0, only built for
-  # libabseil 20260817), which nothing pinned to 20260526 can install next to it.
+  # unpinned, the solver takes the newest, which may be built for another libabseil
+  # than everything else here.
   # Same for the other gz vendors that link them or pull in libgz-msgs (fuel_tools).
   add_host: ["gz-fuel-tools 11.*", "libabseil", "libprotobuf"]
   add_run: ["gz-fuel-tools 11.*"]
@@ -64,12 +72,23 @@ gz_ogre_next_vendor:
   add_run: ["ogre-next"]
   remove_host: ["shaderc"]
   remove_run: ["shaderc"]
+gz_physics_vendor:
+  add_host: ["gz-physics 9.*"]
+  add_run: ["gz-physics 9.*"]
 gz_plugin_vendor:
   add_host: ["gz-plugin 4.*"]
   add_run: ["gz-plugin 4.*"]
 gz_rendering_vendor:
   add_host: ["gz-rendering 10.*", "swig"]
   add_run: ["gz-rendering 10.*", "swig"]
+gz_ros2_control:
+  # Links libprotobuf and libabseil directly (through gz-msgs' generated headers),
+  # but only gets them transitively, so neither the pins nor their run_exports
+  # apply (same as ros_gz_bridge in shared/pkg_additional_info.yaml).
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ros2-gz-sensors-vendor", "libabseil", "libprotobuf"]
+gz_ros2_control_demos:
+  # Same as gz_ros2_control.
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libabseil", "libprotobuf"]
 gz_sensors_vendor:
   add_host: ["gz-sensors 10.*", "libabseil", "libprotobuf"]
   add_run: ["gz-sensors 10.*"]
@@ -124,15 +143,19 @@ librealsense2:
   generate_dummy_package_with_run_deps:
     dep_name: librealsense
     max_pin: 'x.x'
-    override_version: 2.58.3  # Until: https://github.com/conda-forge/librealsense-feedstock/pull/91
 magic_enum:
   generate_dummy_package_with_run_deps:
     dep_name: magic_enum
     max_pin: 'x.x'
 mimick_vendor:
   add_build: ["vcstool"]
+moveit_core:
+  add_host: ["eigen-abi-devel"]
 moveit_visual_tools:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libboost-devel"]
+nlohmann_json_schema_validator_vendor:  # uses conda-forge's library instead of downloading and building it
+  add_host: ["json_schema_validator"]
+  add_run: ["json_schema_validator"]
 ompl:
   generate_dummy_package_with_run_deps:
     dep_name: ompl
@@ -145,21 +168,23 @@ pcl_conversions:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libboost-devel", "eigen-abi-devel"]
 pinocchio:
   add_host: ["eigen-abi-devel"]
+plotjuggler:
+  # PlotJuggler 3.17 is Qt5-only (find_package(Qt5 ...)); the Qt rosdep keys map to Qt6 here
+  remove_host: ["qt6-main"]
+  remove_run: ["qt6-main"]
+  add_host: ["libxcb", "${{ 'elfutils' if linux }}", "ros2-ros-workspace", "qt-main"]
+  add_run: ["qt-main"]
 plotjuggler_ros:
   # Qt5-only like plotjuggler, which it links
   remove_host: ["qt6-main"]
   remove_run: ["qt6-main"]
-  add_host: ["qt-main"]
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "qt-main"]  # GL: as in shared/
   add_run: ["qt-main"]
 proxsuite:
   generate_dummy_package_with_run_deps:
     dep_name: proxsuite
     max_pin: 'x.x'
     override_version: '0.7.3'
-py_trees:
-  add_host: ["hatchling"]
-py_trees_js:
-  add_host: ["hatchling"]  # 0.7 builds with hatchling (as in humble/jazzy)
 py_trees_ros:
   add_host: ["poetry-core"]
 py_trees_ros_viewer:
@@ -167,7 +192,13 @@ py_trees_ros_viewer:
 rclpy:
   add_host: ["typing_extensions"]
   add_run: ["typing_extensions"]
+rmf_fleet_adapter_python:
+  add_host: ["pybind11_json"]
 rmf_visualization_schedule:
+  # asio isn't declared in package.xml; websocketpp's own headers need it directly (websocketpp/common/asio.hpp).
+  add_host: ["asio"]
+  add_run: ["asio"]
+rmf_websocket:
   # asio isn't declared in package.xml; websocketpp's own headers need it directly (websocketpp/common/asio.hpp).
   add_host: ["asio"]
   add_run: ["asio"]
@@ -175,16 +206,18 @@ roboplan_example_models:
   # src/resources.cpp uses dladdr() from dlfcn.h, which is POSIX-only.
   # On Windows we need to depend on dlfcn-win32 instead.
   add_host: ["${{ 'dlfcn-win32' if win }}"]
-roboplan_ros_examples:
-  add_host: ["ros2-ament-cmake"]
 ros_gz_sim:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ros2-gz-sensors-vendor"]
 rqt_gui_cpp:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
 rtabmap:
   additional_cmake_args: -DBUILD_TESTING=OFF
-  # fast_float: see libpcl-all in shared/robostack.yaml
-  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ceres-solver", "${{ 'libdc1394' if not win }}", "libusb", "vtk", "fast_float 8.*"]
+  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ceres-solver", "${{ 'libdc1394' if not win }}", "libusb", "vtk"]
+rviz_ogre_vendor:
+  additional_cmake_args: "-DRVIZ_OGRE_VENDOR_MANGLE_NAME_OF_LIBRARIES_USED_BY_RVIZ=ON"
+  add_host: ["zlib", "freeimage", "freetype", "assimp", "zziplib", "pugixml", "imgui", "${{ 'libglu' if linux }}"]
+  add_build: ["vcstool"]
+  add_run: ["assimp"]
 sdformat_urdf:
   add_host: ["sdformat 16.*"]
   add_run: ["sdformat 16.*"]
@@ -220,112 +253,7 @@ vision_msgs_rviz_plugins:
 yasmin_pcl:
   add_host: ["ros2-pcl-conversions"]
   add_run: ["ros2-pcl-conversions"]
-zstd_point_cloud_transport:
-  add_host: ["ros2-zstd-cmake-module", "zstd"]
-aruco_ros:  # its recipe test stops the node for sure (package tests hung on macOS)
-  build_number: 33
-cartographer_ros:
-  additional_cmake_args: "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON -DCMAKE_CXX_FLAGS=-DBOOST_ZLIB_BINARY=kernel32"
-  build_number: 33  # offline_node.cpp out of the shared library (duplicate gflags abort)
-  # ceres-solver pinned to cpu since RoboStack disables CUDA.
-  add_host: ["cartographer 2.*", "libboost-devel", "ceres-solver * cpu*", "ros2-pcl-conversions"]
-  add_run: ["ros2-pcl-conversions"]
-class_loader:  # console_bridge outlives the class loaders (exit abort on macOS)
-  build_number: 33
-fuse_viz:
-  build_number: 33
-gz_dartsim_vendor:  # bullet rosdep mapped to bullet-cpp (no pybullet)
-  build_number: 33
-  add_host: ["dartsim-cpp", "eigen-abi-devel"]
-  add_run: ["dartsim-cpp"]
-gz_physics_vendor:  # bullet rosdep mapped to bullet-cpp (no pybullet)
-  build_number: 33
-  add_host: ["gz-physics 9.*"]
-  add_run: ["gz-physics 9.*"]
-gz_ros2_control:  # libabseil/libprotobuf in host: _32 links libabseil 20260526 without depending on it
-  build_number: 36
-  # Links libprotobuf and libabseil directly (through gz-msgs' generated headers),
-  # but only gets them transitively, so neither the pins nor their run_exports
-  # apply (same as ros_gz_bridge in shared/pkg_additional_info.yaml).
-  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ros2-gz-sensors-vendor", "libabseil", "libprotobuf"]
-gz_ros2_control_demos:  # same as gz_ros2_control
-  build_number: 36
-  # Same as gz_ros2_control.
-  add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "libabseil", "libprotobuf"]
-launch:
-  build_number: 35
-moveit_core:  # bullet rosdep mapped to bullet-cpp (no pybullet)
-  build_number: 33
-  add_host: ["eigen-abi-devel"]
-moveit_ros_visualization:
-  build_number: 33
-moveit_task_constructor_visualization:
-  build_number: 33
-mrpt_gui:
-  build_number: 35
-nav2_common:
-  build_number: 35
-orbbec_camera:
-  build_number: 35
-plotjuggler:
-  build_number: 35
-  # PlotJuggler 3.17 is Qt5-only (find_package(Qt5 ...)); the Qt rosdep keys map to Qt6 here
-  remove_host: ["qt6-main"]
-  remove_run: ["qt6-main"]
-  add_host: ["libxcb", "${{ 'elfutils' if linux }}", "ros2-ros-workspace", "qt-main"]
-  add_run: ["qt-main"]
-python_qt_binding:  # pyqt6 6.12 / sip 6.17
-  build_number: 36
-qt_gui_cpp:  # pyqt6 6.12 / sip 6.17
-  build_number: 36
-rclcpp:  # avoid GCC 15 -Werror=uninitialized in MessageMemoryStrategy::create_default()
-  build_number: 33
-rclcpp_async:
-  build_number: 33
-rmf_fleet_adapter:  # its DLL moved to bin (Windows)
-  build_number: 33
-rmf_fleet_adapter_python:  # rmf_adapter as a Python MODULE (shared patch)
-  build_number: 33
-  add_host: ["pybind11_json"]
-rmf_task_ros2:  # its DLL moved to bin (Windows)
-  build_number: 33
-rmf_traffic_ros2:  # its DLL moved to bin (Windows)
-  build_number: 33
-rmf_utils:  # its DLL moved to bin (Windows)
-  build_number: 33
-rmf_websocket:  # its DLL moved to bin (Windows)
-  build_number: 33
-  # asio isn't declared in package.xml; websocketpp's own headers need it directly (websocketpp/common/asio.hpp).
-  add_host: ["asio"]
-  add_run: ["asio"]
-rmw_implementation:  # build-depends on rmw_zenoh_cpp (libzenohc/libzenohcxx 1.10.2)
-  build_number: 36
-rmw_zenoh_cpp:  # libzenohc/libzenohcxx 1.10.2
-  build_number: 36
-ros_gz_bridge:  # libabseil/libprotobuf in host (#251): one of the _32 builds links libabseil 20260526 without depending on it
-  build_number: 36
-rqt_msg:  # rqt_msg#37 (constants helper)
-  build_number: 33
-rviz_2d_overlay_plugins:
-  build_number: 33
-rviz_common:
-  build_number: 33
-rviz_default_plugins:
-  build_number: 33
-rviz_imu_plugin:
-  build_number: 33
-rviz_ogre_vendor:
-  additional_cmake_args: "-DRVIZ_OGRE_VENDOR_MANGLE_NAME_OF_LIBRARIES_USED_BY_RVIZ=ON"
-  build_number: 34  # built without the EXR codec (ros2-rviz-ogre-vendor.patch), absolute install names on macOS (.osx.patch)
-  add_host: ["zlib", "freeimage", "freetype", "assimp", "zziplib", "pugixml", "${{ 'libglu' if linux }}"]
-  add_build: ["vcstool"]
-  add_run: ["assimp"]
-rviz_rendering:
-  build_number: 33
-rviz_satellite:
-  build_number: 33
-tf2_bullet:  # bullet rosdep mapped to bullet-cpp (no pybullet)
-  build_number: 33
 zenoh_cpp_vendor:
   additional_cmake_args: "-DAMENT_VENDOR_POLICY=NEVER_VENDOR_IGNORE_SATISFIED_CHECK -DUSE_SYSTEM_ZENOH=ON"
-  build_number: 36  # libzenohc/libzenohcxx 1.10.2
+zstd_point_cloud_transport:
+  add_host: ["ros2-zstd-cmake-module", "zstd"]

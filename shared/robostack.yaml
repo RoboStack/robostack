@@ -90,7 +90,7 @@ curlpp-dev:
 cython:
   robostack: [cython]
 doxygen:
-  robostack: [doxygen, graphviz]
+  robostack: [doxygen]
 draco:
   robostack: [draco]
 eigen:
@@ -295,6 +295,8 @@ libcap-dev:
     win64: []
 libccd-dev:
   robostack: [libccd-double]
+libcereal-dev:
+  robostack: [cereal]
 libceres-dev:
   robostack: [ceres-solver]
 libclang-dev:
@@ -472,27 +474,25 @@ liborocos-kdl-dev:
   robostack: [orocos-kdl]
 libpcap:
   robostack: [libpcap]
-# fast_float 8 next to pcl and vtk: VTK 9.7.0's CMake config does not accept fast_float 9, so
-# find_package(PCL) and find_package(VTK) fail with it. Remove once vtk is pinned to 9.7.2.
 libpcl-all:
-  robostack: [pcl, fast_float 8.*]
+  robostack: [pcl]
 libpcl-all-dev:
   robostack:
-    linux: [pcl, fast_float 8.*, libboost-devel, vtk-base, libopengl-devel, libgl-devel, eigen-abi-devel]
-    osx: [pcl, fast_float 8.*, libboost-devel, vtk-base, eigen-abi-devel]
-    win64: [pcl, fast_float 8.*, libboost-devel, vtk-base, eigen-abi-devel]
+    linux: [pcl, libboost-devel, vtk-base, libopengl-devel, libgl-devel, eigen-abi-devel]
+    osx: [pcl, libboost-devel, vtk-base, eigen-abi-devel]
+    win64: [pcl, libboost-devel, vtk-base, eigen-abi-devel]
 libpcl-common:
-  robostack: [pcl, fast_float 8.*]
+  robostack: [pcl]
 libpcl-features:
-  robostack: [pcl, fast_float 8.*]
+  robostack: [pcl]
 libpcl-filters:
-  robostack: [pcl, fast_float 8.*]
+  robostack: [pcl]
 libpcl-io:
-  robostack: [pcl, fast_float 8.*]
+  robostack: [pcl]
 libpcl-segmentation:
-  robostack: [pcl, fast_float 8.*]
+  robostack: [pcl]
 libpcl-surface:
-  robostack: [pcl, fast_float 8.*]
+  robostack: [pcl]
 libpng-dev:
   robostack: [libpng]
 libpoco-dev:
@@ -664,11 +664,10 @@ libuvc-dev:
     linux: [libuvc, libusb, libudev]
     osx: [libuvc, libusb]
     win64: [libuvc, libusb]
-# fast_float: see libpcl-all
 libvtk:
-  robostack: [vtk, fast_float 8.*]
+  robostack: [vtk]
 libvtk-qt:
-  robostack: [vtk, fast_float 8.*]
+  robostack: [vtk]
 libvulkan-dev:
   robostack:
     linux: [libvulkan-headers, libvulkan-loader]
@@ -946,7 +945,10 @@ python3-coverage:
 python3-cryptography:
   robostack: [cryptography]
 python3-dbus:
-  robostack: [dbus-python]
+  robostack:
+    linux: [dbus-python]
+    osx: [dbus-python]
+    win64: []
 python3-defusedxml:
   robostack: [defusedxml]
 python3-deprecated:
