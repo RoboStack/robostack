@@ -1,0 +1,12 @@
+diff --git a/src/pie_chart_display.cpp b/src/pie_chart_display.cpp
+index 9b496d2..3a78599 100644
+--- a/src/pie_chart_display.cpp
++++ b/src/pie_chart_display.cpp
+@@ -42,6 +42,7 @@
+ #include <OgreTechnique.h>
+ #include <OgreHardwarePixelBuffer.h>
+ #include <rviz_rendering/render_system.hpp>
++#include <iomanip>
+ #include <QPainter>
+ 
+ namespace rviz_2d_overlay_plugins

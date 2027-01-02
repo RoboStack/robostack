@@ -1,0 +1,22 @@
+diff --git a/example/example_pub.py b/example/example_pub.py
+index 0c1b104..48e39d1 100755
+--- a/example/example_pub.py
++++ b/example/example_pub.py
+@@ -42,7 +42,7 @@ from random import random
+ from diagnostic_msgs.msg import DiagnosticArray
+ from diagnostic_msgs.msg import DiagnosticStatus
+ import rclpy
+-from rclpy.clock import ROSClock
++from rclpy.clock import Clock, ClockType
+ from rclpy.node import Node
+ from rclpy.qos import qos_profile_system_default
+ 
+@@ -88,7 +88,7 @@ class DiagnosticTalker(Node):
+         ]
+ 
+     def timer_callback(self):
+-        self.array.header.stamp = ROSClock().now().to_msg()
++        self.array.header.stamp = Clock(clock_type=ClockType.ROS_TIME).now().to_msg()
+ 
+         # Random diagnostics status
+         level = random()

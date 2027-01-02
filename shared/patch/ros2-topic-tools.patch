@@ -1,0 +1,12 @@
+diff --git a/src/throttle_node.cpp b/src/throttle_node.cpp
+index 03252f6..21147ce 100644
+--- a/src/throttle_node.cpp
++++ b/src/throttle_node.cpp
+@@ -12,6 +12,7 @@
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
+ 
++#include <numeric>
+ #include <deque>
+ #include <memory>
+ #include <optional> // NOLINT : https://github.com/ament/ament_lint/pull/324

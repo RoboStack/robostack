@@ -19,6 +19,7 @@ tests:
       requirements:
         build:
           - cxx-compiler
+          - ${{ stdlib('c') }}  # macOS 14 as deployment target, rolling's headers need std::filesystem
           - cmake
           - ninja
         run:

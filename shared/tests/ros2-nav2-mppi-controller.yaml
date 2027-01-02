@@ -1,0 +1,26 @@
+tests:
+  # Regression test (https://github.com/RoboStack/robostack/issues/299): the optimizer must
+  # predict that driving forwards moves the robot forwards. Only humble's and jazzy's releases
+  # use xtensor and xsimd.
+  - if: unix and ros_distro in ["humble", "jazzy"]
+    then:
+      script:
+        - >-
+          cmake -S rollout -B build -G Ninja -DCMAKE_PREFIX_PATH="$PREFIX" -DCMAKE_BUILD_TYPE=Release
+          -DPYTHON_EXECUTABLE="$PREFIX/bin/python" -DPython_EXECUTABLE="$PREFIX/bin/python"
+          -DPython3_EXECUTABLE="$PREFIX/bin/python" -DPython3_FIND_STRATEGY=LOCATION
+        - cmake --build build
+        - ./build/probe
+      requirements:
+        build:
+          - cxx-compiler
+          - ${{ stdlib('c') }}
+          - cmake
+          - ninja
+        run:
+          - ros2-ament-cmake
+          - xtensor 0.25.*
+          - xsimd
+      files:
+        recipe:
+          - rollout/

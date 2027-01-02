@@ -1,0 +1,12 @@
+diff --git a/src/obstacle_stop_module.cpp b/src/obstacle_stop_module.cpp
+index 44ee3d5..d5760a9 100644
+--- a/src/obstacle_stop_module.cpp
++++ b/src/obstacle_stop_module.cpp
+@@ -26,6 +26,7 @@
+ 
+ #include <autoware_perception_msgs/msg/detail/shape__struct.hpp>
+ 
++#include <numeric>
+ #include <algorithm>
+ #include <functional>
+ #include <limits>

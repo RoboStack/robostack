@@ -1,0 +1,28 @@
+diff --git a/topic_tools/relay_field.py b/topic_tools/relay_field.py
+index f6440d8..11baf9c 100644
+--- a/topic_tools/relay_field.py
++++ b/topic_tools/relay_field.py
+@@ -35,8 +35,8 @@ from rclpy.qos import QoSDurabilityPolicy
+ from rclpy.qos import QoSPresetProfiles
+ from rclpy.qos import QoSReliabilityPolicy
+ from rclpy.utilities import remove_ros_args
++from ros2cli.qos import qos_profile_from_short_keys
+ from ros2topic.api import get_msg_class
+-from ros2topic.api import qos_profile_from_short_keys
+ from rosidl_runtime_py import set_message_fields
+ from rosidl_runtime_py.utilities import get_message
+ import yaml
+diff --git a/topic_tools/transform.py b/topic_tools/transform.py
+index 624c2f3..34fee98 100755
+--- a/topic_tools/transform.py
++++ b/topic_tools/transform.py
+@@ -40,8 +40,8 @@ from rclpy.qos import QoSDurabilityPolicy
+ from rclpy.qos import QoSPresetProfiles
+ from rclpy.qos import QoSReliabilityPolicy
+ from rclpy.utilities import remove_ros_args
++from ros2cli.qos import qos_profile_from_short_keys
+ from ros2topic.api import get_msg_class
+-from ros2topic.api import qos_profile_from_short_keys
+ from rosidl_runtime_py.utilities import get_message
+ 
+ 

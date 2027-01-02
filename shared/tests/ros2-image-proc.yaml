@@ -1,0 +1,7 @@
+tests:
+  # The launch file loads: the APIs of launch and launch_ros that it uses still exist (rolling removes deprecated ones).
+  - script:
+    - ros2 launch image_proc image_proc.launch.py --show-args
+    requirements:
+      run:
+        - ros2-ros2launch  # not a run dependency of image_proc

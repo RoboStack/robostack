@@ -1,0 +1,12 @@
+diff --git a/src/filter_base.cpp b/src/filter_base.cpp
+index 1853ac6..494ef2b 100644
+--- a/src/filter_base.cpp
++++ b/src/filter_base.cpp
+@@ -32,6 +32,7 @@
+  */
+ #include "robot_localization/filter_base.hpp"
+ 
++#include <iomanip>
+ #include <algorithm>
+ #include <ostream>
+ #include <vector>

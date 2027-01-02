@@ -1,0 +1,13 @@
+tests:
+  # The modules import: mrt_cmake_modules has to give them the file ending Python expects and not link them to libpython on macOS.
+  - python:
+      imports:
+        - lanelet2
+        - lanelet2.core
+        - lanelet2.geometry
+        - lanelet2.io
+        - lanelet2.matching
+        - lanelet2.projection
+        - lanelet2.routing
+        - lanelet2.traffic_rules
+      pip_check: false

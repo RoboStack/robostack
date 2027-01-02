@@ -1,0 +1,9 @@
+tests:
+  # The modules import: the rclpy and ros2cli APIs they use still exist (rolling removes deprecated ones).
+  - python:
+      imports:
+        - rosapi
+        - rosapi.glob_helper
+        - rosapi.params
+        - rosapi.proxy
+      pip_check: false

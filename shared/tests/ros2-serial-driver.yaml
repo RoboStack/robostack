@@ -1,0 +1,7 @@
+tests:
+  # The launch file loads: the APIs of launch and launch_ros that it uses still exist (rolling removes deprecated ones).
+  - script:
+    - ros2 launch serial_driver serial_driver_bridge_node.launch.py --show-args
+    requirements:
+      run:
+        - ros2-ros2launch  # not a run dependency of serial_driver

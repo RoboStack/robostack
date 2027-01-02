@@ -1,0 +1,38 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2372fdf..19a23f8 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -79,26 +79,21 @@ target_link_libraries(
+   # holds a Robotiq::Gripper, so downstream compilations have to see it too.
+   Robotiq::grippers_usage
+   PRIVATE
+-  # Only so the library relinks when the archive changes: the options below
+-  # already pull in every object, leaving this copy nothing to resolve.
+-  Robotiq::grippers
++  $<LINK_LIBRARY:WHOLE_ARCHIVE,Robotiq::grippers>
+ )
+ # Every SDK object, not just the ones the wrapper references: downstream packages
+ # reach the SDK through this library and may call any SDK entry point.
+-# Humble EOL: replace these options and the PRIVATE Robotiq::grippers above with
+-# $<LINK_LIBRARY:WHOLE_ARCHIVE,Robotiq::grippers>, which needs CMake 3.24.
+ #
+ # The consequence to know about: the whole SDK symbol set is exported from a
+ # dlopen'd plugin. A second package in the same process linking the SDK the
+ # same way gets its own copy with independent static state, and Robotiq::Gripper
+ # owns a serial link and a thread. One SDK consumer per process.
+-target_link_options(
+-  robotiq_driver
+-  PRIVATE
+-  "LINKER:--whole-archive"
+-  "$<TARGET_FILE:Robotiq::grippers>"
+-  "LINKER:--no-whole-archive"
+-)
++if(WIN32)
++  # Export the driver's own functions, which robotiq_controllers uses. That leaves out the
++  # SDK's: downstream packages take the helpers they call from the SDK's archive.
++  set_target_properties(robotiq_driver PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
++  target_link_libraries(robotiq_driver INTERFACE Robotiq::grippers)
++endif()
+ 
+ ###############################################################################
+ # PLUGINS

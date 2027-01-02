@@ -1,0 +1,13 @@
+diff --git a/src/pose_error_check_module.cpp b/src/pose_error_check_module.cpp
+index b639731..5354170 100644
+--- a/src/pose_error_check_module.cpp
++++ b/src/pose_error_check_module.cpp
+@@ -14,6 +14,8 @@
+ 
+ #include "pose_error_check_module.hpp"
+ 
++#include <cmath>
++
+ namespace autoware::pose_initializer
+ {
+ PoseErrorCheckModule::PoseErrorCheckModule(rclcpp::Node * node) : node_(node)
