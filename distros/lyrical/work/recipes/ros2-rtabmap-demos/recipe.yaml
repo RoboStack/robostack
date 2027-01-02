@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros2-rtabmap-demos
+  version: 0.23.13
+source:
+  git: https://github.com/introlab/rtabmap_ros-release.git
+  tag: release/lyrical/rtabmap_demos/0.23.13-1
+  target_directory: ros2-rtabmap-demos/src/work
+build:
+  number: 38
+  script: build_ament_cmake.sh
+  post_process:
+  - files:
+    - '*.pc'
+    regex: (?:-L|-I)?"?([^;\s]+/sysroot/)
+    replacement: $$(CONDA_BUILD_SYSROOT_S)
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/sysroot)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/MacOSX\d*\.?\d*\.sdk)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+requirements:
+  build:
+  - ${{ compiler('cxx') }}
+  - ${{ compiler('c') }}
+  - ${{ stdlib('c') }}
+  - ninja
+  - python ${{ python_min | default('3.11') }}.*
+  - setuptools
+  - git
+  - git-lfs
+  - patch
+  - make
+  - coreutils
+  - cmake
+  - cython
+  - if: build_platform != target_platform
+    then:
+    - pkg-config
+  - if: build_platform != target_platform
+    then:
+    - python ${{ python_min | default('3.11') }}.*
+  - if: build_platform != target_platform
+    then:
+    - cross-python_${{ target_platform }}
+  - if: build_platform != target_platform
+    then:
+    - numpy
+  host:
+  - ros2-ament-cmake
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-ros-environment
+  - ros2-ros-workspace
+  - if: build_platform == target_platform
+    then:
+    - pkg-config
+  run:
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-nav2-bringup
+  - ros2-ros-workspace
+  - ros2-rtabmap-odom
+  - ros2-rtabmap-rviz-plugins
+  - ros2-rtabmap-slam
+  - ros2-rtabmap-util
+  - ros2-rtabmap-viz
+tests:
+- package_contents:
+    files:
+    - share/rtabmap_demos/package.xml
+- package_contents:
+    strict: false
+    files:
+      not_exists:
+      - '**/site-packages/**'
+      - '**/*.cpython-*.so'
+      - '**/*.pyd'
+about:
+  repository: https://github.com/introlab/rtabmap_ros
+  license: BSD-3-Clause
+  summary: RTAB-Map's demo launch files.
+extra:
+  recipe-maintainers:
+  - ros-forge

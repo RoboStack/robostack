@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros-lyrical-moveit-setup-controllers
+  version: 2.15.2
+build:
+  number: 38
+  script: ''
+  noarch: generic
+requirements:
+  run:
+  - ros2-moveit-setup-controllers ==2.15.2
+  - ros2-distro-mutex 0.24.* lyrical_*
+about:
+  summary: Compatibility package for ros2-moveit-setup-controllers
+extra:
+  recipe-maintainers:
+  - ros-forge

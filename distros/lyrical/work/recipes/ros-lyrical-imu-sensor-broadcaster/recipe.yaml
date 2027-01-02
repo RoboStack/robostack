@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros-lyrical-imu-sensor-broadcaster
+  version: 6.11.1
+build:
+  number: 38
+  script: ''
+  noarch: generic
+requirements:
+  run:
+  - ros2-imu-sensor-broadcaster ==6.11.1
+  - ros2-distro-mutex 0.24.* lyrical_*
+about:
+  summary: Compatibility package for ros2-imu-sensor-broadcaster
+extra:
+  recipe-maintainers:
+  - ros-forge

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros-lyrical-moveit-task-constructor-visualization
+  version: 0.2.0
+build:
+  number: 38
+  script: ''
+  noarch: generic
+requirements:
+  run:
+  - ros2-moveit-task-constructor-visualization ==0.2.0
+  - ros2-distro-mutex 0.24.* lyrical_*
+about:
+  summary: Compatibility package for ros2-moveit-task-constructor-visualization
+extra:
+  recipe-maintainers:
+  - ros-forge

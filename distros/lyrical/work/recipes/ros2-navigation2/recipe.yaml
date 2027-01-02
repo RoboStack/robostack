@@ -1,0 +1,117 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros2-navigation2
+  version: 1.5.4
+source:
+  git: https://github.com/ros2-gbp/navigation2-release.git
+  tag: release/lyrical/navigation2/1.5.4-1
+  target_directory: ros2-navigation2/src/work
+build:
+  number: 38
+  script: build_ament_cmake.sh
+  post_process:
+  - files:
+    - '*.pc'
+    regex: (?:-L|-I)?"?([^;\s]+/sysroot/)
+    replacement: $$(CONDA_BUILD_SYSROOT_S)
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/sysroot)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/MacOSX\d*\.?\d*\.sdk)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+requirements:
+  build:
+  - ${{ compiler('cxx') }}
+  - ${{ compiler('c') }}
+  - ${{ stdlib('c') }}
+  - ninja
+  - python ${{ python_min | default('3.11') }}.*
+  - setuptools
+  - git
+  - git-lfs
+  - patch
+  - make
+  - coreutils
+  - cmake
+  - cython
+  - if: build_platform != target_platform
+    then:
+    - pkg-config
+  - if: build_platform != target_platform
+    then:
+    - python ${{ python_min | default('3.11') }}.*
+  - if: build_platform != target_platform
+    then:
+    - cross-python_${{ target_platform }}
+  - if: build_platform != target_platform
+    then:
+    - numpy
+  host:
+  - ros2-ament-cmake
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-nav2-common
+  - ros2-ros-environment
+  - ros2-ros-workspace
+  - if: build_platform == target_platform
+    then:
+    - pkg-config
+  run:
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-nav2-amcl
+  - ros2-nav2-behavior-tree
+  - ros2-nav2-behaviors
+  - ros2-nav2-bt-navigator
+  - ros2-nav2-collision-monitor
+  - ros2-nav2-constrained-smoother
+  - ros2-nav2-controller
+  - ros2-nav2-core
+  - ros2-nav2-costmap-2d
+  - ros2-nav2-dwb-controller
+  - ros2-nav2-graceful-controller
+  - ros2-nav2-lifecycle-manager
+  - ros2-nav2-loopback-sim
+  - ros2-nav2-map-server
+  - ros2-nav2-mppi-controller
+  - ros2-nav2-msgs
+  - ros2-nav2-navfn-planner
+  - ros2-nav2-planner
+  - ros2-nav2-regulated-pure-pursuit-controller
+  - ros2-nav2-ros-common
+  - ros2-nav2-rotation-shim-controller
+  - ros2-nav2-route
+  - ros2-nav2-rviz-plugins
+  - ros2-nav2-simple-commander
+  - ros2-nav2-smac-planner
+  - ros2-nav2-smoother
+  - ros2-nav2-theta-star-planner
+  - ros2-nav2-util
+  - ros2-nav2-velocity-smoother
+  - ros2-nav2-voxel-grid
+  - ros2-nav2-waypoint-follower
+  - ros2-opennav-docking
+  - ros2-opennav-docking-bt
+  - ros2-opennav-docking-core
+  - ros2-opennav-following
+  - ros2-ros-workspace
+tests:
+- package_contents:
+    files:
+    - share/navigation2/package.xml
+- package_contents:
+    strict: false
+    files:
+      not_exists:
+      - '**/site-packages/**'
+      - '**/*.cpython-*.so'
+      - '**/*.pyd'
+about:
+  repository: https://github.com/ros-planning/navigation2
+  license: Apache-2.0
+  summary: ROS2 Navigation Stack
+extra:
+  recipe-maintainers:
+  - ros-forge

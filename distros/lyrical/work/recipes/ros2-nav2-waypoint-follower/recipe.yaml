@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros2-nav2-waypoint-follower
+  version: 1.5.4
+source:
+  git: https://github.com/ros2-gbp/navigation2-release.git
+  tag: release/lyrical/nav2_waypoint_follower/1.5.4-1
+  target_directory: ros2-nav2-waypoint-follower/src/work
+build:
+  number: 38
+  script: build_ament_cmake.sh
+  post_process:
+  - files:
+    - '*.pc'
+    regex: (?:-L|-I)?"?([^;\s]+/sysroot/)
+    replacement: $$(CONDA_BUILD_SYSROOT_S)
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/sysroot)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/MacOSX\d*\.?\d*\.sdk)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+requirements:
+  build:
+  - ${{ compiler('cxx') }}
+  - ${{ compiler('c') }}
+  - ${{ stdlib('c') }}
+  - ninja
+  - python ${{ python_min | default('3.11') }}.*
+  - setuptools
+  - git
+  - git-lfs
+  - patch
+  - make
+  - coreutils
+  - cmake
+  - cython
+  - if: build_platform != target_platform
+    then:
+    - pkg-config
+  - if: build_platform != target_platform
+    then:
+    - python ${{ python_min | default('3.11') }}.*
+  - if: build_platform != target_platform
+    then:
+    - cross-python_${{ target_platform }}
+  - if: build_platform != target_platform
+    then:
+    - numpy
+  host:
+  - ros2-ament-cmake
+  - ros2-ament-cmake-gtest
+  - ros2-ament-cmake-ros
+  - ros2-ament-lint-auto
+  - ros2-ament-lint-common
+  - ros2-backward-ros
+  - ros2-cv-bridge
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-geographic-msgs
+  - ros2-geometry-msgs
+  - ros2-nav2-common
+  - ros2-nav2-core
+  - ros2-nav2-msgs
+  - ros2-nav2-ros-common
+  - ros2-nav2-util
+  - ros2-pluginlib
+  - ros2-rclcpp
+  - ros2-rclcpp-action
+  - ros2-rclcpp-components
+  - ros2-rclcpp-lifecycle
+  - ros2-robot-localization
+  - ros2-ros-environment
+  - ros2-ros-workspace
+  - ros2-sensor-msgs
+  - ros2-std-msgs
+  - if: build_platform == target_platform
+    then:
+    - pkg-config
+  run:
+  - ros2-backward-ros
+  - ros2-cv-bridge
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-geographic-msgs
+  - ros2-geometry-msgs
+  - ros2-nav2-core
+  - ros2-nav2-msgs
+  - ros2-nav2-ros-common
+  - ros2-nav2-util
+  - ros2-pluginlib
+  - ros2-rclcpp
+  - ros2-rclcpp-action
+  - ros2-rclcpp-components
+  - ros2-rclcpp-lifecycle
+  - ros2-robot-localization
+  - ros2-ros-workspace
+  - ros2-sensor-msgs
+  - ros2-std-msgs
+tests:
+- package_contents:
+    files:
+    - share/nav2_waypoint_follower/package.xml
+- package_contents:
+    strict: false
+    files:
+      not_exists:
+      - '**/site-packages/**'
+      - '**/*.cpython-*.so'
+      - '**/*.pyd'
+about:
+  repository: https://github.com/ros-planning/navigation2
+  license: Apache-2.0
+  summary: A waypoint follower navigation server
+extra:
+  recipe-maintainers:
+  - ros-forge

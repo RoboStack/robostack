@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros2-easynav-playground-kobuki-worlds
+  version: 0.5.1
+source:
+  git: https://github.com/EasyNavigation/easynav_playgrounds-release.git
+  tag: release/lyrical/easynav_playground_kobuki_worlds/0.5.1-1
+  target_directory: ros2-easynav-playground-kobuki-worlds/src/work
+build:
+  number: 38
+  script: build_ament_cmake.sh
+  post_process:
+  - files:
+    - '*.pc'
+    regex: (?:-L|-I)?"?([^;\s]+/sysroot/)
+    replacement: $$(CONDA_BUILD_SYSROOT_S)
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/sysroot)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/MacOSX\d*\.?\d*\.sdk)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+requirements:
+  build:
+  - ${{ compiler('cxx') }}
+  - ${{ compiler('c') }}
+  - ${{ stdlib('c') }}
+  - ninja
+  - python ${{ python_min | default('3.11') }}.*
+  - setuptools
+  - git
+  - git-lfs
+  - patch
+  - make
+  - coreutils
+  - cmake
+  - cython
+  - if: build_platform != target_platform
+    then:
+    - pkg-config
+  - if: build_platform != target_platform
+    then:
+    - python ${{ python_min | default('3.11') }}.*
+  - if: build_platform != target_platform
+    then:
+    - cross-python_${{ target_platform }}
+  - if: build_platform != target_platform
+    then:
+    - numpy
+  host:
+  - ros2-ament-cmake
+  - ros2-ament-lint-auto
+  - ros2-ament-lint-common
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-ros-environment
+  - ros2-ros-workspace
+  - if: build_platform == target_platform
+    then:
+    - pkg-config
+  run:
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-easynav-playground-kobuki-description
+  - ros2-gz-sim-vendor
+  - ros2-launch
+  - ros2-launch-ros
+  - ros2-launch-yaml
+  - ros2-robot-state-publisher
+  - ros2-ros-gz-bridge
+  - ros2-ros-gz-sim
+  - ros2-ros-workspace
+  - ros2-xacro
+tests:
+- package_contents:
+    files:
+    - share/easynav_playground_kobuki_worlds/package.xml
+- package_contents:
+    strict: false
+    files:
+      not_exists:
+      - '**/site-packages/**'
+      - '**/*.cpython-*.so'
+      - '**/*.pyd'
+about:
+  repository: https://github.com/EasyNavigation/easynav_playgrounds
+  license: Apache-2.0 OR MIT-0
+  summary: 'Gazebo (Harmonic or newer) simulation of a Kobuki for the EasyNav playgrounds: the AWS small house world, its map, and the launchers that spawn one or several Kobukis with the ROS-Gazebo bridge.'
+extra:
+  recipe-maintainers:
+  - ros-forge

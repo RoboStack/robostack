@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros2-nav2-dwb-controller
+  version: 1.5.4
+source:
+  git: https://github.com/ros2-gbp/navigation2-release.git
+  tag: release/lyrical/nav2_dwb_controller/1.5.4-1
+  target_directory: ros2-nav2-dwb-controller/src/work
+build:
+  number: 38
+  script: build_ament_cmake.sh
+  post_process:
+  - files:
+    - '*.pc'
+    regex: (?:-L|-I)?"?([^;\s]+/sysroot/)
+    replacement: $$(CONDA_BUILD_SYSROOT_S)
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/sysroot)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/MacOSX\d*\.?\d*\.sdk)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+requirements:
+  build:
+  - ${{ compiler('cxx') }}
+  - ${{ compiler('c') }}
+  - ${{ stdlib('c') }}
+  - ninja
+  - python ${{ python_min | default('3.11') }}.*
+  - setuptools
+  - git
+  - git-lfs
+  - patch
+  - make
+  - coreutils
+  - cmake
+  - cython
+  - if: build_platform != target_platform
+    then:
+    - pkg-config
+  - if: build_platform != target_platform
+    then:
+    - python ${{ python_min | default('3.11') }}.*
+  - if: build_platform != target_platform
+    then:
+    - cross-python_${{ target_platform }}
+  - if: build_platform != target_platform
+    then:
+    - numpy
+  host:
+  - ros2-ament-cmake
+  - ros2-backward-ros
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-nav2-common
+  - ros2-ros-environment
+  - ros2-ros-workspace
+  - if: build_platform == target_platform
+    then:
+    - pkg-config
+  run:
+  - ros2-backward-ros
+  - ros2-costmap-queue
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-dwb-core
+  - ros2-dwb-critics
+  - ros2-dwb-msgs
+  - ros2-dwb-plugins
+  - ros2-nav-2d-msgs
+  - ros2-nav-2d-utils
+  - ros2-ros-workspace
+tests:
+- package_contents:
+    files:
+    - share/nav2_dwb_controller/package.xml
+- package_contents:
+    strict: false
+    files:
+      not_exists:
+      - '**/site-packages/**'
+      - '**/*.cpython-*.so'
+      - '**/*.pyd'
+about:
+  repository: https://github.com/ros-planning/navigation2
+  license: Apache-2.0
+  summary: ROS2 controller (DWB) metapackage
+extra:
+  recipe-maintainers:
+  - ros-forge

@@ -1,0 +1,53 @@
+diff --git a/include/autoware/ndt_scan_matcher/ndt_omp/multi_voxel_grid_covariance_omp.h b/include/autoware/ndt_scan_matcher/ndt_omp/multi_voxel_grid_covariance_omp.h
+index 35451ed..8f26137 100644
+--- a/include/autoware/ndt_scan_matcher/ndt_omp/multi_voxel_grid_covariance_omp.h
++++ b/include/autoware/ndt_scan_matcher/ndt_omp/multi_voxel_grid_covariance_omp.h
+@@ -61,7 +61,6 @@
+ // clang-format off
+ #include <pcl/pcl_macros.h>
+ // clang-format on
+-#include <pcl/filters/boost.h>
+ #include <pcl/filters/voxel_grid.h>
+ #include <pcl/kdtree/kdtree_flann.h>
+ #include <pcl/point_types.h>
+diff --git a/include/autoware/ndt_scan_matcher/ndt_omp/multigrid_ndt_omp.h b/include/autoware/ndt_scan_matcher/ndt_omp/multigrid_ndt_omp.h
+index b7c9877..5cec16d 100644
+--- a/include/autoware/ndt_scan_matcher/ndt_omp/multigrid_ndt_omp.h
++++ b/include/autoware/ndt_scan_matcher/ndt_omp/multigrid_ndt_omp.h
+@@ -57,6 +57,11 @@
+ 
+ // cspell:ignore multigrid, Magnusson, Thuente, Todor, Stoyanov, Okorn
+ 
++// PCL uses OpenMP without including it, and Eigen only does so when it is parallelized
++#ifdef _OPENMP
++#include <omp.h>
++#endif
++
+ #include "multi_voxel_grid_covariance_omp.h"
+ #include "ndt_struct.hpp"
+ 
+diff --git a/include/autoware/ndt_scan_matcher/ndt_scan_matcher_core.hpp b/include/autoware/ndt_scan_matcher/ndt_scan_matcher_core.hpp
+index 94a6c2b..a5fc854 100644
+--- a/include/autoware/ndt_scan_matcher/ndt_scan_matcher_core.hpp
++++ b/include/autoware/ndt_scan_matcher/ndt_scan_matcher_core.hpp
+@@ -44,7 +44,7 @@
+ 
+ #include <fmt/format.h>
+ #include <pcl/point_types.h>
+-#include <tf2/transform_datatypes.h>
++#include <tf2/transform_datatypes.hpp>
+ 
+ #ifdef ROS_DISTRO_GALACTIC
+ #include <tf2_sensor_msgs/tf2_sensor_msgs.h>
+diff --git a/src/ndt_omp/multi_voxel_grid_covariance_omp_impl.hpp b/src/ndt_omp/multi_voxel_grid_covariance_omp_impl.hpp
+index d3b3f54..ae60666 100644
+--- a/src/ndt_omp/multi_voxel_grid_covariance_omp_impl.hpp
++++ b/src/ndt_omp/multi_voxel_grid_covariance_omp_impl.hpp
+@@ -56,7 +56,6 @@
+ 
+ #include <autoware/ndt_scan_matcher/ndt_omp/multi_voxel_grid_covariance_omp.h>
+ #include <pcl/common/common.h>
+-#include <pcl/filters/boost.h>
+ 
+ #include <limits>
+ #include <map>

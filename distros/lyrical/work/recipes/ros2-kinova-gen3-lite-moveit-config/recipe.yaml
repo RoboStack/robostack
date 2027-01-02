@@ -1,0 +1,102 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros2-kinova-gen3-lite-moveit-config
+  version: 0.2.5
+source:
+  git: https://github.com/ros2-gbp/ros2_kortex-release.git
+  tag: release/lyrical/kinova_gen3_lite_moveit_config/0.2.5-4
+  target_directory: ros2-kinova-gen3-lite-moveit-config/src/work
+build:
+  number: 38
+  script: build_ament_cmake.sh
+  post_process:
+  - files:
+    - '*.pc'
+    regex: (?:-L|-I)?"?([^;\s]+/sysroot/)
+    replacement: $$(CONDA_BUILD_SYSROOT_S)
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/sysroot)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/MacOSX\d*\.?\d*\.sdk)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+requirements:
+  build:
+  - ${{ compiler('cxx') }}
+  - ${{ compiler('c') }}
+  - ${{ stdlib('c') }}
+  - ninja
+  - python ${{ python_min | default('3.11') }}.*
+  - setuptools
+  - git
+  - git-lfs
+  - patch
+  - make
+  - coreutils
+  - cmake
+  - cython
+  - if: build_platform != target_platform
+    then:
+    - pkg-config
+  - if: build_platform != target_platform
+    then:
+    - python ${{ python_min | default('3.11') }}.*
+  - if: build_platform != target_platform
+    then:
+    - cross-python_${{ target_platform }}
+  - if: build_platform != target_platform
+    then:
+    - numpy
+  host:
+  - ros2-ament-cmake
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-ros-environment
+  - ros2-ros-workspace
+  - if: build_platform == target_platform
+    then:
+    - pkg-config
+  run:
+  - ros2-controller-manager
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-joint-state-publisher
+  - ros2-joint-state-publisher-gui
+  - ros2-kortex-description
+  - ros2-moveit-configs-utils
+  - ros2-moveit-kinematics
+  - ros2-moveit-planners
+  - ros2-moveit-ros-move-group
+  - ros2-moveit-ros-visualization
+  - ros2-moveit-ros-warehouse
+  - ros2-moveit-setup-assistant
+  - ros2-moveit-simple-controller-manager
+  - ros2-picknik-reset-fault-controller
+  - ros2-picknik-twist-controller
+  - ros2-robot-state-publisher
+  - ros2-ros-workspace
+  - ros2-rviz-common
+  - ros2-rviz-default-plugins
+  - ros2-rviz2
+  - ros2-tf2-ros
+  - ros2-xacro
+tests:
+- package_contents:
+    files:
+    - share/kinova_gen3_lite_moveit_config/package.xml
+- package_contents:
+    strict: false
+    files:
+      not_exists:
+      - '**/site-packages/**'
+      - '**/*.cpython-*.so'
+      - '**/*.pyd'
+about:
+  homepage: http://moveit.ros.org/
+  repository: https://github.com/Kinovarobotics/ros2_kortex
+  license: BSD-3-Clause
+  summary: An automatically generated package with all the configuration and launch files for using the gen3_lite with the MoveIt Motion Planning Framework
+extra:
+  recipe-maintainers:
+  - ros-forge

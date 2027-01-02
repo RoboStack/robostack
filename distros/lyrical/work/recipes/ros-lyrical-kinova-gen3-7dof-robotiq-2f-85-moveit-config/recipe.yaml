@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros-lyrical-kinova-gen3-7dof-robotiq-2f-85-moveit-config
+  version: 0.2.5
+build:
+  number: 38
+  script: ''
+  noarch: generic
+requirements:
+  run:
+  - ros2-kinova-gen3-7dof-robotiq-2f-85-moveit-config ==0.2.5
+  - ros2-distro-mutex 0.24.* lyrical_*
+about:
+  summary: Compatibility package for ros2-kinova-gen3-7dof-robotiq-2f-85-moveit-config
+extra:
+  recipe-maintainers:
+  - ros-forge

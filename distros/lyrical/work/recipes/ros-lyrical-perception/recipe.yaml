@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros-lyrical-perception
+  version: 0.13.0
+build:
+  number: 38
+  script: ''
+  noarch: generic
+requirements:
+  run:
+  - ros2-perception ==0.13.0
+  - ros2-distro-mutex 0.24.* lyrical_*
+about:
+  summary: Compatibility package for ros2-perception
+extra:
+  recipe-maintainers:
+  - ros-forge

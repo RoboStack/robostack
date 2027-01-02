@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros2-pick-ik
+  version: 1.1.3
+source:
+  git: https://github.com/ros2-gbp/pick_ik-release.git
+  tag: release/lyrical/pick_ik/1.1.3-1
+  target_directory: ros2-pick-ik/src/work
+  patches:
+  - patch/ros2-pick-ik.patch
+build:
+  number: 38
+  script: build_ament_cmake.sh
+  post_process:
+  - files:
+    - '*.pc'
+    regex: (?:-L|-I)?"?([^;\s]+/sysroot/)
+    replacement: $$(CONDA_BUILD_SYSROOT_S)
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/sysroot)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/MacOSX\d*\.?\d*\.sdk)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+requirements:
+  build:
+  - ${{ compiler('cxx') }}
+  - ${{ compiler('c') }}
+  - ${{ stdlib('c') }}
+  - ninja
+  - python ${{ python_min | default('3.11') }}.*
+  - setuptools
+  - git
+  - git-lfs
+  - patch
+  - make
+  - coreutils
+  - cmake
+  - cython
+  - if: build_platform != target_platform
+    then:
+    - pkg-config
+  - if: build_platform != target_platform
+    then:
+    - python ${{ python_min | default('3.11') }}.*
+  - if: build_platform != target_platform
+    then:
+    - cross-python_${{ target_platform }}
+  - if: build_platform != target_platform
+    then:
+    - numpy
+  - if: build_platform != target_platform
+    then:
+    - git
+  host:
+  - cpp-expected
+  - fmt
+  - range-v3
+  - ros2-ament-cmake-ros
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-generate-parameter-library
+  - ros2-moveit-core
+  - ros2-moveit-resources-panda-moveit-config
+  - ros2-pluginlib
+  - ros2-rclcpp
+  - ros2-ros-environment
+  - ros2-ros-workspace
+  - ros2-rsl
+  - ros2-tf2
+  - ros2-tf2-geometry-msgs
+  - ros2-tf2-kdl
+  - if: build_platform == target_platform
+    then:
+    - git
+  - if: build_platform == target_platform
+    then:
+    - pkg-config
+  run:
+  - cpp-expected
+  - fmt
+  - range-v3
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-generate-parameter-library
+  - ros2-moveit-core
+  - ros2-pluginlib
+  - ros2-rclcpp
+  - ros2-ros-workspace
+  - ros2-rsl
+  - ros2-tf2
+  - ros2-tf2-geometry-msgs
+  - ros2-tf2-kdl
+tests:
+- package_contents:
+    files:
+    - share/pick_ik/package.xml
+- package_contents:
+    strict: false
+    files:
+      not_exists:
+      - '**/site-packages/**'
+      - '**/*.cpython-*.so'
+      - '**/*.pyd'
+about:
+  repository: https://github.com/PickNikRobotics/pick_ik
+  license: BSD-3-Clause
+  summary: Inverse Kinematics solver for MoveIt
+extra:
+  recipe-maintainers:
+  - ros-forge

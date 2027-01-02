@@ -1,0 +1,50 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 4a1a72e..fe0077a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -14,8 +14,7 @@ if(CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
+   # issues #1285 #1288
+   find_library(
+     builtin_interfaces__rosidl_generator_c_LIB NAMES builtin_interfaces__rosidl_generator_c
+-    PATHS "/opt/ros/$ENV{ROS_DISTRO}/lib"
+-    NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED
++    REQUIRED
+   )
+ endif()
+       
+diff --git a/src/ICPOdometryNode.cpp b/src/ICPOdometryNode.cpp
+index f83264d..fa9b06c 100644
+--- a/src/ICPOdometryNode.cpp
++++ b/src/ICPOdometryNode.cpp
+@@ -25,6 +25,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+ 
++#include <iomanip>
+ #include "rtabmap_odom/icp_odometry.hpp"
+ #include "rclcpp/rclcpp.hpp"
+ 
+diff --git a/src/RGBDOdometryNode.cpp b/src/RGBDOdometryNode.cpp
+index 4a40644..05cf6b4 100644
+--- a/src/RGBDOdometryNode.cpp
++++ b/src/RGBDOdometryNode.cpp
+@@ -25,6 +25,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+ 
++#include <iomanip>
+ #include "rtabmap_odom/rgbd_odometry.hpp"
+ #include "rclcpp/rclcpp.hpp"
+ #ifdef RTABMAP_PYTHON
+diff --git a/src/StereoOdometryNode.cpp b/src/StereoOdometryNode.cpp
+index ce4385e..592793c 100644
+--- a/src/StereoOdometryNode.cpp
++++ b/src/StereoOdometryNode.cpp
+@@ -25,6 +25,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+ 
++#include <iomanip>
+ #include "rtabmap_odom/stereo_odometry.hpp"
+ #include "rclcpp/rclcpp.hpp"
+ #ifdef RTABMAP_PYTHON

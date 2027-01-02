@@ -1,0 +1,96 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros2-grid-map
+  version: 2.5.1
+source:
+  git: https://github.com/ros2-gbp/grid_map-release.git
+  tag: release/lyrical/grid_map/2.5.1-1
+  target_directory: ros2-grid-map/src/work
+build:
+  number: 38
+  script: build_ament_cmake.sh
+  post_process:
+  - files:
+    - '*.pc'
+    regex: (?:-L|-I)?"?([^;\s]+/sysroot/)
+    replacement: $$(CONDA_BUILD_SYSROOT_S)
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/sysroot)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/MacOSX\d*\.?\d*\.sdk)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+requirements:
+  build:
+  - ${{ compiler('cxx') }}
+  - ${{ compiler('c') }}
+  - ${{ stdlib('c') }}
+  - ninja
+  - python ${{ python_min | default('3.11') }}.*
+  - setuptools
+  - git
+  - git-lfs
+  - patch
+  - make
+  - coreutils
+  - cmake
+  - cython
+  - if: build_platform != target_platform
+    then:
+    - pkg-config
+  - if: build_platform != target_platform
+    then:
+    - python ${{ python_min | default('3.11') }}.*
+  - if: build_platform != target_platform
+    then:
+    - cross-python_${{ target_platform }}
+  - if: build_platform != target_platform
+    then:
+    - numpy
+  host:
+  - ros2-ament-cmake
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-ros-environment
+  - ros2-ros-workspace
+  - if: build_platform == target_platform
+    then:
+    - pkg-config
+  run:
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-grid-map-cmake-helpers
+  - ros2-grid-map-core
+  - ros2-grid-map-costmap-2d
+  - ros2-grid-map-cv
+  - ros2-grid-map-demos
+  - ros2-grid-map-filters
+  - ros2-grid-map-loader
+  - ros2-grid-map-msgs
+  - ros2-grid-map-octomap
+  - ros2-grid-map-pcl
+  - ros2-grid-map-ros
+  - ros2-grid-map-rviz-plugin
+  - ros2-grid-map-sdf
+  - ros2-grid-map-visualization
+  - ros2-ros-workspace
+tests:
+- package_contents:
+    files:
+    - share/grid_map/package.xml
+- package_contents:
+    strict: false
+    files:
+      not_exists:
+      - '**/site-packages/**'
+      - '**/*.cpython-*.so'
+      - '**/*.pyd'
+about:
+  homepage: http://github.com/anybotics/grid_map
+  repository: https://github.com/ANYbotics/grid_map
+  license: BSD-3-Clause
+  summary: Meta-package for the universal grid map library.
+extra:
+  recipe-maintainers:
+  - ros-forge

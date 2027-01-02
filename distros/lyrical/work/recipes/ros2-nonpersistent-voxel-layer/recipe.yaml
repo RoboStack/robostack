@@ -1,0 +1,96 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+
+package:
+  name: ros2-nonpersistent-voxel-layer
+  version: 2.7.0
+source:
+  git: https://github.com/SteveMacenski/nonpersistent_voxel_layer-release.git
+  tag: release/lyrical/nonpersistent_voxel_layer/2.7.0-1
+  target_directory: ros2-nonpersistent-voxel-layer/src/work
+build:
+  number: 38
+  script: build_ament_cmake.sh
+  post_process:
+  - files:
+    - '*.pc'
+    regex: (?:-L|-I)?"?([^;\s]+/sysroot/)
+    replacement: $$(CONDA_BUILD_SYSROOT_S)
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/sysroot)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+  - files:
+    - '*.cmake'
+    regex: ([^;\s"]+/MacOSX\d*\.?\d*\.sdk)
+    replacement: $$ENV{CONDA_BUILD_SYSROOT}
+requirements:
+  build:
+  - ${{ compiler('cxx') }}
+  - ${{ compiler('c') }}
+  - ${{ stdlib('c') }}
+  - ninja
+  - python ${{ python_min | default('3.11') }}.*
+  - setuptools
+  - git
+  - git-lfs
+  - patch
+  - make
+  - coreutils
+  - cmake
+  - cython
+  - if: build_platform != target_platform
+    then:
+    - pkg-config
+  - if: build_platform != target_platform
+    then:
+    - python ${{ python_min | default('3.11') }}.*
+  - if: build_platform != target_platform
+    then:
+    - cross-python_${{ target_platform }}
+  - if: build_platform != target_platform
+    then:
+    - numpy
+  host:
+  - ros2-ament-cmake
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-laser-geometry
+  - ros2-nav2-costmap-2d
+  - ros2-nav2-msgs
+  - ros2-nav2-voxel-grid
+  - ros2-pluginlib
+  - ros2-rclcpp
+  - ros2-ros-environment
+  - ros2-ros-workspace
+  - ros2-sensor-msgs
+  - if: build_platform == target_platform
+    then:
+    - pkg-config
+  run:
+  - ros2-distro-mutex 0.24.* lyrical_*
+  - ros2-laser-geometry
+  - ros2-nav2-costmap-2d
+  - ros2-nav2-msgs
+  - ros2-nav2-voxel-grid
+  - ros2-pluginlib
+  - ros2-rclcpp
+  - ros2-ros-workspace
+  - ros2-sensor-msgs
+tests:
+- package_contents:
+    files:
+    - share/nonpersistent_voxel_layer/package.xml
+- package_contents:
+    strict: false
+    files:
+      not_exists:
+      - '**/site-packages/**'
+      - '**/*.cpython-*.so'
+      - '**/*.pyd'
+about:
+  homepage: http://wiki.ros.org/non-persisent-voxel-layer
+  repository: https://github.com/SteveMacenski/nonpersistent_voxel_layer
+  license: BSD-3-Clause
+  summary: include This package provides an implementation of a 3D costmap that takes in sensor data from the world, builds a 3D occupancy grid of the data for only one iteration.
+extra:
+  recipe-maintainers:
+  - ros-forge
