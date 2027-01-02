@@ -16,7 +16,8 @@ distribution comes from the channel. The older names keep working: for every pac
 there is also a small `ros-<distro>-<package>` package that just depends on
 `ros2-<package>` of the same version (vinca's `package_name_mode: both` in
 `shared/vinca.yaml`), so existing environments and instructions such as
-`pixi add ros-jazzy-desktop` don't break.
+`pixi add ros-jazzy-desktop` don't break. These are `noarch` packages, built once for
+every platform.
 
 **A package is missing?** Open a *Package request* issue. robostack-bot opens a pull
 request that adds it to the build, and a maintainer reviews it.
@@ -43,19 +44,21 @@ If you use RoboStack in your academic work, please cite:
 distros/<distro>/          only what is specific to one distribution
   distro.yaml              channel, where it's uploaded and read from, conda-forge pinning version/migrations, own pins, rosdistro sync
   vinca.yaml               extends shared/vinca.yaml: ros_distro, build number, mutex version, its exceptions
-  pkg_additional_info.yaml its own per-package settings (build numbers, version-specific cmake args)
-  patch/                   its patches; patch/dependencies.yaml its own dependency fixes
+  pkg_additional_info.yaml its own per-package settings (build numbers, version-specific cmake args, dependency fixes)
+  patch/                   its patches
   rosdistro_snapshot.yaml, rosdistro_additional_recipes.yaml
   ci.yaml                  temporary PR-build controls (full rebuild, cache evictions)
   conda_build_config.yaml  generated: `pixi run rs <distro> render-pinning`
   work/                    generated, git-ignored: where vinca and rattler-build run
 shared/                    the same for every distribution
   vinca.yaml               settings and the package selection of every distribution
-  pkg_additional_info.yaml per-package settings that are the same everywhere
-  patch/dependencies.yaml  dependency fixes that are the same everywhere
+  pkg_additional_info.yaml per-package settings and dependency fixes (add_host, remove_run, ...) that are the same everywhere
   robostack.yaml           rosdep key -> conda package mapping (`robostack: []` drops a key)
+                           (also copied to pixi-build-ros: robostack-bot sync-pixi-mappings)
   pinning/                 conda-forge pinning version, migrations and overrides
   tests/                   package tests (ros2-<pkg>.yaml; `if: ros_distro ...` for distro-specific bits)
+  patch/                   patches that apply to every distribution
+  files/<pkg>/             copied into that package's recipe (ros_workspace's activation scripts)
 tools/robostack.py         `pixi run rs ...`: every task, for one distribution or the repository
 tools/maintenance.py       checks and robostack-bot commands
 tools/import_distro.py     (re)import a distribution from its own repository
@@ -77,7 +80,7 @@ combines the two, and the files next to each:
   - `mutex_package`: name and `upper_bound` are shared; each distribution sets its own `version`. The mutex only keeps one distribution per environment and has no `run_constraints` (`rs check` enforces it): library versions come from the packages' own dependencies, and wrong ones are fixed in the package's metadata.
   - Other keys come from the distribution if it sets them, else from `shared/`. A distribution that differs from a shared setting just sets it.
   - Paths are relative to the file that sets them. `distros/<distro>/work/vinca.yaml` (generated) extends the distribution's file and adds `skip_existing` (its channel).
-- **`pkg_additional_info.yaml` and `patch/dependencies.yaml`:** merged per package. The distribution's keys win, for example its own `build_number` on top of a shared `additional_cmake_args`.
+- **`pkg_additional_info.yaml`:** merged per package. The distribution's keys win, for example its own `build_number` on top of a shared `additional_cmake_args`.
 - **`patch/*.patch` and `tests/`:** per package, the distribution's file replaces the shared one. In tests, `- if: ros_distro in ["humble", "jazzy"]` blocks select distribution-specific parts.
 - **`vinca_pinning.yaml`:** the shared pinning, adjusted by `distro.yaml`:
   - `conda_forge_pinning_version` and `conda_forge_migrations` keep a distribution on its own conda-forge pinning, for example until its next full rebuild;
@@ -89,7 +92,7 @@ A fix that applies to every distribution goes into `shared/`, a version-specific
 ### Everyday tasks
 
 ```bash
-pixi run rs jazzy generate-recipes            # vinca -m for jazzy
+pixi run rs jazzy generate-recipes            # for this machine, or --platform <platform>
 pixi run rs jazzy build                       # build everything missing on its channel
 pixi run rs jazzy build-one ros2-ros-workspace
 pixi run rs jazzy check-patches
@@ -105,6 +108,17 @@ pixi run rs check                             # sanity checks (also run in CI)
 `distros/<distro>/ci.yaml` for the PR, and reset the file after merging. A full rebuild
 of a distribution uses `full_rebuild: true` there. A new build number goes into its
 `pkg_additional_info.yaml` (one package) or `vinca.yaml` (everything).
+
+**Python versions:** a distribution's `pinning_overrides` can list several Pythons, as
+lyrical does for 3.12-3.14. With `conditional_python_dependency: true` in its
+`vinca.yaml`, only packages with Python content (Python modules, rosidl Python bindings,
+extensions) get python in host/run and are built once per Python; the others are built
+once, without a `python_abi` dependency, and fail their build if they ship
+`site-packages` content or a CPython extension anyway. When vinca's guess from
+`package.xml` is wrong, add `python` to the package's `add_host` (or `remove_host`) in
+`pkg_additional_info.yaml`. `pixi run rs <distro> python-audit [--elf]` compares the
+guess with the published packages and lists the misses; generate the recipes with
+`generate-recipes --all` first, as published packages are left out otherwise.
 
 **Building only some distributions in a PR:** a PR builds the distributions it changes,
 and all of them as soon as it touches anything outside `distros/<distro>/`. To limit
@@ -145,14 +159,14 @@ waiting for the macOS runners; remove them for a full build before merging.
 | `update-rosdistro-snapshot [<distro>... \| all]` | maintainers | Snapshots the distribution's latest rosdistro sync (the release team's tag, e.g. `jazzy/2026-10-05`, recorded as `rosdistro_sync` in `distro.yaml`; rosdistro master for `rosdistro_sync: manual`, like rolling), then sets `build_number` to the highest build of the distribution's released packages + 1, bumps the mutex minor version and removes all per-package build numbers: a full rebuild. The PR links the sync's announcement and lists the version bumps. Runs daily for distributions with a new sync. |
 | `find-stale-packages [<distro>... \| all]` | maintainers | Published packages built against pins that no longer match, with the build-number snippet to rebuild them. Replies only. |
 | `update-conda-forge-pinning [<distro>... \| all]` | maintainers | Moves the distribution's conda-forge pinning (`conda_forge_pinning_version` / `conda_forge_migrations` in `distro.yaml`, or `shared/pinning/conda_forge.yaml` for distributions that follow it) to the latest version, with the migrations that are done for the distribution's dependencies, and re-renders `conda_build_config.yaml`. Only packages that use a changed pin, and everything depending on them, are rebuilt (per-package build numbers); more than half affected means a full rebuild. The PR lists the rebuilt packages, the migrations used and those waiting for feedstocks, and the dependency check; it is labelled `dependency-conflict` when the pins can't be installed together. Runs daily, one PR per distribution. Its commits carry `[ci skip]`, so the daily update of the PR (a force push) doesn't start a build: to build it, push a commit without the marker (e.g. `git commit --allow-empty -m "Build"`). |
-| `rebuild <pkg>... [<distro>... \| all] [--with-dependents]` | maintainers | New builds of ROS packages (dashes or underscores, `ros-<distro>-` / `ros2-` prefixes accepted) in the given distributions (default: every one that builds them): per-package build numbers in `distros/<distro>/pkg_additional_info.yaml`, above every released build. `--with-dependents` also rebuilds every package that depends on them (host or run, transitively; vinca's rebuild planner). Opens a PR listing the rebuilt packages. |
+| `rebuild <pkg>... [<distro>... \| all] [--with-dependents]` | maintainers | New builds of ROS packages (dashes or underscores, `ros-<distro>-` / `ros2-` prefixes accepted) in the given distributions (default: every one that builds them): per-package build numbers in `distros/<distro>/pkg_additional_info.yaml`, above every released build. `--with-dependents` also rebuilds every package that depends on them (host or run, transitively). Opens a PR listing the rebuilt packages. |
 | `rebuild-dependents` | maintainers | Only as a comment on a pull request: commits the build-number entries the ABI check's comment suggests (its `yaml` blocks per distribution) to the pull request's branch, keeping existing entries' other keys. Pull requests from forks can't be pushed to: the bot replies with the entries to add instead. |
-| `update-vinca [<ref>]` | maintainers | Moves the vinca pin in `pixi.toml` to the newest commit of the pinned repository's branch (`robostack-integration` for Tobias-Fischer/vinca, else its default branch) or of `<ref>`, runs `pixi lock`, re-renders the pinning and runs `rs check`. The PR links the comparison and lists the vinca commits. Labelled `build:none` (see below). |
 | `dependency-report [<distro>... \| all]` | maintainers | Runs the dependency check (`check-deps`, linux-64) and keeps one issue per distribution, *`<distro>`: dependency report* (label `dependency-report`), up to date with the conflicts, notes and conda-forge migration status; the issue is closed when nothing conflicts. Runs weekly (Mondays). |
 | `update-build-timings` | maintainers | Merges the build times the last week's build-branch runs recorded (`rs <distro> build-ci`, kept as each job's artifact) into `shared/build_timings/<platform>.json` and opens a PR. The build workflows pack each stage's recipes into jobs by these times. Runs weekly (Mondays). Labelled `build:none` (see below). |
-| `update-pixi` | maintainers | Runs `pixi upgrade`: the newest versions of the tooling's dependencies in `pixi.toml` and `pixi.lock` (rattler-build, rattler-index, gh, pytest, ...), except Python (moved by hand) and requirements that are only an upper bound (`cmake = "<4.0"`: capped on purpose); the vinca pin is `update-vinca`'s. Runs `rs check`; the PR lists the changes as a table (pixi-diff-to-markdown). Runs monthly (on the 1st). Labelled `build:none` (see below). |
+| `update-pixi` | maintainers | Runs `pixi upgrade`: the newest versions of the tooling's dependencies in `pixi.toml` and `pixi.lock` (rattler-build, rattler-index, gh, pytest, ...), except Python (moved by hand) and requirements that are only an upper bound (`cmake = "<4.0"`: capped on purpose). Runs `rs check`; the PR lists the changes as a table (pixi-diff-to-markdown). Runs monthly (on the 1st). Labelled `build:none` (see below). |
+| `sync-pixi-mappings` | maintainers | Copies the rosdep mappings (`shared/robostack.yaml`, and each `distros/<distro>/robostack.yaml` over it) to pixi-build-ros (`crates/pixi_build_ros/robostack.yaml` and `robostack_distros.yaml` in prefix-dev/pixi) and opens or updates a PR there, listing the added, removed and changed keys: `pixi build` of ROS packages then maps rosdep keys as RoboStack does. Mappings are only changed here. Runs daily once `vars.PIXI_FORK` (the fork the PR is pushed to) and `secrets.PIXI_SYNC_TOKEN` (a token of that fork's owner) are set. |
 
-The PRs of `update-vinca`, `update-build-timings` and `update-pixi` don't change packages directly, but touch files outside `distros/`, which would build every distribution: they are labelled `build:none`, so only the checks run (and nothing is built while a build is under way). To build one, remove the label, or replace it with `build:<distro>` labels.
+The PRs of `update-build-timings` and `update-pixi` don't change packages directly, but touch files outside `distros/`, which would build every distribution: they are labelled `build:none`, so only the checks run (and nothing is built while a build is under way). To build one, remove the label, or replace it with `build:<distro>` labels.
 
 There are three ways to trigger a command:
 - a *Package request* or *robostack-bot command* issue;
