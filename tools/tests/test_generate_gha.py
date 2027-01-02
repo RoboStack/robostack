@@ -20,6 +20,8 @@ def gha(monkeypatch, tmp_path, distro, platform):
     monkeypatch.setattr(rs, "run", fake_run)
     monkeypatch.setattr(rs, "work_dir", lambda distro: work)
     monkeypatch.setattr(rs, "ROOT", root)
+    for name in ("BUILD_BRANCH", "PR_HEAD", "GITHUB_RUN_ID"):
+        monkeypatch.delenv(name, raising=False)
     assert rs.generate_gha(distro, ["--platform", platform]) == 0
     return calls[-1], work, root
 
@@ -38,6 +40,8 @@ def test_gha_renders_the_template_for_the_distribution(monkeypatch, tmp_path):
         "distro": "lyrical",
         "runner": "ubuntu-latest",
         "branch": "buildbranch_lyrical_linux_64",
+        "pr_head": "",
+        "plan_run": "",
         # each distribution has its own anaconda.org token
         "secret": "ANACONDA_API_TOKEN_LYRICAL",
         "keep_file": f"distros/lyrical/work/{build_timings.JOURNAL}",

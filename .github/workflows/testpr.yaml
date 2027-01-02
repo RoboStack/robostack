@@ -144,7 +144,7 @@ jobs:
       actions: write  # drop this pull request's superseded build caches
       contents: read
     needs: plan
-    if: needs.plan.outputs.distros != '[]'
+    if: needs.plan.outputs.distros != '[]' && !contains(github.event.pull_request.labels.*.name, 'staged')  # main.yaml builds those
     strategy:
       fail-fast: false
       matrix:

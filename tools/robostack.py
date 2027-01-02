@@ -417,6 +417,8 @@ def read_vinca(distro: str, platform: str | None = None) -> dict:
 # --------------------------------------------------------------------------- #
 def upload_channel_url() -> str | None:
     """The prefix.dev channel ROBOSTACK_UPLOAD_CHANNEL redirects uploads to, if any."""
+    if (packages := ROOT / "pr-packages").is_dir():  # a staged pull request's own builds
+        return packages.as_uri()
     override = os.environ.get("ROBOSTACK_UPLOAD_CHANNEL", "").strip()
     if not override or override == "none":
         return None
@@ -648,7 +650,7 @@ def generate_gha(distro: str, args: list[str]) -> int:
     parser.add_argument("--batch-size", default="25")
     ns = parser.parse_args(args)
     d = work_dir(distro)
-    branch = f"buildbranch_{distro}_{ns.platform.replace('-', '_')}"
+    branch = os.environ.get("BUILD_BRANCH") or f"buildbranch_{distro}_{ns.platform.replace('-', '_')}"
     # each job keeps the build times it records (build-ci); vinca packs the recipes
     # into jobs by those times (every recipe the same without them)
     import build_timings
@@ -664,6 +666,9 @@ def generate_gha(distro: str, args: list[str]) -> int:
         # the platform's runner, as for the pull-request build
         "runner": next(t["os"] for t in BUILD_TARGETS if t["platform"] == ns.platform),
         "branch": branch,
+        # only for a staged pull request
+        "pr_head": os.environ.get("PR_HEAD", ""),
+        "plan_run": os.environ.get("GITHUB_RUN_ID", ""),
         # each distribution has its own anaconda.org token (its organization's)
         "secret": anaconda_token_secret(distro),
         "keep_file": f"distros/{distro}/work/{build_timings.JOURNAL}",
@@ -673,6 +678,9 @@ def generate_gha(distro: str, args: list[str]) -> int:
               "--max-batch", ns.batch_size, *extra,
               *[a for k, v in variables.items() for a in ("--var", f"{k}={v}")]], d)
     if not rc and dest.is_file():
+        workflow = dest.read_text()  # vinca only sets the needs of the jobs it generates
+        jobs = ", ".join(re.findall(r"^  (job_\d+):", workflow, re.M))
+        dest.write_text(workflow.replace("    needs: build\n", f"    needs: [{jobs}]\n"))
         print(f"wrote {dest.relative_to(ROOT)} (trigger branch {branch})")
     return rc
 

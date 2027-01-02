@@ -1,0 +1,14 @@
+name: Packages of a staged pull request
+description: Download what earlier runs, and the jobs this one needs, built into ./pr-packages, a local channel
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v7
+      with: {name: "${{ github.ref_name }}", run-id: "${{ env.PLAN_RUN }}", path: pr-packages, github-token: "${{ github.token }}"}
+    - id: needed
+      shell: bash
+      run: echo "jobs=$(pixi run python tools/needed_jobs.py "$GITHUB_JOB")" >> "$GITHUB_OUTPUT"
+    - uses: actions/download-artifact@v7
+      with: {pattern: "packages-{${{ steps.needed.outputs.jobs }}}", path: pr-packages, merge-multiple: true}
+    - shell: bash
+      run: pixi run rattler-index fs pr-packages --force
