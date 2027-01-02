@@ -1,0 +1,160 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index a98cb77..2123c15 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,6 +1,16 @@
+ cmake_minimum_required(VERSION 3.5)
+ project(microstrain_inertial_driver)
+ 
++# Windows headers pulled in transitively by the MIP SDK's serial-port code
++# define min/max as function-like macros unless NOMINMAX is set first,
++# which corrupts any std::chrono::duration::max()/min() call downstream
++# (rcpputils/time.hpp, included via rclcpp) with cryptic syntax errors.
++if(WIN32)
++  add_compile_definitions(NOMINMAX)
++  # publishers.cpp has too many sections for a normal object file (C1128)
++  add_compile_options(/bigobj)
++endif()
++
+ # C++ 14 required
+ set(CMAKE_CXX_STANDARD 14)
+ set(CMAKE_CXX_STANDARD_REQUIRED ON)
+@@ -236,7 +246,10 @@ target_link_libraries(${LIFECYCLE_NAME} PUBLIC
+ )
+ 
+ # Annoying, but the ROS types don't match up with the MIP types for floats and doubles, so ignore those warnings for now
+-set_source_files_properties(${COMMON_SRC_DIR}/services.cpp PROPERTIES COMPILE_OPTIONS "-Wno-narrowing")
++# (GCC/Clang-only flag; MSVC doesn't error on narrowing conversions by default anyway)
++if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
++  set_source_files_properties(${COMMON_SRC_DIR}/services.cpp PROPERTIES COMPILE_OPTIONS "-Wno-narrowing")
++endif()
+ 
+ # Tell the code the version of the driver that is being build
+ add_definitions(-DMICROSTRAIN_DRIVER_VERSION="${DRIVER_GIT_VERSION}")
+diff --git a/include/microstrain_inertial_driver/microstrain_inertial_driver.h b/include/microstrain_inertial_driver/microstrain_inertial_driver.h
+index 8e9c2f0..63edec0 100644
+--- a/include/microstrain_inertial_driver/microstrain_inertial_driver.h
++++ b/include/microstrain_inertial_driver/microstrain_inertial_driver.h
+@@ -14,7 +14,9 @@
+ #define _MICROSTRAIN_INERTIAL_DRIVER_MICROSTRAIN_INERTIAL_DRIVER_H
+ 
+ #include <cstdio>
++#ifndef _WIN32
+ #include <unistd.h>
++#endif
+ #include <time.h>
+ #include <iostream>
+ #include <fstream>
+diff --git a/include/microstrain_inertial_driver/microstrain_inertial_driver_lifecycle.h b/include/microstrain_inertial_driver/microstrain_inertial_driver_lifecycle.h
+index c8ef84e..931163c 100644
+--- a/include/microstrain_inertial_driver/microstrain_inertial_driver_lifecycle.h
++++ b/include/microstrain_inertial_driver/microstrain_inertial_driver_lifecycle.h
+@@ -14,7 +14,9 @@
+ #define _MICROSTRAIN_INERTIAL_DRIVER_MICROSTRAIN_INERTIAL_DRIVER_LIFECYCLE_H
+ 
+ #include <cstdio>
++#ifndef _WIN32
+ #include <unistd.h>
++#endif
+ #include <time.h>
+ #include <iostream>
+ #include <fstream>
+diff --git a/launch/microstrain_lifecycle_launch.py b/launch/microstrain_lifecycle_launch.py
+index f9e6075..6316e8d 100644
+--- a/launch/microstrain_lifecycle_launch.py
++++ b/launch/microstrain_lifecycle_launch.py
+@@ -6,7 +6,8 @@ import os
+ import yaml
+ from launch import LaunchDescription
+ from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable, EmitEvent, RegisterEventHandler
+-from launch.conditions import LaunchConfigurationEquals
++from launch.conditions import IfCondition
++from launch.substitutions import EqualsSubstitution
+ from launch.substitutions import LaunchConfiguration
+ from launch.events import matches_action
+ from launch.event_handlers import OnProcessStart, OnExecutionComplete
+@@ -71,14 +72,14 @@ def generate_launch_description():
+       lifecycle_node_matcher = matches_action(microstrain_node),
+       transition_id          = Transition.TRANSITION_CONFIGURE
+     ),
+-    condition = LaunchConfigurationEquals('configure', 'true')
++    condition = IfCondition(EqualsSubstitution(LaunchConfiguration('configure'), 'true'))
+   )
+   activate_event = EmitEvent(
+     event = ChangeState(
+       lifecycle_node_matcher = matches_action(microstrain_node),
+       transition_id          = Transition.TRANSITION_ACTIVATE
+     ),
+-    condition = LaunchConfigurationEquals('activate', 'true')
++    condition = IfCondition(EqualsSubstitution(LaunchConfiguration('activate'), 'true'))
+   )
+ 
+   # String the event emitions together so that one happens after the other
+diff --git a/microstrain_inertial_driver_common/src/config.cpp b/microstrain_inertial_driver_common/src/config.cpp
+index 9a931cc..6725663 100644
+--- a/microstrain_inertial_driver_common/src/config.cpp
++++ b/microstrain_inertial_driver_common/src/config.cpp
+@@ -14,6 +14,8 @@
+ #include <string>
+ #include <memory>
+ #include <algorithm>
++#include <chrono>
++#include <thread>
+ 
+ #include <GeographicLib/Geocentric.hpp>
+ 
+@@ -1372,7 +1374,7 @@ bool Config::configureSystem(RosNodeType* node)
+     else
+       MICROSTRAIN_MIP_SDK_ERROR(node_, mip_cmd_result, "Failed to set receiver 1 to direct mode.");
+ 
+-    sleep(1);
++    std::this_thread::sleep_for(std::chrono::seconds(1));  // no sleep() on Windows
+     // Here, we need to send the raw configuration bytes to the receiver to enable CAR mode for the RTK algorithm.
+     // First, define the UBX configuration bytes in a buffer. These are the raw bytes required to write the RTK-Conservative Ambiguity
+     // Resolution mode to the receiver's flash memory.
+@@ -1385,7 +1387,7 @@ bool Config::configureSystem(RosNodeType* node)
+       MICROSTRAIN_DEBUG(node_, "Failed to write bytes to receiver");
+ 
+     // Sleep for 1 second to get the UBX bytes to send to the device correctly
+-    sleep(1);
++    std::this_thread::sleep_for(std::chrono::seconds(1));  // no sleep() on Windows
+ 
+     mip_cmd_result = mip::commands_system::writeCommMode(*mip_device_, 0x06);
+     if (!!mip_cmd_result)
+@@ -1394,7 +1396,7 @@ bool Config::configureSystem(RosNodeType* node)
+       MICROSTRAIN_MIP_SDK_ERROR(node_, mip_cmd_result, "Failed to set receiver 2 to direct mode.");
+ 
+     // Sleep for 1 second to get the UBX bytes to send to the device correctly
+-    sleep(1);
++    std::this_thread::sleep_for(std::chrono::seconds(1));  // no sleep() on Windows
+ 
+     // Send the raw configuration bytes to receiver 2.
+     if (mip_device_->send(data, size))
+@@ -1402,7 +1404,7 @@ bool Config::configureSystem(RosNodeType* node)
+     else
+       MICROSTRAIN_DEBUG(node_, "Failed to write bytes to receiver");
+     // Sleep for 1 second to get the UBX bytes to send to the device correctly
+-    sleep(1);
++    std::this_thread::sleep_for(std::chrono::seconds(1));  // no sleep() on Windows
+ 
+     mip_cmd_result = mip::commands_system::writeCommMode(*mip_device_, 0x01); //put the device back into normal mode
+     if (!!mip_cmd_result)
+diff --git a/microstrain_inertial_driver_common/src/utils/mip/ros_connection.cpp b/microstrain_inertial_driver_common/src/utils/mip/ros_connection.cpp
+index e2eae44..826b8c2 100644
+--- a/microstrain_inertial_driver_common/src/utils/mip/ros_connection.cpp
++++ b/microstrain_inertial_driver_common/src/utils/mip/ros_connection.cpp
+@@ -10,6 +10,14 @@
+ 
+ #include <sys/stat.h>
+ 
++#ifdef _WIN32
++// POSIX localtime_r() has no Windows equivalent; localtime_s() is the
++// closest match, but takes its arguments in the opposite order (struct tm*
++// destination first, time_t* source second) and returns errno_t instead of
++// struct tm*, which the single call site below doesn't check anyway.
++#define localtime_r(timep, result) localtime_s(result, timep)
++#endif
++
+ #include <vector>
+ #include <chrono>
+ #include <string>

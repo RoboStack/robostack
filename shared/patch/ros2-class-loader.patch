@@ -1,0 +1,19 @@
+diff --git a/include/class_loader/register_macro.hpp b/include/class_loader/register_macro.hpp
+index c39a1dd..15b0652 100644
+--- a/include/class_loader/register_macro.hpp
++++ b/include/class_loader/register_macro.hpp
+@@ -44,6 +44,14 @@
+ #endif
+ #include "class_loader/class_loader_core.hpp"
+ 
++// clang 22 warns about __COUNTER__ in the registration macros, where they are used
++// (an error with -Wpedantic -Werror)
++#if defined(__clang__) && defined(__has_warning)
++#if __has_warning("-Wc2y-extensions")
++#pragma clang diagnostic ignored "-Wc2y-extensions"
++#endif
++#endif
++
+ #define CLASS_LOADER_REGISTER_CLASS_INTERNAL_WITH_MESSAGE(Derived, Base, UniqueID, Message) \
+   namespace \
+   { \

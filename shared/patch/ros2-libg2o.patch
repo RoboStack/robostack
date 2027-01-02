@@ -1,0 +1,49 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 8771b35..a62546a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -558,3 +558,5 @@ if(G2O_BUILD_BENCHMARKS)
+     message(WARNING "G2O_BUILD_BENCHMARKS was set to true, but the benchmark library cannot be found")
+   endif()
+ endif()
++
++install(FILES package.xml DESTINATION share/libg2o)
+diff --git a/g2o/examples/sphere/create_sphere.cpp b/g2o/examples/sphere/create_sphere.cpp
+index 7788dd9..45b0e92 100644
+--- a/g2o/examples/sphere/create_sphere.cpp
++++ b/g2o/examples/sphere/create_sphere.cpp
+@@ -166,8 +166,8 @@ int main(int argc, char** argv) {
+     cerr << "using seeds:";
+     for (size_t i = 0; i < seeds.size(); ++i) cerr << " " << seeds[i];
+     cerr << endl;
+-    transSampler.seed(seeds[0]);
+-    rotSampler.seed(seeds[1]);
++    transSampler.seed(static_cast<int>(seeds[0]));
++    rotSampler.seed(static_cast<int>(seeds[1]));
+   }
+ 
+   // noise for all the edges
+diff --git a/g2o/solvers/csparse/CMakeLists.txt b/g2o/solvers/csparse/CMakeLists.txt
+index 7d0e005..5b78e5a 100644
+--- a/g2o/solvers/csparse/CMakeLists.txt
++++ b/g2o/solvers/csparse/CMakeLists.txt
+@@ -37,6 +37,7 @@ endif()
+ 
+ target_include_directories(solver_csparse PUBLIC
+   $<BUILD_INTERFACE:${CSPARSE_INCLUDE_DIR}>
++  $<INSTALL_INTERFACE:${CSPARSE_INCLUDE_DIR}>
+   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+   $<INSTALL_INTERFACE:include/g2o/solvers/csparse>)
+ target_compile_features(solver_csparse PUBLIC cxx_std_17)
+diff --git a/g2o/stuff/misc.h b/g2o/stuff/misc.h
+index 58a1afd..cd14ccc 100644
+--- a/g2o/stuff/misc.h
++++ b/g2o/stuff/misc.h
+@@ -27,6 +27,7 @@
+ #ifndef G2O_STUFF_MISC_H
+ #define G2O_STUFF_MISC_H
+ 
++#include <cassert>
+ #include <cmath>
+ 
+ /** @addtogroup utils **/

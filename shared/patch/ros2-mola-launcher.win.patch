@@ -1,8 +1,8 @@
 diff --git a/apps/mola-cli.cpp b/apps/mola-cli.cpp
-index 2bd97ff..d77ceda 100644
+index 5a04f80..37a7042 100644
 --- a/apps/mola-cli.cpp
 +++ b/apps/mola-cli.cpp
-@@ -23,7 +23,11 @@
+@@ -24,7 +24,11 @@
  #include <mrpt/core/exceptions.h>
  #include <mrpt/rtti/CObject.h>
  #include <mrpt/system/filesystem.h>
@@ -12,9 +12,9 @@ index 2bd97ff..d77ceda 100644
  #include <unistd.h>  // write()
 +#endif
  
- #include <CLI/CLI.hpp>
- #include <atomic>
-@@ -48,7 +52,11 @@ void mola_signal_handler([[maybe_unused]] int s)
+ #if defined(MOLA_CLI_HAS_TBB)
+ #include <tbb/global_control.h>
+@@ -53,7 +57,11 @@ void mola_signal_handler([[maybe_unused]] int s)
    // raw write() to stderr. The actual shutdown (which logs, sleeps and joins
    // threads) is done by the main thread as soon as spin() returns.
    static const char           msg[] = "\nTermination signal caught. Shutting down...\n";
@@ -26,7 +26,7 @@ index 2bd97ff..d77ceda 100644
  
    if (auto* app = theApp.load())
    {
-@@ -58,6 +66,11 @@ void mola_signal_handler([[maybe_unused]] int s)
+@@ -63,6 +71,11 @@ void mola_signal_handler([[maybe_unused]] int s)
  
  void mola_install_signal_handler()
  {
@@ -38,7 +38,7 @@ index 2bd97ff..d77ceda 100644
    struct sigaction sigIntHandler;
  
    sigIntHandler.sa_handler = &mola_signal_handler;
-@@ -71,6 +84,7 @@ void mola_install_signal_handler()
+@@ -76,6 +89,7 @@ void mola_install_signal_handler()
    // the main MOLA loop keeps running, so the process never exits and lingers
    // with its ROS 2 endpoints still advertised but no longer served.
    sigaction(SIGTERM, &sigIntHandler, nullptr);
@@ -47,7 +47,7 @@ index 2bd97ff..d77ceda 100644
  
  // Default task for mola-cli: launching a SLAM system
 diff --git a/src/MolaDLL_Loader.cpp b/src/MolaDLL_Loader.cpp
-index ec376eb..6dcee68 100644
+index 1cd163d..e45f792 100644
 --- a/src/MolaDLL_Loader.cpp
 +++ b/src/MolaDLL_Loader.cpp
 @@ -26,6 +26,11 @@
@@ -62,7 +62,7 @@ index ec376eb..6dcee68 100644
  #endif
  
  /** From internal_load_lib_modules() */
-@@ -81,11 +86,17 @@ void internal_load_lib_modules(
+@@ -101,7 +106,7 @@ void internal_load_lib_modules(
  
        void* handle = dlopen(lib.wholePath.c_str(), RTLD_LAZY);
  #else
@@ -71,17 +71,7 @@ index ec376eb..6dcee68 100644
  #endif
        if (handle == nullptr)
        {
-+#if defined(_WIN32)
-+        const std::string err_str =
-+            mrpt::format("LoadLibrary() error code %lu", static_cast<unsigned long>(GetLastError()));
-+        const char* err = err_str.c_str();
-+#else
-         const char* err = dlerror();
-+#endif
-         if (!err) err = "(error calling dlerror())";
-         THROW_EXCEPTION(mrpt::format(
-             "Error loading module: `%s`\ndlerror(): `%s`", lib.wholePath.c_str(), err));
-@@ -117,7 +128,7 @@ void internal_unload_lib_modules()
+@@ -154,7 +159,7 @@ void internal_unload_lib_modules()
  #if defined(__unix__) || defined(__APPLE__)
      dlclose(lib.second.handle);
  #else
@@ -91,10 +81,10 @@ index ec376eb..6dcee68 100644
    }
    loaded_lib_handled.clear();
 diff --git a/src/MolaLauncherApp.cpp b/src/MolaLauncherApp.cpp
-index d939bfe..37be9fc 100644
+index 85407a4..96229f3 100644
 --- a/src/MolaLauncherApp.cpp
 +++ b/src/MolaLauncherApp.cpp
-@@ -99,7 +99,7 @@ std::string relative_to_abs_path(
+@@ -100,7 +100,7 @@ std::string relative_to_abs_path(
    if (f.is_relative())
    {
      f = fs::path(*basePath) / f;

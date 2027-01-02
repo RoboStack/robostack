@@ -1,22 +1,22 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 775a066..073a5f8 100644
+index 929500f..2d909eb 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -187,7 +187,8 @@ add_subdirectory(apps)
+@@ -156,7 +156,8 @@ endif()
+ 
  # -----------------------
  # define tests:
- enable_testing()
--add_subdirectory(tests)
+-option(MOLA_METRIC_MAPS_BUILD_TESTING "Build the unit tests" ON)
 +# RoboStack: not on Windows, the tests use POSIX setenv()/unsetenv()
-+# add_subdirectory(tests)
- 
- # -----------------------------------------------------------------------------
- #  ROS2
++option(MOLA_METRIC_MAPS_BUILD_TESTING "Build the unit tests" OFF)
+ if(MOLA_METRIC_MAPS_BUILD_TESTING)
+   enable_testing()
+   add_subdirectory(tests)
 diff --git a/src/KeyframePointCloudMap.cpp b/src/KeyframePointCloudMap.cpp
-index 74b2701..1a38249 100644
+index 6b67cb9..9f6e826 100644
 --- a/src/KeyframePointCloudMap.cpp
 +++ b/src/KeyframePointCloudMap.cpp
-@@ -1864,7 +1864,8 @@ namespace
+@@ -1779,7 +1779,8 @@ namespace
  /// axis with a large centering offset, covering ~ +/-1e6 voxels per axis.
  inline int64_t voxelKey(float x, float y, float z, double inv_voxel)
  {
