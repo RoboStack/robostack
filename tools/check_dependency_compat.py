@@ -47,6 +47,10 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 import ruamel.yaml
+from rattler import Version, VersionSpec
+from rattler.exceptions import InvalidVersionError, InvalidVersionSpecError
+
+from vinca_config import eval_condition, read_vinca_yaml, selector_flags
 
 ROS_PREFIXES = ("ros-", "ros2-")
 DEFAULT_CHANNELS = ["https://repo.prefix.dev/conda-forge"]
@@ -137,42 +141,11 @@ def channels_from_pixi(pixi_toml: Path) -> list[str]:
 
 def platform_flags(platform: str) -> dict[str, Any]:
     """Selector namespace for the v0-style ``# [sel]`` comments in conda_build_config.yaml."""
-    try:
-        from vinca.v1_selectors import _platform_flags  # type: ignore
-
-        flags: dict[str, Any] = dict(_platform_flags(platform))
-    except ImportError:
-        os_name, _, arch = platform.partition("-")
-        flags = {
-            "target_platform": platform,
-            "linux": os_name == "linux",
-            "osx": os_name == "osx",
-            "win": os_name == "win",
-            "unix": os_name in ("linux", "osx", "emscripten"),
-            "emscripten": os_name == "emscripten",
-            "wasm32": arch == "wasm32",
-            "x86_64": arch == "64",
-            "x86": arch == "64",
-            "aarch64": arch in ("aarch64", "arm64"),
-            "arm64": arch in ("aarch64", "arm64"),
-            "ppc64le": arch == "ppc64le",
-            "riscv64": arch == "riscv64",
-        }
-    flags.setdefault("win64", platform == "win-64")
-    flags.setdefault("os", os)
-    return flags
+    return {**selector_flags(platform), "os": os}
 
 
 def eval_selector(selector: str, flags: dict[str, Any]) -> bool:
-    try:
-        from vinca.v1_selectors import _eval_condition  # type: ignore
-
-        return bool(_eval_condition(selector, flags))
-    except Exception:  # fall back to a plain python eval of the selector
-        try:
-            return bool(eval(selector, {"__builtins__": {}}, dict(flags)))  # noqa: S307
-        except Exception:
-            return False
+    return eval_condition(selector, flags)
 
 
 # ----------------------------------------------------------------- requirements
@@ -227,10 +200,11 @@ def collect_requirements_from_vinca(
 ) -> dict[tuple[Optional[str], str], set[str]]:
     """Like collect_requirements, for every selected package of the configuration
     (not only the recipes that happen to be generated, e.g. with skip_existing)."""
-    from vinca.rebuild import requirements_from_vinca
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import robostack as rs
 
     requirements: dict[tuple[Optional[str], str], set[str]] = defaultdict(set)
-    packages, _ = requirements_from_vinca(vinca_path.resolve().parent, [platform])
+    packages, _ = rs.vinca_requirements(vinca_path.resolve().parent, [platform])
     for name, reqs in packages.items():
         for section in sections:
             for condition, spec in walk_requirements(reqs.get(section)):
@@ -419,13 +393,35 @@ def _by_name(requirements: Iterable[tuple[Optional[str], str]]) -> dict[str, lis
 
 
 class Solver:
-    """Thin wrapper that writes a fake recipe and solves it with rattler-build."""
+    """Writes a fake recipe and solves it: with one `vinca solve` process for the
+    whole run (the repodata loaded once), else rattler-build per solve."""
 
     def __init__(self, args: argparse.Namespace, channels: list[str], workdir: Path) -> None:
         self.args = args
         self.channels = channels
         self.workdir = workdir
         self.calls = 0
+        self._server: Optional[subprocess.Popen] = None
+
+    def _vinca(self) -> Optional[subprocess.Popen]:
+        if self._server is None:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import robostack as rs
+
+            if not shutil.which(rs.VINCA):
+                return None
+            env = dict(os.environ)
+            # the virtual packages run_solve() gives rattler-build
+            if self.args.platform.startswith("linux"):
+                env.setdefault("CONDA_OVERRIDE_GLIBC", glibc_floor(Path(self.args.variant_config), self.args.platform))
+            elif self.args.platform.startswith("osx") and sys.platform != "darwin":
+                env.setdefault("CONDA_OVERRIDE_OSX", DEFAULT_OSX)
+            cmd = [rs.VINCA, "solve", "--platform", self.args.platform,
+                   "--variant-config", str(Path(self.args.variant_config).resolve())]
+            for channel in self.channels:
+                cmd += ["-c", channel]
+            self._server = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
+        return self._server
 
     def solve(
         self,
@@ -437,6 +433,14 @@ class Solver:
         recipe = self.workdir / label / "recipe.yaml"
         write_fake_recipe(recipe, pins, requirements)
         self.calls += 1
+        if server := self._vinca():
+            server.stdin.write(json.dumps({"recipe": str(recipe.resolve()), "glibc": glibc}) + "\n")
+            server.stdin.flush()
+            response = json.loads(server.stdout.readline())
+            # a failure that isn't the solver's answer (render, network): not a conflict
+            if response.get("error"):
+                raise RuntimeError(f"vinca solve failed for {label}: {response['error']}")
+            return response["ok"], response["text"]
         return run_solve(
             recipe,
             Path(self.args.variant_config),
@@ -480,10 +484,7 @@ class Solver:
 
 def load_vinca(path: Path, platform: str | None = None) -> dict[str, Any]:
     """vinca.yaml as vinca reads it (configurations it extends included)."""
-    from vinca.configuration import read_vinca_yaml
-    from vinca.platforms import get_conda_subdir
-
-    return read_vinca_yaml(path, platform or get_conda_subdir())
+    return read_vinca_yaml(path, platform)
 
 
 def solve_mode(args: argparse.Namespace) -> int:
@@ -659,7 +660,7 @@ def report_conflicts(
         if any(len(spec.split()) > 1 for _, spec in specs):
             print("   note: the spec is version-restricted (dummy package in pkg_additional_info.yaml?);"
                   " a newer conda-forge version may already be built against the pinned libraries.")
-        glibc_needs = sorted({m.group(1) for m in _GLIBC_NEED_RE.finditer(block)}, key=version_tuple)
+        glibc_needs = sorted({m.group(1) for m in _GLIBC_NEED_RE.finditer(block)}, key=Version)
         if (glibc_needs and host_names is not None and normalized(culprit) not in host_names
                 and args.platform.startswith("linux")
                 and solver.solve(f"glibc-{culprit}", pins, specs, glibc=glibc_needs[-1])[0]):
@@ -709,16 +710,8 @@ def report_migrations(
     pins: list[str],
     pinning_path: Path,
 ) -> None:
-    try:
-        from vinca.pinning import (  # type: ignore
-            _migration_pin_keys,
-            download_pinning_package,
-            get_migration_status,
-            package_feedstocks,
-        )
-    except ImportError:
-        print("vinca is not importable; skipping conda-forge migration lookup.")
-        return
+    from pinning import download_pinning_package, get_migration_status, migration_pin_keys, package_feedstocks
+
     if not pinning_path.exists():
         print(f"{pinning_path} not found; skipping conda-forge migration lookup.")
         return
@@ -731,7 +724,7 @@ def report_migrations(
     except Exception as exc:
         print(f"  could not download conda-forge-pinning {version}: {exc}")
         return
-    migration_keys = {name: _migration_pin_keys(payload) for name, payload in payloads.items()}
+    migration_keys = {name: migration_pin_keys(payload) for name, payload in payloads.items()}
     status_cache: dict[str, Optional[dict[str, Any]]] = {}
 
     for name, info in pin_conflicts.items():
@@ -793,74 +786,31 @@ def report_migrations(
 
 
 # ----------------------------------------------------------------------- stale
-_VERSION_PART_RE = re.compile(r"^(\d+)(.*)$")
-
-
-def version_tuple(version: str) -> tuple[int, ...]:
-    parts: list[int] = []
-    for part in version.strip().split("."):
-        match = _VERSION_PART_RE.match(part)
-        if not match:
-            break
-        parts.append(int(match.group(1)))
-        if match.group(2):  # pre-release suffix such as '0a0': stop here
-            break
-    return tuple(parts)
-
-
-def _pad(t: tuple[int, ...], n: int) -> tuple[int, ...]:
-    return t + (0,) * (n - len(t))
-
-
-def _cmp(a: tuple[int, ...], b: tuple[int, ...]) -> int:
-    n = max(len(a), len(b))
-    a, b = _pad(a, n), _pad(b, n)
-    return (a > b) - (a < b)
-
-
-def pin_range(pin_version: str) -> tuple[tuple[int, ...], tuple[int, ...], bool]:
-    """Return (lowest, upper_exclusive, exact) for a pin such as '1.90', '7.35.1.*' or '11.*'."""
-    text = pin_version.strip()
-    exact = not text.endswith(".*") and "*" not in text
-    prefix = version_tuple(text.rstrip("*").rstrip("."))
-    if not prefix:
-        return (0,), (10**9,), False
-    upper = prefix[:-1] + (prefix[-1] + 1,)
-    return prefix, upper, exact
+_SPEC_VERSION_RE = re.compile(r"\d[0-9A-Za-z_.+!]*")
 
 
 def constraint_compatible(constraint: str, pin_version: str) -> bool:
-    """Whether some version can satisfy both the dependency constraint and the pin."""
-    low, upper_excl, _ = pin_range(pin_version)
-    constraint = constraint.strip()
-    if constraint in ("", "*"):
+    """Whether some version can satisfy both the dependency constraint and the pin
+    ('1.90', '1.90.*': every version starting with 1.90)."""
+    pin = pin_version.strip().rstrip("*").rstrip(".")
+    if not pin[:1].isdigit():
         return True
-    if "|" in constraint:
-        return any(constraint_compatible(part, pin_version) for part in constraint.split("|"))
-    for clause in [c.strip() for c in constraint.split(",") if c.strip()]:
-        if clause.startswith(">="):
-            if _cmp(upper_excl, version_tuple(clause[2:])) <= 0:
-                return False
-        elif clause.startswith(">"):
-            if _cmp(upper_excl, version_tuple(clause[1:])) <= 0:
-                return False
-        elif clause.startswith("<="):
-            if _cmp(low, version_tuple(clause[2:])) > 0:
-                return False
-        elif clause.startswith("<"):
-            if _cmp(low, version_tuple(clause[1:])) >= 0:
-                return False
-        elif clause.startswith("!="):
+    try:
+        spec = VersionSpec(constraint.strip() or "*")
+        pinned = VersionSpec(f"{pin}.*")
+    except InvalidVersionSpecError:
+        return True
+    # rattler can't intersect specs; if the two overlap, the lowest version they share
+    # is the pin's, a bound of the constraint, or (for a > bound) just above one
+    bounds = [v.rstrip(".") for v in _SPEC_VERSION_RE.findall(constraint)]
+    for candidate in [pin, *bounds, *(f"{v}.1" for v in bounds)]:
+        try:
+            version = Version(candidate)
+        except InvalidVersionError:
             continue
-        else:
-            other = clause[2:] if clause.startswith("==") else clause
-            other_low, other_upper, _ = pin_range(other)
-            n = max(len(low), len(other_low))
-            a, b = _pad(low, n), _pad(other_low, n)
-            k = min(len(low), len(other_low))
-            if a[:k] != b[:k]:
-                return False
-    return True
+        if spec.matches(version) and pinned.matches(version):
+            return True
+    return False
 
 
 _CBC_KEY_RE = re.compile(r"^([A-Za-z0-9_.-]+):\s*(?:#\s*\[(.+?)\])?\s*$")
@@ -868,7 +818,12 @@ _CBC_ITEM_RE = re.compile(r"^\s+-\s*(?P<value>.*?)\s*(?:#\s*\[(?P<sel>.+?)\])?\s
 
 
 def variant_values(variant_config: Path, platform: str) -> dict[str, list[str]]:
-    """Every variant key of conda_build_config.yaml with its values for this platform.
+    """Every variant key of conda_build_config.yaml with its values for this platform."""
+    return variant_values_of(variant_config.read_text(encoding="utf-8"), platform)
+
+
+def variant_values_of(text: str, platform: str) -> dict[str, list[str]]:
+    """variant_values of a conda_build_config.yaml's content.
 
     The file is scanned line by line (not YAML-loaded) so that values such as ``2.10``
     keep their exact spelling and the ``# [selector]`` comments stay attached.
@@ -883,7 +838,7 @@ def variant_values(variant_config: Path, platform: str) -> dict[str, list[str]]:
         if key and key_active:
             values[key] = chosen
 
-    for raw in variant_config.read_text(encoding="utf-8").splitlines():
+    for raw in text.splitlines():
         line = raw.rstrip()
         if not line or line.lstrip().startswith("#"):
             continue

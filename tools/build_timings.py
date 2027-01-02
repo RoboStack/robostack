@@ -1,10 +1,10 @@
-"""Measured build times, for packing the build jobs by time (vinca-gha --timings).
+"""Measured build times, for packing the build jobs by time (vinca workflow --timings).
 
 Each build-branch job records how long each of its recipes took to build (`rs <distro>
 build-ci`) and to upload (`rs <distro> upload`), in distros/<distro>/work/build_timings.jsonl,
-and keeps that file as an artifact (vinca-gha --keep-file). `robostack-bot
+and keeps that file as an artifact (vinca workflow --keep-file). `robostack-bot
 update-build-timings` merges the last week's into shared/build_timings/<platform>.json,
-{recipe: {distro: seconds}}, one recipe per line, and `rs <distro> gha` hands vinca-gha
+{recipe: {distro: seconds}}, one recipe per line, and `rs <distro> gha` hands vinca
 each recipe's average over the distributions: a recipe new to one distribution still has a
 time (the names are the same, ros2-<package>). A time is per build: a recipe built for
 several variants (Python versions) records each build's average, and counts once per
@@ -38,7 +38,7 @@ ALIAS_SECONDS = 0.3
 
 def note(distro: str, recipe: str, seconds: float, upload: bool = False) -> None:
     """Record a recipe's build (or upload) time in the work directory's journal."""
-    from vinca.platforms import get_conda_subdir
+    from vinca_config import get_conda_subdir
 
     entry = {"platform": get_conda_subdir(), "recipe": recipe, "seconds": round(seconds, 1)}
     if upload:
@@ -140,7 +140,7 @@ def timings(distro: str, platform: str) -> dict | None:
 
 
 def vinca_timings(distro: str, platform: str, path: Path) -> bool:
-    """Write vinca-gha's --timings file for the platform (timings(), each recipe's time
+    """Write the --timings file for the platform (timings(), each recipe's time
     times the builds it makes, variant_builds); False when there are no times yet."""
     if (data := timings(distro, platform)) is None:
         return False

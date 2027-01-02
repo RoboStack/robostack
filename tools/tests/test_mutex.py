@@ -47,7 +47,7 @@ def test_partial_rebuild_leaves_the_mutex_alone(tmp_path, monkeypatch):
 
 
 def test_partial_rebuild_keeps_pkg_additional_info_sorted(tmp_path, monkeypatch):
-    from vinca.sort_yaml_keys import sort_mapping_keys
+    from sort_yaml import sort_mapping_keys
 
     distro = tmp_path / "distros" / "testdistro"
     distro.mkdir(parents=True)

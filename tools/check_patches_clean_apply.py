@@ -45,7 +45,7 @@ Implementation details
 
 Modification summary
 --------------------
-* Each recipe is built individually (not batch)
+* Each recipe is built individually (not batch), several at a time (*--jobs*)
 * All outputs collected; failures reported with summary and details
 * No early stopping; CI-friendly non-zero exit if any failures
 """
@@ -56,8 +56,10 @@ import argparse
 import shutil
 import subprocess
 import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Dict, List, Union
+from typing import Any, Dict, List, Tuple, Union
 import yaml
 
 # Make console writes UTF-8 and never crash on unknown glyphs (Windows-safe)
@@ -107,6 +109,7 @@ def parse_args() -> argparse.Namespace:
         "configurations, base first: like vinca, a later directory's patches for a "
         "package replace the earlier ones",
     )
+    ap.add_argument("--jobs", type=int, default=12, help="Checks to run at a time, mostly waiting for downloads (default: %(default)s)")
     return ap.parse_args()
 
 
@@ -293,46 +296,95 @@ def prepare_patch_recipes(
     return recreated
 
 
-def run_rattler_build_individually(recipes: List[Path]) -> None:
-    results = []
+def group_by_source(recipes: List[Path], by_tag: bool = False) -> List[List[Path]]:
+    """Recipes that fetch from the same repository (or the same tag of it), together, largest
+    group first: checks running in parallel never use the same entry of a source cache."""
+    groups: Dict[Tuple[str, str], List[Path]] = {}
     for recipe_file in recipes:
-        cmd = [
-            "rattler-build",
-            "build",
-            "--recipe-dir",
-            str(recipe_file.parent),
-        ]
-        print("\n Running:", " ".join(cmd), "\n", flush=True)
+        source = yaml.safe_load(recipe_file.read_text(encoding="utf-8"))["source"]
+        first = source[0] if isinstance(source, list) else source
+        url = first.get("git") or first.get("url") or recipe_file.parent.name
+        url = str(url[0] if isinstance(url, list) else url)
+        ref = str(first.get("tag") or first.get("rev")) if by_tag else ""
+        groups.setdefault((url.lower().removesuffix(".git"), ref), []).append(recipe_file)
+    return sorted(groups.values(), key=len, reverse=True)
+
+
+def check_recipe(recipe_file: Path, output_dir: Path, recipe_dir: Union[Path, None] = None) -> Dict[str, Any]:
+    cmd = ["rattler-build", "build", "--recipe-dir", str(recipe_dir or recipe_file.parent), "--output-dir", str(output_dir)]
+    result = {"recipe": str(recipe_file.parent.relative_to(PATCH_RECIPES_DIR)), "file": recipe_file}
+    try:
+        proc = subprocess.run(cmd, text=True, capture_output=True, errors="replace", encoding="utf-8")
+        result |= {"ok": proc.returncode == 0, "stdout": proc.stdout, "stderr": proc.stderr, "rc": proc.returncode}
+    except Exception as e:
+        result |= {"ok": False, "stdout": "", "stderr": str(e), "rc": -1}
+    failed = "not with the archive, trying git" if recipe_dir else f"FAIL (rc={result['rc']})"
+    print(result["recipe"], "->", "OK" if result["ok"] else failed, flush=True)
+    return result
+
+
+def archive_sources(sources: List[Dict[str, Any]]) -> Union[List[Dict[str, Any]], None]:
+    """The same sources as GitHub's archives of their tags: a few KB each, where rattler-build
+    downloads a repository's whole history (`depth` changes nothing). None if one isn't on GitHub."""
+    result = []
+    for source in sources:
+        url, ref = str(source.get("git", "")), source.get("tag") or source.get("rev")
+        if not url.startswith("https://github.com/") or not ref:
+            return None
+        kept = {k: v for k, v in source.items() if k in ("target_directory", "patches")}
+        ref = f"refs/tags/{ref}" if source.get("tag") else ref
+        result.append({"url": f"{url.rstrip('/').removesuffix('.git')}/archive/{ref}.tar.gz", **kept})
+    return result
+
+
+def check_archives(recipes: List[Path]) -> List[Dict[str, Any]]:
+    """Check recipes of one tag with its archive, downloaded once. Leaves out those where that
+    isn't possible or fails, which can also be for lack of what archives leave out
+    (submodules): git decides then."""
+    results = []
+    with tempfile.TemporaryDirectory(prefix="check-patches-", ignore_cleanup_errors=True) as tmp:
+        for number, recipe_file in enumerate(recipes):
+            recipe = yaml.safe_load(recipe_file.read_text(encoding="utf-8"))
+            source = recipe["source"]
+            sources = archive_sources(source if isinstance(source, list) else [source])
+            if sources is None:
+                continue
+            copy = Path(tmp) / f"recipe{number}"
+            shutil.copytree(recipe_file.parent, copy)
+            write_minimal_recipe(copy / "recipe.yaml", recipe["package"], sources)
+            results.append(check_recipe(recipe_file, Path(tmp) / "output", copy))
+    return [result for result in results if result["ok"]]
+
+
+def check_group(recipes: List[Path], src_cache: Path) -> List[Dict[str, Any]]:
+    """Check these recipes one after another, in an output directory of their own."""
+    with tempfile.TemporaryDirectory(prefix="check-patches-", ignore_cleanup_errors=True) as tmp:
         try:
-            proc = subprocess.run(cmd, text=True, capture_output=True, errors="replace", encoding="utf-8")
-            # rattler-build's shared Git source cache can occasionally retain
-            # tag refs whose objects were not fetched. Retry from a clean Git
-            # cache rather than reporting a spurious patch failure.
-            if proc.returncode != 0 and "Git error: Git fetch failed" in proc.stderr:
-                shutil.rmtree(ROOT_DIR / "output" / "src_cache" / "git", ignore_errors=True)
-                proc = subprocess.run(cmd, text=True, capture_output=True, errors="replace", encoding="utf-8")
-            success = proc.returncode == 0
-            results.append(
-                {
-                    "recipe": str(recipe_file.parent.relative_to(PATCH_RECIPES_DIR)),
-                    "ok": success,
-                    "stdout": proc.stdout,
-                    "stderr": proc.stderr,
-                    "rc": proc.returncode,
-                }
-            )
-            print("   ->", "OK" if success else f"FAIL (rc={proc.returncode})", flush=True)
-        except Exception as e:
-            results.append(
-                {
-                    "recipe": str(recipe_file.parent.relative_to(PATCH_RECIPES_DIR)),
-                    "ok": False,
-                    "stdout": "",
-                    "stderr": str(e),
-                    "rc": -1,
-                }
-            )
-            print("   -> EXCEPTION:", e, flush=True)
+            (Path(tmp) / "src_cache").symlink_to(src_cache, target_is_directory=True)
+        except OSError:
+            pass  # Windows without the right to create links: download the sources again
+        return [check_recipe(recipe_file, Path(tmp)) for recipe_file in recipes]
+
+
+def run_rattler_build(recipes: List[Path], jobs: int) -> None:
+    src_cache = ROOT_DIR / "output" / "src_cache"
+    src_cache.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(jobs) as pool:
+        groups = pool.map(check_archives, group_by_source(recipes, by_tag=True))
+        results = [result for group in groups for result in group]
+        done = {result["file"] for result in results}
+        groups = group_by_source([recipe for recipe in recipes if recipe not in done])
+        results += [r for group in pool.map(lambda group: check_group(group, src_cache), groups) for r in group]
+
+    # rattler-build's shared Git source cache can occasionally retain tag refs whose
+    # objects were not fetched. Retry those from a clean Git cache, once nothing else uses
+    # it, rather than reporting a spurious patch failure.
+    retry = [r["file"] for r in results if not r["ok"] and "Git error: Git fetch failed" in r["stderr"]]
+    if retry:
+        print(f"\nRetrying {len(retry)} failed download(s) with a clean Git cache", flush=True)
+        shutil.rmtree(src_cache / "git", ignore_errors=True)
+        results = [r for r in results if r["file"] not in retry] + check_group(retry, src_cache)
+    results.sort(key=lambda r: r["recipe"])
 
     # Summary
     failed = [r for r in results if not r["ok"]]
@@ -403,7 +455,7 @@ def main() -> None:
     )
 
     if not args.dry:
-        run_rattler_build_individually(recreated)
+        run_rattler_build(recreated, args.jobs)
     else:
         print("--dry given – rattler-build not executed.")
 
