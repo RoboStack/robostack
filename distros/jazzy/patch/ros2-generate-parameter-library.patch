@@ -2,10 +2,10 @@ Use conda-forge's tl-expected (cpp-expected) only, without the tl_expected
 backward-compatibility redirection (the ROS package is not built).
 
 diff --git a/cmake/generate_parameter_library.cmake b/cmake/generate_parameter_library.cmake
-index 0e7ca5a..99262df 100644
+index 5b64215..604b2b5 100644
 --- a/cmake/generate_parameter_library.cmake
 +++ b/cmake/generate_parameter_library.cmake
-@@ -97,19 +97,11 @@ macro(generate_parameter_library LIB_NAME YAML_FILE)
+@@ -97,10 +97,6 @@ macro(generate_parameter_library LIB_NAME YAML_FILE)
      rsl::rsl
      tcb_span::tcb_span
      tl::expected
@@ -15,6 +15,8 @@ index 0e7ca5a..99262df 100644
 -    tl_expected::tl_expected
    )
    install(DIRECTORY ${LIB_INCLUDE_DIR} DESTINATION include)
+   # Install the definition, so that tools such as generate_parameter_library_validate
+@@ -113,10 +109,6 @@ macro(generate_parameter_library LIB_NAME YAML_FILE)
    ament_export_dependencies(
      fmt parameter_traits rclcpp rclcpp_lifecycle rsl tcb_span
      tl-expected

@@ -1,0 +1,16 @@
+diff --git a/include/autoware/ndt_scan_matcher/ndt_omp/multigrid_ndt_omp.h b/include/autoware/ndt_scan_matcher/ndt_omp/multigrid_ndt_omp.h
+index 62d2cdf..525d658 100644
+--- a/include/autoware/ndt_scan_matcher/ndt_omp/multigrid_ndt_omp.h
++++ b/include/autoware/ndt_scan_matcher/ndt_omp/multigrid_ndt_omp.h
+@@ -57,6 +57,11 @@
+ 
+ // cspell:ignore multigrid, Magnusson, Thuente, Todor, Stoyanov, Okorn
+ 
++// PCL uses OpenMP without including it, and Eigen only does so when it is parallelized
++#ifdef _OPENMP
++#include <omp.h>
++#endif
++
+ #include "multi_voxel_grid_covariance_omp.h"
+ #include "ndt_struct.hpp"
+ 

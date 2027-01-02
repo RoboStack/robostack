@@ -1,10 +1,10 @@
 diff --git a/mp2p_icp_common/src/load_plugin.cpp b/mp2p_icp_common/src/load_plugin.cpp
-index c3cf7d7..48d26eb 100644
+index dd3a5aa..0c062d5 100644
 --- a/mp2p_icp_common/src/load_plugin.cpp
 +++ b/mp2p_icp_common/src/load_plugin.cpp
 @@ -29,6 +29,11 @@ namespace fs = std::filesystem;
  
- #if defined(__unix__) || defined(__APPLE__)
+ #if (defined(__unix__) || defined(__APPLE__))
  #include <dlfcn.h>
 +#elif defined(_WIN32)
 +#ifndef NOMINMAX
@@ -63,9 +63,10 @@ index c3cf7d7..48d26eb 100644
          {
              err = "(error calling dlerror())";
 diff --git a/mp2p_icp_filters/CMakeLists.txt b/mp2p_icp_filters/CMakeLists.txt
+index 64ae157..28049a1 100644
 --- a/mp2p_icp_filters/CMakeLists.txt
 +++ b/mp2p_icp_filters/CMakeLists.txt
-@@ -140,6 +140,11 @@
+@@ -154,6 +154,11 @@ mola_add_library(
  
  # We want C++20 for mp2p_icp_filters, to capture structured bindings (FilterDeskew.cpp)
  set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD 20)
@@ -77,3 +78,41 @@ diff --git a/mp2p_icp_filters/CMakeLists.txt b/mp2p_icp_filters/CMakeLists.txt
  
  # ---------------------------------------------------------------------------
  # Per-file SIMD compiler flags for the view-vector kernel.
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index a0b2a38..2ec9a5d 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -110,10 +110,12 @@ if(TBB_FOUND AND MP2PICP_USE_TBB)
+   target_compile_definitions(test-mp2p_level_by_place PRIVATE MP2P_TEST_HAS_TBB)
+ endif()
+ # Runs the sm-cli binary (skipped, exit code 77, if apps are not built):
+-mp2p_add_test(mp2p_sm_cli_level_walls_guard EXTRA_LIBS mp2p_icp_filters)
+-target_compile_definitions(test-mp2p_sm_cli_level_walls_guard
+-  PRIVATE SM_CLI_PATH="$<$<TARGET_EXISTS:sm-cli>:$<TARGET_FILE:sm-cli>>")
+-set_tests_properties(run_test-mp2p_sm_cli_level_walls_guard PROPERTIES SKIP_RETURN_CODE 77)
++if(NOT WIN32)  # <sys/wait.h>
++  mp2p_add_test(mp2p_sm_cli_level_walls_guard EXTRA_LIBS mp2p_icp_filters)
++  target_compile_definitions(test-mp2p_sm_cli_level_walls_guard
++    PRIVATE SM_CLI_PATH="$<$<TARGET_EXISTS:sm-cli>:$<TARGET_FILE:sm-cli>>")
++  set_tests_properties(run_test-mp2p_sm_cli_level_walls_guard PROPERTIES SKIP_RETURN_CODE 77)
++endif()
+ mp2p_add_test(mp2p_sm_cli_level_walls_tum EXTRA_LIBS mp2p_icp_filters)
+ target_compile_definitions(test-mp2p_sm_cli_level_walls_tum
+   PRIVATE SM_CLI_PATH="$<$<TARGET_EXISTS:sm-cli>:$<TARGET_FILE:sm-cli>>")
+@@ -122,10 +124,12 @@ mp2p_add_test(mp2p_sm_cli_level_walls_by_submap EXTRA_LIBS mp2p_icp_filters)
+ target_compile_definitions(test-mp2p_sm_cli_level_walls_by_submap
+   PRIVATE SM_CLI_PATH="$<$<TARGET_EXISTS:sm-cli>:$<TARGET_FILE:sm-cli>>")
+ set_tests_properties(run_test-mp2p_sm_cli_level_walls_by_submap PROPERTIES SKIP_RETURN_CODE 77)
+-mp2p_add_test(mp2p_sm_cli_join EXTRA_LIBS mp2p_icp_filters)
+-target_compile_definitions(test-mp2p_sm_cli_join
+-  PRIVATE SM_CLI_PATH="$<$<TARGET_EXISTS:sm-cli>:$<TARGET_FILE:sm-cli>>")
+-set_tests_properties(run_test-mp2p_sm_cli_join PROPERTIES SKIP_RETURN_CODE 77)
++if(NOT WIN32)  # <sys/wait.h>
++  mp2p_add_test(mp2p_sm_cli_join EXTRA_LIBS mp2p_icp_filters)
++  target_compile_definitions(test-mp2p_sm_cli_join
++    PRIVATE SM_CLI_PATH="$<$<TARGET_EXISTS:sm-cli>:$<TARGET_FILE:sm-cli>>")
++  set_tests_properties(run_test-mp2p_sm_cli_join PROPERTIES SKIP_RETURN_CODE 77)
++endif()
+ mp2p_add_test(mp2p_FilterAbsoluteTimestamp EXTRA_LIBS mp2p_icp_filters)
+ mp2p_add_test(mp2p_FilterAdjustTimestamps EXTRA_LIBS mp2p_icp_filters)
+ mp2p_add_test(mp2p_FilterByExpression EXTRA_LIBS mp2p_icp_filters)

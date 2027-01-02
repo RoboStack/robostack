@@ -1,0 +1,7 @@
+tests:
+  # The Python tools import: the ros2cli APIs they use still exist (rolling removes deprecated ones).
+  - python:
+      imports:
+        - topic_tools.relay_field
+        - topic_tools.transform
+      pip_check: false

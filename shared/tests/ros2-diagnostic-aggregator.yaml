@@ -1,0 +1,9 @@
+tests:
+  # The example publisher loads (without running its main): the rclpy APIs it uses still exist (rolling removes deprecated ones).
+  - script:
+    - python -c "import os, runpy; runpy.run_path(os.path.join(os.environ.get('LIBRARY_PREFIX') or os.environ['PREFIX'], 'lib', 'diagnostic_aggregator', 'example_pub.py'))"
+  # Smoke test: aggregator_node starts with only the package's own dependencies installed, and is still running after 5 s. It's stopped before the test exits, or the test runner waits for it.
+  - if: unix
+    then:
+      script:
+        - python -c "import os, subprocess, sys, time; p = subprocess.Popen([os.path.join(os.environ['PREFIX'], 'lib', 'diagnostic_aggregator', 'aggregator_node')]); time.sleep(5); r = p.poll(); p.terminate(); time.sleep(3); p.kill(); p.wait(); sys.exit(0 if r is None else 1)"

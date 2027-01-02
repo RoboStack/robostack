@@ -1,0 +1,48 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 770a376..4dcfa9e 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -6,7 +6,7 @@ moveit_package()
+ 
+ # Load  all dependencies required for this package
+ find_package(ament_index_cpp REQUIRED)
+-find_package(Boost REQUIRED)
++find_package(Boost REQUIRED COMPONENTS filesystem)
+ find_package(Eigen3 REQUIRED)
+ find_package(geometric_shapes REQUIRED)
+ find_package(geometry_msgs REQUIRED)
+@@ -69,7 +69,7 @@ target_link_libraries(${PROJECT_NAME}
+     tf2_ros::tf2_ros
+     ${trajectory_msgs_TARGETS}
+     ${visualization_msgs_TARGETS}
+-    ${Boost_LIBRARIES}
++    Boost::filesystem
+   # Implementation-only: included by src/moveit_visual_tools.cpp and absent from
+   # every public header, so it is kept out of the exported interface and out of
+   # THIS_PACKAGE_INCLUDE_DEPENDS. This is a SHARED library, so a PRIVATE link is
+diff --git a/src/moveit_visual_tools.cpp b/src/moveit_visual_tools.cpp
+index a386efc..0041cd3 100644
+--- a/src/moveit_visual_tools.cpp
++++ b/src/moveit_visual_tools.cpp
+@@ -61,7 +61,7 @@
+ #endif
+ 
+ // Transforms
+-#include <tf2_ros/transform_listener.h>
++#include <tf2_ros/transform_listener.hpp>
+ 
+ // Shape tools
+ #include <geometric_shapes/solid_primitive_dims.h>
+diff --git a/src/moveit_visual_tools_demo.cpp b/src/moveit_visual_tools_demo.cpp
+index dfb819a..222bbd2 100644
+--- a/src/moveit_visual_tools_demo.cpp
++++ b/src/moveit_visual_tools_demo.cpp
+@@ -85,7 +85,7 @@ public:
+     robot_state_ = visual_tools_->getSharedRobotState();
+     jmg_ = robot_state_->getJointModelGroup(PLANNING_GROUP_NAME);
+     // Allow time to publish messages
+-    rclcpp::spin_some(node);
++    rclcpp::executors::SingleThreadedExecutor().spin_node_some(node);
+     rclcpp::sleep_for(1000ms);
+ 
+     // Clear collision objects and markers

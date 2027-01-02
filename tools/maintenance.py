@@ -9,7 +9,6 @@
     pixi run rs add-package PKG... [DISTRO...] [--preview]   # select packages for building
     pixi run rs rebuild PKG... [DISTRO...] [--with-dependents]  # per-package build-number bumps
     pixi run rs rebuild-dependents PR                 # commit the ABI check's suggested rebuilds to the PR
-    pixi run rs update-vinca [REF]                    # move the vinca pin to the newest commit of its branch
     pixi run rs update-pixi                           # `pixi upgrade` the tooling's dependencies
     pixi run rs <distro> dependency-report            # dependency check, kept in a dependency-report issue
     pixi run rs parse-command --body TEXT --association ROLE   # for @robostack-bot comments
@@ -42,9 +41,9 @@ BOT_COMMANDS = {
     "update-conda-forge-pinning": "move the conda-forge pinning to the latest version, rebuilding what changed pins affect (opens a PR)",
     "rebuild": "new builds of ROS packages, optionally with everything depending on them (opens a PR)",
     "rebuild-dependents": "on a pull request: add the rebuilds its ABI check suggests (pushes to its branch)",
-    "update-vinca": "move the vinca pin to the newest commit of its branch (opens a PR)",
     "update-pixi": "upgrade the tooling's dependencies in pixi.toml / pixi.lock to their newest versions (opens a PR)",
     "dependency-report": "check the dependencies against the pins, in the distribution's dependency-report issue",
+    "sync-pixi-mappings": "copy the rosdep mappings (robostack.yaml) to pixi-build-ros (opens a PR on prefix-dev/pixi)",
     "update-build-timings": "record the build times of the last week's build-branch runs, for batching by time (opens a PR)",
 }
 PER_DISTRO_COMMANDS = ("update-rosdistro-snapshot", "find-stale-packages", "update-conda-forge-pinning",
@@ -77,7 +76,7 @@ def tail(text: str, lines: int = 80) -> str:
 # per distribution
 # --------------------------------------------------------------------------- #
 def _versions(path: Path) -> dict[str, str]:
-    data = yaml.safe_load(path.read_text()) if path.is_file() else {}
+    data = rs.parse_yaml(path.read_text()) if path.is_file() else {}
     return {k: str(v.get("version")) for k, v in (data or {}).items() if isinstance(v, dict)}
 
 
@@ -106,23 +105,17 @@ REPODATA_SUBDIRS = ("noarch", "linux-64", "linux-aarch64", "osx-64", "osx-arm64"
 def released_builds(distro: str) -> dict[str, int] | None:
     """Highest build number of every package on the distribution's channel (all
     platforms), or None when the channel can't be read."""
-    import urllib.error
-    import urllib.request
+    from channel_repodata import channel_records
 
     base = rs.repodata_url(distro)
     builds: dict[str, int] = {}
     read = False
     for subdir in REPODATA_SUBDIRS:
-        try:
-            request = urllib.request.Request(f"{base}/{subdir}/repodata.json", headers={"User-Agent": "robostack-bot"})
-            with urllib.request.urlopen(request, timeout=300) as response:
-                data = json.load(response)
-        except urllib.error.HTTPError as error:
-            if error.code == 404:
-                continue
-            raise
+        records = channel_records(base, subdir)
+        if records is None:
+            continue
         read = True
-        for record in [*data.get("packages", {}).values(), *data.get("packages.conda", {}).values()]:
+        for record in records:
             builds[record["name"]] = max(builds.get(record["name"], 0), int(record.get("build_number", 0)))
     return builds if read else None
 
@@ -150,7 +143,7 @@ def bump_rebuild(distro: str) -> list[str]:
     # per-package build numbers (dropped below) may not be on the channel yet, but
     # their builds can be in CI caches: stay above them as well
     info = rs.DISTROS / distro / "pkg_additional_info.yaml"
-    overrides = [e["build_number"] for e in ((yaml.safe_load(info.read_text()) if info.is_file() else None) or {}).values()
+    overrides = [e["build_number"] for e in ((rs.parse_yaml(info.read_text()) if info.is_file() else None) or {}).values()
                  if isinstance(e, dict) and isinstance(e.get("build_number"), int)]
     number = max([current if released is None else released, *overrides]) + 1
     text = re.sub(r"(?m)^(build_number:\s*)\d+", rf"\g<1>{number}", text, count=1)
@@ -180,7 +173,7 @@ def bump_rebuild(distro: str) -> list[str]:
         if dropped:
             with info.open("w") as fh:
                 ry.dump(data, fh)
-            from vinca.sort_yaml_keys import sort_mapping_keys
+            from sort_yaml import sort_mapping_keys
 
             sort_mapping_keys(info)  # `pixi run sort` order, or rs check fails
             lines.append(f"removed {len(dropped)} per-package build numbers: " + ", ".join(dropped))
@@ -199,16 +192,13 @@ def _pin_values(value) -> list[str]:
 def plan_rebuild(distro: str, old_cbc: str) -> tuple[dict[str, str], int, dict[str, tuple]]:
     """Packages of the distribution that the change from old_cbc to its current
     conda_build_config.yaml has to rebuild (with the reason), how many packages it has
-    (vinca-rebuild-plan), and the changed pins ({name: (before, after)})."""
-    from vinca import rebuild
+    (rebuild.py), and the changed pins ({name: (before, after)})."""
+    import rebuild
 
-    new = yaml.safe_load((rs.DISTROS / distro / "conda_build_config.yaml").read_text()) or {}
-    changed = rebuild.changed_pins(yaml.safe_load(old_cbc) or {}, new)
-    # only the quoting changed (e.g. '6' -> 6): the same pin
-    changed = {k: v for k, v in changed.items() if _pin_values(v[0]) != _pin_values(v[1])}
+    changed = rebuild.changed_pins(old_cbc, (rs.DISTROS / distro / "conda_build_config.yaml").read_text())
     if not changed:
         return {}, 0, {}
-    requirements, prefix = rebuild.requirements_from_vinca(rs.prepare(distro))
+    requirements, prefix = rs.vinca_requirements(rs.prepare(distro))
     return rebuild.plan(requirements, changed, prefix), len(requirements), changed
 
 
@@ -256,7 +246,7 @@ def bump_partial(distro: str, packages: dict[str, str]) -> list[str]:
             entry["build_number"] = number
     with info.open("w") as fh:
         ry.dump(data, fh)
-    from vinca.sort_yaml_keys import sort_mapping_keys
+    from sort_yaml import sort_mapping_keys
 
     sort_mapping_keys(info)  # `pixi run sort` order (rs check fails otherwise): build-number entries last
     return [f"{len(packages)} packages get `build_number: {number}` in `distros/{distro}/pkg_additional_info.yaml`"]
@@ -335,7 +325,7 @@ def _pending_sync(distro: str) -> str | None:
         return None
     show = subprocess.run(["git", "show", f"FETCH_HEAD:distros/{distro}/distro.yaml"], cwd=rs.ROOT,
                           capture_output=True, text=True)
-    return (yaml.safe_load(show.stdout) or {}).get("rosdistro_sync") if show.returncode == 0 else None
+    return (rs.parse_yaml(show.stdout) or {}).get("rosdistro_sync") if show.returncode == 0 else None
 
 
 def rosdistro_syncs() -> list[dict]:
@@ -358,11 +348,12 @@ def rosdistro_syncs() -> list[dict]:
 
 
 def _newer(a: str, b: str) -> bool:
-    from packaging.version import InvalidVersion, Version
+    from rattler import Version
+    from rattler.exceptions import InvalidVersionError
 
     try:
         return Version(a) > Version(b)
-    except InvalidVersion:
+    except InvalidVersionError:
         return False
 
 
@@ -373,7 +364,7 @@ def released_on_master(distro: str) -> set[str] | None:
     try:
         with urllib.request.urlopen(f"https://raw.githubusercontent.com/ros/rosdistro/master/{distro}/distribution.yaml",
                                     timeout=60) as resp:
-            repos = (yaml.safe_load(resp.read()) or {}).get("repositories") or {}
+            repos = (rs.parse_yaml(resp.read()) or {}).get("repositories") or {}
     except OSError:
         return None
     released = set()
@@ -412,9 +403,9 @@ def update_snapshot(distro: str) -> Result:
     old_text = snapshot.read_text() if snapshot.is_file() else ""
     old = _versions(snapshot)
     if rs.task(distro, "create-snapshot", ["--rosdistro-ref", ref] if ref else []):
-        return Result(f"{distro}: snapshot update failed", "`vinca-snapshot` failed, see the log.", ok=False)
+        return Result(f"{distro}: snapshot update failed", "`vinca snapshot` failed, see the log.", ok=False)
     text = snapshot.read_text()
-    data, ahead = keep_newer(yaml.safe_load(old_text) or {}, yaml.safe_load(text) or {},
+    data, ahead = keep_newer(rs.parse_yaml(old_text) or {}, rs.parse_yaml(text) or {},
                              (released_on_master(distro) or set()) if ref else set())
     if ahead:
         header = "".join(l for l in text.splitlines(True) if l.startswith("#"))
@@ -496,14 +487,14 @@ def update_pinning(distro: str) -> Result:
     distribution on the shared pinning moves together with every other one on it."""
     if uses_shared_pinning(distro):
         return update_shared_pinning()
-    from vinca import pinning
+    import pinning
 
     settings = rs.settings(distro)
     before = (settings.get("conda_forge_pinning_version"), list(settings.get("conda_forge_migrations") or []))
     print(f"Collecting dependencies of {distro}", flush=True)
     work = rs.prepare(distro)
-    dependencies = pinning.dependencies_from_vinca(work, pinning.DEFAULT_PLATFORMS)
-    version, migrations, reports = pinning.update_pinning(work / "vinca_pinning.yaml", dependencies=dependencies)
+    dependencies = rs.vinca_dependencies(work)
+    version, migrations, reports = pinning.update_pinning(work / "vinca_pinning.yaml", dependencies)
     if str(before[0]) == str(version) and before[1] == list(migrations):
         return Result(f"{distro}: pinning is up to date", f"{distro} is on conda-forge-pinning {version}.")
     return _move_pinning([distro], before, str(version), list(migrations), reports)
@@ -513,19 +504,18 @@ def update_shared_pinning() -> Result:
     """update_pinning for every distribution on the shared pinning at once: the
     migrations have to be done for all of their dependencies, and the shared file is
     written once (one pull request instead of one per distribution)."""
-    from vinca import pinning
+    import pinning
 
     distros = [d for d in rs.distros() if uses_shared_pinning(d)]
-    shared = yaml.safe_load((rs.SHARED / "pinning" / "conda_forge.yaml").read_text()) or {}
+    shared = rs.parse_yaml((rs.SHARED / "pinning" / "conda_forge.yaml").read_text()) or {}
     before = (shared.get("conda_forge_pinning_version"), list(shared.get("migrations") or []))
     dependencies: set[str] = set()
     works = {}
     for distro in distros:
         print(f"Collecting dependencies of {distro}", flush=True)
         works[distro] = rs.prepare(distro)
-        dependencies |= pinning.dependencies_from_vinca(works[distro], pinning.DEFAULT_PLATFORMS)
-    version, migrations, reports = pinning.update_pinning(works[distros[0]] / "vinca_pinning.yaml",
-                                                          dependencies=dependencies)
+        dependencies |= rs.vinca_dependencies(works[distro])
+    version, migrations, reports = pinning.update_pinning(works[distros[0]] / "vinca_pinning.yaml", dependencies)
     if str(before[0]) == str(version) and before[1] == list(migrations):
         return Result("conda-forge pinning is up to date", f"{', '.join(distros)}: on conda-forge-pinning {version}.")
     return _move_pinning(distros, before, str(version), list(migrations), reports)
@@ -655,7 +645,7 @@ def _populate_new_distro(name: str, source: str, src: Path, dest: Path) -> Resul
     vinca = re.sub(r"(?m)^build_number:.*$", "build_number: 0", vinca)
     vinca = re.sub(r"(?m)^package_name_mode:.*\n", "", vinca)  # shared default: both
     (dest / "vinca.yaml").write_text(vinca)
-    info = yaml.safe_load((src / "pkg_additional_info.yaml").read_text()) or {}
+    info = rs.parse_yaml((src / "pkg_additional_info.yaml").read_text()) or {}
     info = {k: {a: b for a, b in v.items() if a != "build_number"} for k, v in info.items() if isinstance(v, dict)}
     (dest / "pkg_additional_info.yaml").write_text(yaml.safe_dump({k: v for k, v in info.items() if v}, sort_keys=True))
     (dest / "rosdistro_additional_recipes.yaml").write_text("{}\n")
@@ -700,10 +690,10 @@ def _selected(distro: str) -> set[str]:
 
 def _available(distro: str) -> set[str]:
     d = rs.DISTROS / distro
-    names = set(yaml.safe_load((d / "rosdistro_snapshot.yaml").read_text()) or {})
+    names = set(rs.parse_yaml((d / "rosdistro_snapshot.yaml").read_text()) or {})
     extra = d / "rosdistro_additional_recipes.yaml"
     if extra.is_file():
-        names |= set(yaml.safe_load(extra.read_text()) or {})
+        names |= set(rs.parse_yaml(extra.read_text()) or {})
     return names
 
 
@@ -727,6 +717,8 @@ def _append_selection(path: Path, packages: list[str]) -> None:
 def add_package(packages: list[str], distros: list[str], preview: bool = False) -> Result:
     """Select ROS packages for building in shared/vinca.yaml, and list for the given
     (default: all) distributions the recipes this adds on linux-64."""
+    from sort_yaml import sort_vinca_lists
+
     wanted = list(dict.fromkeys(n for n in (_package_name(p) for p in packages if p.strip()) if PACKAGE_NAME.match(n)))
     wanted = wanted[:MAX_PACKAGES]
     if not wanted:
@@ -760,7 +752,7 @@ def add_package(packages: list[str], distros: list[str], preview: bool = False) 
     # the whole selection is shared; vinca skips packages a distribution doesn't have
     backup = {p: p.read_bytes() for p in [rs.SHARED / "vinca.yaml"]}
     _append_selection(rs.SHARED / "vinca.yaml", sorted({pkg for add in plan.values() for pkg in add}))
-    subprocess.run(["vinca-sort-vinca-lists", "shared/vinca.yaml"], cwd=rs.ROOT, check=True)
+    sort_vinca_lists(rs.SHARED / "vinca.yaml")
     where = "`shared/vinca.yaml` (every distribution that has them builds them)"
 
     # what the request adds to the build (linux-64)
@@ -796,8 +788,8 @@ REBUILD_SEED = "robostack-rebuild-request"
 def rebuild_plan(requirements: dict, prefix: str, packages: list[str], with_dependents: bool) -> dict[str, str]:
     """The packages to rebuild, with the reason: the requested ones the distribution
     builds and, with_dependents, every package depending on them (host or run,
-    transitively; vinca's rebuild planner)."""
-    from vinca import rebuild
+    transitively; rebuild.py)."""
+    import rebuild
 
     wanted = [p for p in packages if p in requirements]
     if not with_dependents:
@@ -814,7 +806,7 @@ def rebuild_packages(packages: list[str], distros: list[str], with_dependents: b
     """New builds of the packages (and, with_dependents, what depends on them) in the
     given distributions (default: every one that builds them): per-package build
     numbers above everything on the channel (bump_partial)."""
-    from vinca import rebuild
+    import rebuild
 
     wanted = list(dict.fromkeys(n for n in (_package_name(p) for p in packages if p.strip()) if PACKAGE_NAME.match(n)))
     wanted = wanted[:MAX_PACKAGES]
@@ -824,7 +816,7 @@ def rebuild_packages(packages: list[str], distros: list[str], with_dependents: b
     lines: list[str] = []
     changed = False
     for distro in distros or rs.distros():
-        requirements, prefix = rebuild.requirements_from_vinca(rs.prepare(distro))
+        requirements, prefix = rs.vinca_requirements(rs.prepare(distro))
         if missing := [p for p in wanted if p not in requirements]:
             lines.append(f"- **{distro}** doesn't build {', '.join(f'`{p}`' for p in missing)}")
         plan = rebuild_plan(requirements, prefix, wanted, with_dependents)
@@ -857,7 +849,7 @@ def abi_rebuilds(comment: str) -> dict[str, dict[str, int]]:
         if not re.match(r"^[a-z]+$", distro) or not block:
             continue
         try:
-            entries = yaml.safe_load(block.group(1)) or {}
+            entries = rs.parse_yaml(block.group(1)) or {}
         except yaml.YAMLError:
             continue
         for name, entry in (entries.items() if isinstance(entries, dict) else []):
@@ -872,7 +864,7 @@ def merge_build_numbers(path: Path, entries: dict[str, int]) -> list[str]:
     """Set the build numbers in a pkg_additional_info.yaml, keeping the other keys of
     existing entries (and a build number that is already higher). Returns the
     packages that changed."""
-    from vinca.sort_yaml_keys import sort_mapping_keys
+    from sort_yaml import sort_mapping_keys
 
     ry = rs.ruamel_yaml()
     data = (ry.load(path.read_text()) if path.is_file() else None) or {}
@@ -980,86 +972,6 @@ def rebuild_dependents(pr: str) -> Result:
                   "\n".join(["Build-number bumps from the ABI check's comment:", "", *lines]), changed=True)
 
 
-VINCA_PIN = re.compile(r'(?m)^(vinca\s*=\s*\{\s*git\s*=\s*"(?P<url>[^"]+)"\s*,\s*rev\s*=\s*")(?P<rev>[0-9a-f]{7,40})"')
-# the branch that is followed per vinca repository (others: their default branch)
-VINCA_BRANCHES = {"Tobias-Fischer/vinca": "robostack-integration"}
-VINCA_REF = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$")
-
-
-def vinca_pin(text: str) -> tuple[str, str]:
-    """(owner/repo, rev) of the vinca pin in pixi.toml."""
-    m = VINCA_PIN.search(text)
-    if not m:
-        raise SystemExit('pixi.toml: no `vinca = { git = "https://github.com/...", rev = "..." }` pin')
-    return re.sub(r"^https://github\.com/|\.git$|/$", "", m["url"]), m["rev"]
-
-
-def set_vinca_pin(text: str, rev: str) -> str:
-    return VINCA_PIN.sub(lambda m: f'{m[1]}{rev}"', text, count=1)
-
-
-def _github_api(path: str):
-    import urllib.request
-
-    headers = {"User-Agent": "robostack-bot", "Accept": "application/vnd.github+json"}
-    if token := os.environ.get("GITHUB_TOKEN"):
-        headers["Authorization"] = f"Bearer {token}"
-    request = urllib.request.Request(f"https://api.github.com/{path}", headers=headers)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return json.load(response)
-
-
-def vinca_changes(repo: str, old: str, new: str, compare: dict) -> list[str]:
-    """The compare link and one line per vinca commit between the pins."""
-    url = f"https://github.com/{repo}/compare/{old[:12]}...{new[:12]}"
-    status = compare.get("status", "ahead")
-    lines = [f"[{repo} `{old[:10]}...{new[:10]}`]({url})"
-             + (f" ({status}: the new pin is not a descendant of the old one)" if status != "ahead" else ""), ""]
-    commits = compare.get("commits") or []
-    for c in commits:
-        message = (c["commit"]["message"].splitlines() or [""])[0]
-        lines.append(f"- [`{c['sha'][:7]}`]({c['html_url']}) {message}")
-    if (total := compare.get("total_commits", len(commits))) > len(commits):
-        lines.append(f"- … and {total - len(commits)} more, see the link")
-    return lines
-
-
-def update_vinca(ref: str | None = None) -> Result:
-    """Move the vinca pin in pixi.toml to the newest commit of its branch (or of ref),
-    then lock, re-render the pinning and run the repository checks."""
-    pixi = rs.ROOT / "pixi.toml"
-    text = pixi.read_text()
-    repo, old = vinca_pin(text)
-    if ref and not VINCA_REF.match(ref):
-        return Result(f"update-vinca: invalid ref {ref!r}", "Give a branch, tag or commit of vinca.", ok=False)
-    branch = ref or VINCA_BRANCHES.get(repo) or _github_api(f"repos/{repo}")["default_branch"]
-    new = _github_api(f"repos/{repo}/commits/{branch}")["sha"]
-    if new.startswith(old):
-        return Result("vinca is up to date", f"vinca is pinned to `{old[:10]}`, the newest commit of {repo} `{branch}`.")
-    compare = _github_api(f"repos/{repo}/compare/{old}...{new}")
-    pixi.write_text(set_vinca_pin(text, new))
-    lines = [f"Moves the vinca pin in `pixi.toml` to the newest commit of {repo} `{branch}`:", "",
-             *vinca_changes(repo, old, new, compare), ""]
-    print("pixi lock", flush=True)
-    lock = subprocess.run(["pixi", "lock"], cwd=rs.ROOT, capture_output=True, text=True)
-    if lock.returncode:
-        return Result("update-vinca: pixi lock failed", f"```\n{tail(lock.stdout + lock.stderr, 40)}\n```", ok=False)
-    # the new vinca may render the pinning differently
-    before = {p: p.read_text() for p in rs.DISTROS.glob("*/conda_build_config.yaml")}
-    render = subprocess.run(["pixi", "run", "render-pinning"], cwd=rs.ROOT, capture_output=True, text=True)
-    rendered = sorted(str(p.relative_to(rs.ROOT)) for p, t in before.items() if p.read_text() != t)
-    if render.returncode:
-        lines.append(f"❌ `pixi run render-pinning` failed:\n\n```\n{tail(render.stdout + render.stderr, 30)}\n```")
-    elif rendered:
-        lines.append("The new vinca renders the pinning differently: " + ", ".join(f"`{p}`" for p in rendered))
-    print("pixi run rs check", flush=True)
-    checked = subprocess.run(["pixi", "run", "rs", "check"], cwd=rs.ROOT, capture_output=True, text=True)
-    lines += ["", "`pixi run rs check`: " + ("✅ ok" if checked.returncode == 0 else
-                                            f"❌ problems:\n\n```\n{tail(checked.stdout + checked.stderr, 40)}\n```")]
-    lines += ["", NO_BUILD_NOTE.format(what="a new vinca regenerates the recipes of every distribution")]
-    return Result(f"Update vinca to {new[:10]}", "\n".join(lines), changed=True, labels=[rs.NO_BUILD_LABEL])
-
-
 def held_back(manifest: dict) -> list[str]:
     """The dependencies update-pixi leaves alone: Python (a new minor version comes
     before builds of everything the tooling needs, so it is moved by hand), and every
@@ -1086,7 +998,7 @@ def pixi_upgrade_args() -> list[str]:
 def update_pixi(changes: Path | None = None) -> Result:
     """`pixi upgrade`: the newest versions of the tooling's dependencies in pixi.toml and
     pixi.lock (except held_back()), with pixi-diff-to-markdown's table of the changes,
-    then the repository checks. vinca's pin is update-vinca's.
+    then the repository checks.
 
     changes: the output of an earlier `pixi upgrade --json` (`rs update-pixi --excludes`
     gives its arguments). The bot upgrades before `pixi run`, so that the environment
@@ -1109,14 +1021,67 @@ def update_pixi(changes: Path | None = None) -> Result:
     changes = table.stdout.strip() if table.returncode == 0 and table.stdout.strip() else (
         f"```json\n{tail(upgrade.stdout, 80)}\n```")
     lines = [f"`pixi upgrade`: the newest versions of the tooling's dependencies in `pixi.toml` and `pixi.lock`. "
-             f"Held back: {kept} (Python is moved by hand, the others are capped on purpose); "
-             "the vinca pin is `update-vinca`'s.", "", changes, ""]
+             f"Held back: {kept} (Python is moved by hand, the others are capped on purpose).", "", changes, ""]
     print("pixi run rs check", flush=True)
     checked = subprocess.run(["pixi", "run", "rs", "check"], cwd=rs.ROOT, capture_output=True, text=True)
     lines.append("`pixi run rs check`: " + ("✅ ok" if checked.returncode == 0 else
                                             f"❌ problems:\n\n```\n{tail(checked.stdout + checked.stderr, 40)}\n```"))
     lines += ["", NO_BUILD_NOTE.format(what="the tooling's dependencies; a new rattler-build is worth a build")]
     return Result("Upgrade pixi dependencies", "\n".join(lines), changed=True, labels=[rs.NO_BUILD_LABEL])
+
+
+PIXI_ROS_BACKEND = Path("crates/pixi_build_ros")
+PIXI_MAPPING_HEADER = """\
+# Generated by robostack-bot from {source} in https://github.com/RoboStack/robostack:
+# change the mappings there, not here.{extra}
+"""
+
+
+def pixi_mappings() -> dict[str, str]:
+    """pixi-build-ros's copies of the rosdep mappings: shared/robostack.yaml as is, and
+    every distribution's own (distros/<distro>/robostack.yaml, over it) under its name."""
+    shared = PIXI_MAPPING_HEADER.format(source="shared/robostack.yaml", extra="")
+    shared += (rs.ROOT / "shared" / "robostack.yaml").read_text()
+    distros = PIXI_MAPPING_HEADER.format(
+        source="distros/<distro>/robostack.yaml",
+        extra="\n# Each distribution's mappings, over robostack.yaml's.")
+    for path in sorted((rs.ROOT / "distros").glob("*/robostack.yaml")):
+        lines = path.read_text().splitlines()
+        distros += f"{path.parent.name}:\n" + "".join(f"  {line}\n" if line else "\n" for line in lines)
+    return {"robostack.yaml": shared, "robostack_distros.yaml": distros}
+
+
+def _mapping_changes(name: str, old: str, new: str) -> list[str]:
+    old_map, new_map = rs.parse_yaml(old) or {}, rs.parse_yaml(new) or {}
+    if name == "robostack_distros.yaml":  # {distro: {key: mapping}} -> {"distro: key": mapping}
+        old_map, new_map = ({f"{d}: {k}": v for d, m in x.items() for k, v in (m or {}).items()}
+                            for x in (old_map, new_map))
+    lines = []
+    for what, keys in (("added", new_map.keys() - old_map.keys()), ("removed", old_map.keys() - new_map.keys()),
+                       ("changed", {k for k in new_map.keys() & old_map.keys() if new_map[k] != old_map[k]})):
+        if keys:
+            lines.append(f"- {what}: " + ", ".join(f"`{k}`" for k in sorted(keys)))
+    return lines
+
+
+def sync_pixi_mappings(pixi: Path) -> Result:
+    """Write pixi_mappings() into a checkout of prefix-dev/pixi, for a PR there: one set of
+    rosdep mappings for RoboStack's packages and `pixi build` of ROS packages."""
+    rev = subprocess.run(["git", "rev-parse", "HEAD"], cwd=rs.ROOT, capture_output=True, text=True,
+                         check=True).stdout.strip()
+    lines = []
+    for name, text in pixi_mappings().items():
+        path = pixi / PIXI_ROS_BACKEND / name
+        old = path.read_text() if path.exists() else ""
+        if old != text:
+            path.write_text(text)
+            lines += [f"`{PIXI_ROS_BACKEND / name}`:", *(_mapping_changes(name, old, text) or ["- comments only"]), ""]
+    if not lines:
+        return Result("pixi-build-ros's rosdep mappings are up to date", "Nothing to copy.")
+    summary = [f"The rosdep mappings of [RoboStack/robostack@{rev[:8]}](https://github.com/RoboStack/robostack/tree/{rev}), "
+               "which RoboStack's packages are built with, for pixi-build-ros.", "", *lines,
+               "Generated by robostack-bot (`sync-pixi-mappings`): mappings are changed in RoboStack/robostack."]
+    return Result("pixi-build-ros: update RoboStack's rosdep mappings", "\n".join(summary), changed=True)
 
 
 REPORT_LABEL = "dependency-report"
@@ -1255,7 +1220,7 @@ def parse_command(body: str, association: str, pull_request: str = "") -> list[d
     """What a comment or issue asks for:
 
     - `@robostack-bot <command> [<distro>... | all]`, `@robostack-bot add-package <pkg>... [<distro>...]`,
-      `@robostack-bot rebuild <pkg>... [<distro>...] [--with-dependents]`, `@robostack-bot update-vinca [<ref>]`,
+      `@robostack-bot rebuild <pkg>... [<distro>...] [--with-dependents]`,
       `@robostack-bot rebuild-dependents` (in a comment on the pull request, its number in pull_request)
     - the "robostack-bot command" and "Package request" issue forms
 
@@ -1303,11 +1268,6 @@ def parse_command(body: str, association: str, pull_request: str = "") -> list[d
         if not pull_request.isdigit():
             return []
         return [{"command": command, "distro": "", "args": pull_request, "preview": False}]
-    if command == "update-vinca":
-        refs = [w for w in words if w.lower() not in known and w.lower() != "all"]
-        if refs and not VINCA_REF.match(refs[0]):
-            return []
-        return [{"command": command, "distro": "", "args": refs[0] if refs else "", "preview": False}]
     if command in PER_DISTRO_COMMANDS:
         return [{"command": command, "distro": d, "args": "", "preview": False} for d in distros or known]
     return [{"command": command, "distro": "", "args": "", "preview": False}]
@@ -1343,6 +1303,41 @@ def unmatched_patches(patches: list[str], packages: set[str]) -> list[str]:
     return [p for p in patches if (m := PATCH_NAME.match(p)) and m["package"] not in names]
 
 
+def _selector_items(node):
+    """The values of a list or mapping with `- if: ... then: ... else: ...` selectors, for every platform."""
+    if isinstance(node, list):
+        for item in node:
+            yield from _selector_items(item)
+    elif isinstance(node, dict) and "if" in node and "then" in node:
+        yield from _selector_items(node["then"])
+        yield from _selector_items(node.get("else"))
+    elif node is not None:
+        yield node
+
+
+def package_key(name: str) -> str:
+    """The ROS name of a per-package entry, as vinca looks it up: conda prefixes
+    (ros-<distro>-, ros2-) dropped, dashes as underscores."""
+    name = re.sub(r"^(ros-[a-z]+-|ros2-)", "", name) if name.startswith(("ros2-", "ros-")) else name
+    return name.replace("-", "_")
+
+
+def unknown_package_entries(layer: Path, packages: set[str]) -> list[tuple[str, str]]:
+    """Per-package entries of a layer (shared/ or distros/<distro>/) for packages that
+    aren't in `packages`: typos, or entries left behind when a package went away."""
+    entries = []
+    vinca = rs.parse_yaml((layer / "vinca.yaml").read_text()) or {}
+    entries += [("vinca.yaml packages_select_by_deps", n) for n in _selector_items(vinca.get("packages_select_by_deps"))]
+    for name in ("pkg_additional_info.yaml",):
+        path = layer / name
+        data = rs.parse_yaml(path.read_text()) if path.is_file() else None
+        for mapping in _selector_items(data):
+            if isinstance(mapping, dict):
+                entries += [(name, k) for k in mapping if k not in ("if", "then", "else")]
+    known = {p.replace("-", "_") for p in packages}
+    return sorted({(where, n) for where, n in entries if isinstance(n, str) and package_key(n) not in known})
+
+
 def check() -> Result:
     """Sanity checks: every distribution assembles and its generated files are consistent."""
     problems: list[str] = []
@@ -1368,7 +1363,7 @@ def check() -> Result:
         try:
             vinca = rs.read_vinca(distro, "linux-64")
         except Exception as error:  # noqa: BLE001 - reported as a problem
-            problems.append(f"{distro}: vinca can't read its configuration: {error}")
+            problems.append(f"{distro}: can't read its configuration: {error}")
             continue
         if vinca.get("ros_distro") != distro:
             problems.append(f"{distro}: vinca.yaml has ros_distro {vinca.get('ros_distro')!r}")
@@ -1387,15 +1382,21 @@ def check() -> Result:
         all_packages |= packages
         for patch in unmatched_patches(patches, packages):
             problems.append(f"{distro}: patch {patch} matches no package of the distribution, so it is never applied")
+        for where, name in unknown_package_entries(d, packages):
+            problems.append(f"{distro}: {where} has an entry for {name}, which the distribution doesn't have")
         rendered = d / "conda_build_config.yaml"
         before = rendered.read_text() if rendered.is_file() else ""
-        if rs.task(distro, "render-pinning", []) or rendered.read_text() != before:
+        if rs.task(distro, "render-pinning", []):
+            problems.append(f"{distro}: could not render conda_build_config.yaml (see the log above)")
+        elif rendered.read_text() != before:
             problems.append(f"{distro}: conda_build_config.yaml is out of date (pixi run rs {distro} render-pinning)")
             rendered.write_text(before)
     # a shared patch applies to every distribution that has the package
     shared = sorted(p.name for p in (rs.SHARED / "patch").glob("*.patch"))
     for patch in unmatched_patches(shared, all_packages):
         problems.append(f"shared: patch {patch} matches no package of any distribution, so it is never applied")
+    for where, name in unknown_package_entries(rs.SHARED, all_packages):
+        problems.append(f"shared: {where} has an entry for {name}, which no distribution has")
     # file names: .yaml everywhere (GitHub requires FUNDING.yml by that name)
     for yml in sorted(p for p in (rs.ROOT / ".github").rglob("*.yml") if p.name != "FUNDING.yml"):
         problems.append(f"{yml.relative_to(rs.ROOT)}: use the .yaml extension")
@@ -1446,8 +1447,10 @@ def main(command: str, argv: list[str], distro: str | None = None) -> int:
     if command == "update-pixi":
         parser.add_argument("--changes", type=Path, help="output of an earlier `pixi upgrade --json`")
         parser.add_argument("--excludes", action="store_true", help="print the --exclude arguments for pixi upgrade")
-    if command == "update-vinca":
-        parser.add_argument("ref", nargs="?", help="vinca branch, tag or commit (default: the pinned branch)")
+    if command == "sync-pixi-mappings":
+        parser.add_argument("pixi", type=Path, help="a checkout of prefix-dev/pixi")
+    if command == "rebuild-plan":
+        parser.add_argument("old", type=Path, help="the previous conda_build_config.yaml")
     args = parser.parse_args(argv)
     if command == "parse-command":
         print(json.dumps(parse_command(args.body, args.association, args.pull_request)))
@@ -1459,12 +1462,16 @@ def main(command: str, argv: list[str], distro: str | None = None) -> int:
         return report(rebuild_packages(packages, distros, args.with_dependents), args.summary)
     if command == "rebuild-dependents":
         return report(rebuild_dependents(args.pull_request), args.summary)
-    if command == "update-vinca":
-        return report(update_vinca(args.ref), args.summary)
+    if command == "rebuild-plan":
+        packages, total, changed = plan_rebuild(distro, args.old.read_text())
+        lines = [*pin_report(changed, packages), "", *(f"- `{n}`: {packages[n]}" for n in sorted(packages))]
+        return report(Result(f"{distro}: {len(packages)} of {total} packages to rebuild", "\n".join(lines)), args.summary)
     if command == "dependency-report":
         return report(dependency_report(distro), args.summary)
     if command == "update-build-timings":
         return report(update_build_timings(), args.summary)
+    if command == "sync-pixi-mappings":
+        return report(sync_pixi_mappings(args.pixi), args.summary)
     if command == "update-pixi":
         if args.excludes:
             print(" ".join(pixi_upgrade_args()[3:]))

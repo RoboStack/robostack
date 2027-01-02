@@ -71,6 +71,19 @@ index 693d9ed..78ef33c 100644
    DESTINATION share/${PROJECT_NAME}/scripts
  )
  
+diff --git a/include/webots_ros2_driver/utils/Math.hpp b/include/webots_ros2_driver/utils/Math.hpp
+index 3151df8..af5750f 100644
+--- a/include/webots_ros2_driver/utils/Math.hpp
++++ b/include/webots_ros2_driver/utils/Math.hpp
+@@ -15,6 +15,8 @@
+ #ifndef MATH_HPP
+ #define MATH_HPP
+ 
++#include <vector>
++
+ #include <cmath>
+ #include <geometry_msgs/msg/quaternion.hpp>
+ #include <geometry_msgs/msg/vector3.hpp>
 diff --git a/src/Driver.cpp b/src/Driver.cpp
 index cf79908..22069db 100644
 --- a/src/Driver.cpp
@@ -91,6 +104,57 @@ index cf79908..22069db 100644
  
    RCLCPP_INFO(node->get_logger(), "Controller successfully connected to robot in Webots simulation.");
    while (true) {
+diff --git a/src/plugins/dynamic/Ros2RGBD.cpp b/src/plugins/dynamic/Ros2RGBD.cpp
+index e28712e..ebf45c8 100644
+--- a/src/plugins/dynamic/Ros2RGBD.cpp
++++ b/src/plugins/dynamic/Ros2RGBD.cpp
+@@ -14,6 +14,8 @@
+ 
+ #include <webots_ros2_driver/plugins/dynamic/Ros2RGBD.hpp>
+ 
++#include <cmath>
++
+ #include <webots_ros2_driver/utils/Math.hpp>
+ #include "pluginlib/class_list_macros.hpp"
+ 
+diff --git a/src/plugins/static/Ros2Camera.cpp b/src/plugins/static/Ros2Camera.cpp
+index 9c20672..59aa0cb 100644
+--- a/src/plugins/static/Ros2Camera.cpp
++++ b/src/plugins/static/Ros2Camera.cpp
+@@ -14,6 +14,8 @@
+ 
+ #include <webots_ros2_driver/plugins/static/Ros2Camera.hpp>
+ 
++#include <cmath>
++
+ #include <webots/robot.h>
+ 
+ namespace webots_ros2_driver {
+diff --git a/src/plugins/static/Ros2Compass.cpp b/src/plugins/static/Ros2Compass.cpp
+index d9fee57..05a9a89 100644
+--- a/src/plugins/static/Ros2Compass.cpp
++++ b/src/plugins/static/Ros2Compass.cpp
+@@ -1,5 +1,7 @@
+ #include "webots_ros2_driver/plugins/static/Ros2Compass.hpp"
+ 
++#include <cmath>
++
+ #include <webots/compass.h>
+ #include <webots/robot.h>
+ 
+diff --git a/src/plugins/static/Ros2DistanceSensor.cpp b/src/plugins/static/Ros2DistanceSensor.cpp
+index bb0e2aa..3859f17 100644
+--- a/src/plugins/static/Ros2DistanceSensor.cpp
++++ b/src/plugins/static/Ros2DistanceSensor.cpp
+@@ -14,6 +14,8 @@
+ 
+ #include <webots_ros2_driver/plugins/static/Ros2DistanceSensor.hpp>
+ 
++#include <cmath>
++
+ #include <webots_ros2_driver/utils/Math.hpp>
+ 
+ #include <webots/robot.h>
 diff --git a/src/plugins/static/Ros2LightSensor.cpp b/src/plugins/static/Ros2LightSensor.cpp
 index 63a5e4b..1288e06 100644
 --- a/src/plugins/static/Ros2LightSensor.cpp
@@ -106,6 +170,19 @@ index 63a5e4b..1288e06 100644
          relativeStd = mLookupTable[i + 2];
          break;
        }
+diff --git a/src/plugins/static/Ros2RangeFinder.cpp b/src/plugins/static/Ros2RangeFinder.cpp
+index a73daae..1101d5d 100644
+--- a/src/plugins/static/Ros2RangeFinder.cpp
++++ b/src/plugins/static/Ros2RangeFinder.cpp
+@@ -14,6 +14,8 @@
+ 
+ #include <webots_ros2_driver/plugins/static/Ros2RangeFinder.hpp>
+ 
++#include <cmath>
++
+ #include <sensor_msgs/image_encodings.hpp>
+ #include <std_msgs/msg/color_rgba.hpp>
+ 
 diff --git a/webots/lib/controller/python/controller/wb.py b/webots/lib/controller/python/controller/wb.py
 index 48c9506..64f07de 100644
 --- a/webots/lib/controller/python/controller/wb.py

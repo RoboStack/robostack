@@ -1,4 +1,5 @@
 diff --git a/ConfigExtras.cmake b/ConfigExtras.cmake
+index adca88d..cbe96e2 100644
 --- a/ConfigExtras.cmake
 +++ b/ConfigExtras.cmake
 @@ -1,3 +1,3 @@
@@ -6,31 +7,23 @@ diff --git a/ConfigExtras.cmake b/ConfigExtras.cmake
  
 -find_package(Boost REQUIRED program_options system)
 +find_package(Boost REQUIRED program_options)
-diff --git a/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/NearestNeighborsGNAT.h b/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/NearestNeighborsGNAT.h
---- a/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/NearestNeighborsGNAT.h
-+++ b/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/NearestNeighborsGNAT.h
-@@ -39,4 +39,5 @@
- #include <moveit/exceptions/exceptions.h>
- #include <algorithm>
- #include <queue>
-+#include <random>
- #include <unordered_set>
-@@ -552,4 +553,4 @@
-         std::vector<int> permutation(children_.size());
-         for (unsigned int i = 0; i < permutation.size(); ++i)
-           permutation[i] = i;
--        std::random_shuffle(permutation.begin(), permutation.end());
-+        std::shuffle(permutation.begin(), permutation.end(), std::mt19937{ std::random_device{}() });
-@@ -606,4 +607,4 @@
-         std::vector<int> permutation(children_.size());
-         for (unsigned int i = 0; i < permutation.size(); ++i)
-           permutation[i] = i;
--        std::random_shuffle(permutation.begin(), permutation.end());
-+        std::shuffle(permutation.begin(), permutation.end(), std::mt19937{ std::random_device{}() });
+diff --git a/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/cached_ik_kinematics_plugin-inl.h b/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/cached_ik_kinematics_plugin-inl.h
+index d484ee1..c278ada 100644
+--- a/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/cached_ik_kinematics_plugin-inl.h
++++ b/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/cached_ik_kinematics_plugin-inl.h
+@@ -36,6 +36,7 @@
+ 
+ #include <chrono>
+ #include <cstdlib>
++#include <numeric>
+ 
+ namespace cached_ik_kinematics_plugin
+ {
 diff --git a/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/GreedyKCenters.h b/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/GreedyKCenters.h
+index 3746696..4a26667 100644
 --- a/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/GreedyKCenters.h
 +++ b/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/GreedyKCenters.h
-@@ -92,7 +92,7 @@
+@@ -92,7 +92,7 @@ public:
      centers.clear();
      centers.reserve(k);
      if (((long unsigned int)dists.rows()) < data.size() || ((long unsigned int)dists.cols()) < k)
@@ -39,3 +32,45 @@ diff --git a/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plu
      // first center is picked randomly
      centers.push_back(std::uniform_int_distribution<size_t>{ 0, data.size() - 1 }(generator_));
      for (unsigned i = 1; i < k; ++i)
+diff --git a/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/NearestNeighborsGNAT.h b/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/NearestNeighborsGNAT.h
+index 431d8b4..3c144ee 100644
+--- a/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/NearestNeighborsGNAT.h
++++ b/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/NearestNeighborsGNAT.h
+@@ -41,6 +41,7 @@
+ #include <moveit/exceptions/exceptions.h>
+ #include <algorithm>
+ #include <queue>
++#include <random>
+ #include <unordered_set>
+ #include <utility>
+ #include "GreedyKCenters.h"
+@@ -552,7 +553,7 @@ protected:
+         std::vector<int> permutation(children_.size());
+         for (unsigned int i = 0; i < permutation.size(); ++i)
+           permutation[i] = i;
+-        std::random_shuffle(permutation.begin(), permutation.end());
++        std::shuffle(permutation.begin(), permutation.end(), std::mt19937{ std::random_device{}() });
+ 
+         for (unsigned int i = 0; i < children_.size(); ++i)
+           if (permutation[i] >= 0)
+@@ -606,7 +607,7 @@ protected:
+         std::vector<int> permutation(children_.size());
+         for (unsigned int i = 0; i < permutation.size(); ++i)
+           permutation[i] = i;
+-        std::random_shuffle(permutation.begin(), permutation.end());
++        std::shuffle(permutation.begin(), permutation.end(), std::mt19937{ std::random_device{}() });
+ 
+         for (unsigned int i = 0; i < children_.size(); ++i)
+           if (permutation[i] >= 0)
+diff --git a/kdl_kinematics_plugin/src/kdl_kinematics_plugin.cpp b/kdl_kinematics_plugin/src/kdl_kinematics_plugin.cpp
+index 3df16b3..29c8393 100644
+--- a/kdl_kinematics_plugin/src/kdl_kinematics_plugin.cpp
++++ b/kdl_kinematics_plugin/src/kdl_kinematics_plugin.cpp
+@@ -34,6 +34,7 @@
+ 
+ /* Author: Sachin Chitta, David Lu!!, Ugo Cupcic */
+ 
++#include <iomanip>
+ #include <moveit/kdl_kinematics_plugin/kdl_kinematics_plugin.h>
+ #include <moveit/kdl_kinematics_plugin/chainiksolver_vel_mimic_svd.hpp>
+ 

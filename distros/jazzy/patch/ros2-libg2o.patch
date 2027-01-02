@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 1b86088..ca7eca6 100644
+index 1b86088..28ce514 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -477,7 +477,7 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${g2o_C_FLAGS}")
@@ -11,6 +11,12 @@ index 1b86088..ca7eca6 100644
  if (TARGET Eigen3::Eigen)
    set(G2O_EIGEN3_EIGEN_TARGET Eigen3::Eigen)
  else()
+@@ -541,3 +541,5 @@ if(G2O_BUILD_BENCHMARKS)
+     message(WARNING "G2O_BUILD_BENCHMARKS was set to true, but the benchmark library cannot be found")
+   endif()
+ endif()
++
++install(FILES package.xml DESTINATION share/libg2o)
 diff --git a/g2o/examples/sphere/create_sphere.cpp b/g2o/examples/sphere/create_sphere.cpp
 index 8c4b0fd..f83e5e0 100644
 --- a/g2o/examples/sphere/create_sphere.cpp

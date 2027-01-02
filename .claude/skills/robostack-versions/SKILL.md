@@ -73,7 +73,7 @@ recipes` uses `recipes/` instead, which with skip-existing only holds unbuilt pa
 
 `update-pinning` moves the distribution's pinning (its own `distro.yaml` version, or
 the shared one it follows) forward and compares the old and new
-`conda_build_config.yaml` with `vinca-rebuild-plan`: packages with a changed pin among their build or
+`conda_build_config.yaml` with `rs <d> rebuild-plan`: packages with a changed pin among their build or
 host requirements, plus everything that depends on them (host or run, transitively),
 are rebuilt; the rest keep their published builds.
 
@@ -87,8 +87,7 @@ feedstocks, and a linux-64 `check-deps` result; it is labelled `dependency-confl
 when the new pins can't be installed together.
 
 ```bash
-pixi run vinca-rebuild-plan --old <old cbc> --new distros/<d>/conda_build_config.yaml \
-  --vinca-dir distros/<d>/work      # the plan by hand (after `rs <d> prepare`)
+pixi run rs <d> rebuild-plan <old conda_build_config.yaml>      # the plan by hand
 ```
 
 ## Rebuild bump (full rebuild)

@@ -1,10 +1,11 @@
 import subprocess
 """robostack-bot: command parsing and the pure helpers of rebuild, rebuild-dependents,
-update-vinca and dependency-report (no network)."""
+dependency-report (no network)."""
 
 import json
 
 import pytest
+import yaml
 
 import maintenance
 import robostack as rs
@@ -27,12 +28,6 @@ def test_rebuild_dependents_only_on_pull_requests():
         {"command": "rebuild-dependents", "distro": "", "args": "44", "preview": False}]
     assert jobs("@robostack-bot rebuild-dependents") == []  # an issue, not a pull request
     assert jobs("@robostack-bot rebuild-dependents", association="CONTRIBUTOR", pull_request="44") == []
-
-
-def test_update_vinca_parsing():
-    assert jobs("@robostack-bot update-vinca")[0]["args"] == ""
-    assert jobs("@robostack-bot update-vinca robostack-integration")[0]["args"] == "robostack-integration"
-    assert jobs("@robostack-bot update-vinca $(rm -rf /)") == []
 
 
 def test_dependency_report_is_per_distribution():
@@ -125,35 +120,6 @@ def test_rebuild_dependents_from_a_fork_replies_with_the_entries(monkeypatch):
     result = maintenance.rebuild_dependents("44")
     assert not result.ok and "fork" in result.title
     assert "tf2_ros:\n  build_number: 9" in result.summary
-
-
-PIXI = '''[pypi-dependencies]
-# One vinca for all distributions.
-vinca = { git = "https://github.com/Tobias-Fischer/vinca.git", rev = "cf6833a12f36509a90ea33d25766709bcc1eb2cf" }
-# vinca = { path = "../vinca", editable = true }
-'''
-
-
-def test_vinca_pin():
-    assert maintenance.vinca_pin(PIXI) == ("Tobias-Fischer/vinca", "cf6833a12f36509a90ea33d25766709bcc1eb2cf")
-    updated = maintenance.set_vinca_pin(PIXI, "0123456789abcdef0123456789abcdef01234567")
-    assert maintenance.vinca_pin(updated)[1] == "0123456789abcdef0123456789abcdef01234567"
-    assert updated.replace("0123456789abcdef0123456789abcdef01234567", "cf6833a12f36509a90ea33d25766709bcc1eb2cf") == PIXI
-
-
-def test_the_repository_pins_vinca():
-    assert maintenance.vinca_pin((rs.ROOT / "pixi.toml").read_text())[0].endswith("/vinca")
-
-
-def test_vinca_changes():
-    compare = {"status": "ahead", "total_commits": 3, "commits": [
-        {"sha": "a" * 40, "html_url": "https://github.com/o/vinca/commit/aaa", "commit": {"message": "Fix x\n\nmore"}},
-        {"sha": "b" * 40, "html_url": "https://github.com/o/vinca/commit/bbb", "commit": {"message": "Add y"}}]}
-    lines = maintenance.vinca_changes("o/vinca", "1" * 40, "2" * 40, compare)
-    assert lines[0] == "[o/vinca `1111111111...2222222222`](https://github.com/o/vinca/compare/111111111111...222222222222)"
-    assert lines[2:] == ["- [`aaaaaaa`](https://github.com/o/vinca/commit/aaa) Fix x",
-                         "- [`bbbbbbb`](https://github.com/o/vinca/commit/bbb) Add y",
-                         "- … and 1 more, see the link"]
 
 
 CHECK_OUTPUT = """(58 solver runs)
@@ -377,3 +343,20 @@ def test_update_pixi_takes_an_earlier_upgrade(monkeypatch, tmp_path):
     (tmp_path / "upgrade.json").write_text("{}")
     assert not maintenance.update_pixi(tmp_path / "upgrade.json").changed
     assert all(cmd[:2] != ["pixi", "upgrade"] for cmd in calls)  # the bot upgraded before `pixi run`
+
+
+def test_sync_pixi_mappings(tmp_path, monkeypatch):
+    assert jobs("@robostack-bot sync-pixi-mappings") == [
+        {"command": "sync-pixi-mappings", "distro": "", "args": "", "preview": False}]
+    assert maintenance.parse_command("@robostack-bot sync-pixi-mappings", "NONE") == []
+    backend = tmp_path / maintenance.PIXI_ROS_BACKEND
+    backend.mkdir(parents=True)
+    (backend / "robostack.yaml").write_text("gone:\n  robostack: [x]\n")
+    result = maintenance.sync_pixi_mappings(tmp_path)
+    assert result.changed
+    assert "- removed: `gone`" in result.summary
+    shared = yaml.safe_load((backend / "robostack.yaml").read_text())
+    assert shared == yaml.safe_load((rs.ROOT / "shared" / "robostack.yaml").read_text())
+    distros = yaml.safe_load((backend / "robostack_distros.yaml").read_text())
+    assert distros["kilted"]["qtbase5-dev"]["robostack"]["osx"] == ["qt-main"]
+    assert not maintenance.sync_pixi_mappings(tmp_path).changed  # nothing left to copy

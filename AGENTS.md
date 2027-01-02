@@ -15,13 +15,17 @@ to read without Claude):
 ## Layout and rules
 
 - Every distribution lives in `distros/<distro>/` (only distro-specific data); shared
-  data is in `shared/` (vinca.yaml, pkg_additional_info.yaml, dependencies.yaml,
+  data is in `shared/` (vinca.yaml, pkg_additional_info.yaml with the dependency fixes,
   robostack.yaml, pinning, tests), tools in `tools/`. See README.md for the layout and
   how they combine. Never edit `distros/<d>/work/`: every task regenerates it.
 - A fix that applies to every distribution goes into `shared/`; a version-specific one
   into `distros/<d>/`.
 - Run everything per distribution with `pixi run rs <distro> <task>`, from the
   repository root. Package names are `ros2-<pkg>` (dashes), e.g. `ros2-rsl`.
+- lyrical builds packages with Python content for Python 3.12-3.14 and the others once
+  (`conditional_python_dependency`, see README "Python versions"). A built-once package
+  that fails its `package_contents` test ships Python after all: add `python` to its
+  `add_host` in `pkg_additional_info.yaml`.
 - Never edit `conda_build_config.yaml` by hand: change `shared/pinning/` or the
   distribution's `distro.yaml`, then `pixi run rs <distro> render-pinning` (CI checks it).
 - A change outside `distros/` rebuilds every distribution in CI; keep such PRs focused.
@@ -38,20 +42,24 @@ to read without Claude):
   `distros/<d>/work/output/src_cache/`.
 - A package that only works on some platforms goes behind a platform condition in
   `vinca.yaml` (see `robostack-package-selection`), not an ad-hoc comment.
-- One patch per package and platform:
-  `distros/<d>/patch/ros2-<pkg>[.osx|.linux|.win|.unix].patch`. Packages are only built
-  under the new `ros2-<pkg>` names (`package_name_mode: new`); write dependencies in
-  `dependencies.yaml` as `ros2-<pkg>` too.
+- One patch per package and platform: `ros2-<pkg>[.osx|.linux|.win|.unix].patch`, in
+  `shared/patch/` when several distributions need the same fix (no identical copies per
+  distribution), otherwise in `distros/<d>/patch/`. Any patch of a package in
+  `distros/<d>/patch/` hides *all* its shared patches, also those of other platforms:
+  generate the recipes for the target platform and check their `patches:`. Packages are only built
+  under the new `ros2-<pkg>` names (`package_name_mode: new`); write dependency fixes in
+  `pkg_additional_info.yaml` as `ros2-<pkg>` too.
 
 ## Everyday commands
 
 ```bash
-pixi run rs <d> generate-recipes                # vinca -m (recipes in distros/<d>/work/recipes)
+pixi run rs <d> generate-recipes                # for this machine or --platform <p> (recipes in distros/<d>/work/recipes)
 pixi run rs <d> build-one ros2-<pkg>            # one package (preferred for debugging)
 pixi run rs <d> build --continue-on-failure     # everything missing on the channel
 pixi run rs <d> check-patches [--recipe ros2-<pkg>]
 pixi run rs <d> check-deps                      # pin conflicts, before building anything
 pixi run rs <d> gap-report                      # recipes without artifacts and vice versa
+pixi run rs <d> python-audit [--elf]            # per-Python vs built-once recipes against the published packages
 pixi run rs add-package <pkg>... [<d>...]       # select packages (as the bot does)
 pixi run rs check                               # sanity checks (CI)
 ```
@@ -75,6 +83,9 @@ should edit a shared file at a time.
   `build:humble`), then push or re-run the build (adding a label doesn't start one).
   `build:linux` / `build:osx` / `build:win` (or `build:<platform>`) limit the platforms;
   remove them for one full build before merging.
+- GitHub keeps 10 GB of caches per repository and drops the least recently used ones
+  beyond that. For a full rebuild, build one distribution after another with
+  `build:<distro>` labels, and delete a distribution's PR caches once it is green.
 - After a merge, `main.yaml` regenerates the staged build branches
   `buildbranch_<distro>_<platform>`; uploads go to the channel in `distro.yaml`, or to
   the repository variable `ROBOSTACK_UPLOAD_CHANNEL`.

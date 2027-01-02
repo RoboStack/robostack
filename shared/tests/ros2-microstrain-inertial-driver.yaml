@@ -1,0 +1,8 @@
+tests:
+  # The launch files load: the APIs of launch and launch_ros that they use still exist (rolling removes deprecated ones).
+  - script:
+    - ros2 launch microstrain_inertial_driver microstrain_launch.py --show-args
+    - ros2 launch microstrain_inertial_driver microstrain_lifecycle_launch.py --show-args
+    requirements:
+      run:
+        - ros2-ros2launch  # not a run dependency of microstrain_inertial_driver

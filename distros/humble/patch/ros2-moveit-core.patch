@@ -9,3 +9,27 @@ index 66d6e50..3dc67de 100644
 -  system
    thread
  )
+diff --git a/robot_state/src/robot_state.cpp b/robot_state/src/robot_state.cpp
+index 2900084..e835de0 100644
+--- a/robot_state/src/robot_state.cpp
++++ b/robot_state/src/robot_state.cpp
+@@ -45,6 +45,7 @@
+ #include <rclcpp/logging.hpp>
+ #include <rclcpp/time.hpp>
+ #include <tf2_eigen/tf2_eigen.hpp>
++#include <iomanip>
+ #include <cassert>
+ #include <functional>
+ #include <moveit/macros/console_colors.h>
+diff --git a/robot_trajectory/src/robot_trajectory.cpp b/robot_trajectory/src/robot_trajectory.cpp
+index b404e41..57c15fd 100644
+--- a/robot_trajectory/src/robot_trajectory.cpp
++++ b/robot_trajectory/src/robot_trajectory.cpp
+@@ -42,6 +42,7 @@
+ #include <rclcpp/logging.hpp>
+ #include <rclcpp/time.hpp>
+ #include <tf2_eigen/tf2_eigen.hpp>
++#include <iomanip>
+ #include <numeric>
+ #include <optional>
+ 

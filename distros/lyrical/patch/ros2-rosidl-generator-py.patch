@@ -29,7 +29,19 @@ index 2fe245b..24eb493 100644
  )
  target_include_directories(${_target_name_lib}
    PRIVATE
-@@ -257,9 +265,22 @@ if(NOT rosidl_generate_interfaces_SKIP_INSTALL)
+@@ -239,6 +247,11 @@ foreach(_typesupport_impl ${_typesupport_impls})
+     # PYTHON_INSTALL_DIR is defined by ament_cmake_python
+     install(TARGETS ${_target_name}
+       DESTINATION "${PYTHON_INSTALL_DIR}/${PROJECT_NAME}")
++
++    # ament_cmake_python copies ${_output_path} while building the egg-info.
++    # Link the extension into it afterwards: on Windows, copying a file that is
++    # being linked fails with "Permission denied".
++    add_dependencies(${_target_name} ament_cmake_python_build_${PROJECT_NAME}_egg)
+   endif()
+ endforeach()
+ 
+@@ -257,9 +270,22 @@ if(NOT rosidl_generate_interfaces_SKIP_INSTALL)
      LIBRARY DESTINATION lib
      RUNTIME DESTINATION bin)
  

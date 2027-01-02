@@ -1,15 +1,15 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 9bfd3b5..a05ec3e 100644
+index f479205..23656cb 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -180,6 +180,7 @@ add_library(rmf_traffic_ros2 SHARED ${core_lib_srcs})
+@@ -166,6 +166,7 @@ add_library(rmf_traffic_ros2 SHARED ${core_lib_srcs})
  target_link_libraries(rmf_traffic_ros2
    PUBLIC
      rmf_traffic::rmf_traffic
 +    Eigen3::Eigen
      nlohmann_json::nlohmann_json
-     ${rmf_traffic_msgs_LIBRARIES}
-     ${rmf_site_map_msgs_LIBRARIES}
+     ${rmf_traffic_msgs_TARGETS}
+     ${rmf_site_map_msgs_TARGETS}
 diff --git a/cmake/FindLibUUID.cmake b/cmake/FindLibUUID.cmake
 index 9bd1663..f1bccd7 100644
 --- a/cmake/FindLibUUID.cmake

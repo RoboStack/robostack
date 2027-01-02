@@ -1,24 +1,21 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 32172de..702989f 100644
+index eb7de01..0caadfb 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -8,6 +8,15 @@ project(rmf_websocket)
- # standalone Asio 1.33.0, github.com/chriskohlhoff/asio@49fcd034).
- add_compile_definitions(ASIO_STANDALONE)
+@@ -8,6 +8,12 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -Wpedantic")
+ endif()
  
 +if(MSVC)
-+  # MSVC doesn't update __cplusplus to reflect the actual C++ standard
-+  # in use unless told to, so websocketpp's __cplusplus >= 201103L
-+  # feature-detection in common/cpp11.hpp always fails, falling back
-+  # to boost::is_same -- which recent Boost versions no longer provide
-+  # (C2039/C2873 in websocketpp/common/type_traits.hpp).
++  # MSVC doesn't update __cplusplus to the C++ standard in use unless told to, which
++  # makes websocketpp's feature detection fall back to boost::is_same (C2039/C2873)
 +  add_compile_options(/Zc:__cplusplus)
 +endif()
 +
- if(NOT CMAKE_CXX_STANDARD)
-   set(CMAKE_CXX_STANDARD 17)
+ if(POLICY CMP0167)
+   cmake_policy(SET CMP0167 NEW)
  endif()
-@@ -36,6 +45,14 @@ add_library(rmf_websocket SHARED
+@@ -39,6 +45,14 @@ add_library(rmf_websocket SHARED
    src/rmf_websocket/BroadcastServer.cpp
  )
  
@@ -32,8 +29,8 @@ index 32172de..702989f 100644
 +
  target_link_libraries(rmf_websocket
    PUBLIC
-     ${rclcpp_LIBRARIES}
-@@ -87,7 +104,7 @@ install(
+     rclcpp::rclcpp
+@@ -87,7 +101,7 @@ install(
  install(
    TARGETS rmf_websocket
    EXPORT export_rmf_websocket

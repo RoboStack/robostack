@@ -1,0 +1,15 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 563cf01..0239584 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -78,8 +78,8 @@ target_include_directories(rtest_common PUBLIC
+ if(WIN32)
+   MESSAGE ("WINDOWS")
+   target_compile_options(rtest_common PUBLIC
+-    "$<BUILD_INTERFACE:/FI\"${CMAKE_CURRENT_SOURCE_DIR}/include/rtest/includes_mock.hpp\">"
+-    "$<INSTALL_INTERFACE:/FI\"${CMAKE_INSTALL_PREFIX}/include/rtest/includes_mock.hpp\">"
++    "$<BUILD_INTERFACE:/FI${CMAKE_CURRENT_SOURCE_DIR}/include/rtest/includes_mock.hpp>"
++    "$<INSTALL_INTERFACE:/FI${CMAKE_INSTALL_PREFIX}/include/rtest/includes_mock.hpp>"
+   )
+ else()
+   target_compile_options(rtest_common PUBLIC

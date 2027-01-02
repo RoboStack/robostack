@@ -1,0 +1,17 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index cc76d0a..d9e9ff6 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -56,9 +56,10 @@ dev = [
+     { include-group = "types" },
+ ]
+ 
++# hatchling ignores setup.py, which registers the package with ROS
+ [build-system]
+-requires = ["hatchling"]
+-build-backend = "hatchling.build"
++requires = ["setuptools"]
++build-backend = "setuptools.build_meta"
+ 
+ [tool.hatch.build.targets.wheel]
+ packages = ["py_trees_js"]

@@ -1,0 +1,12 @@
+diff --git a/src/rosbag2_py/format_service_info.cpp b/src/rosbag2_py/format_service_info.cpp
+index 096991e..1877e18 100644
+--- a/src/rosbag2_py/format_service_info.cpp
++++ b/src/rosbag2_py/format_service_info.cpp
+@@ -12,6 +12,7 @@
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
+ 
++#include <iomanip>
+ #include <vector>
+ #include <memory>
+ #include <sstream>

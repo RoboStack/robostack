@@ -172,10 +172,31 @@ index bf0fc72..eed53e6 100644
  #include <spdlog/spdlog.h>
  
  #include <iostream>
+diff --git a/src/lidar_packet_handler.h b/src/lidar_packet_handler.h
+index dc29e85..ff13945 100644
+--- a/src/lidar_packet_handler.h
++++ b/src/lidar_packet_handler.h
+@@ -18,6 +18,7 @@
+ #include <rclcpp/rclcpp.hpp>
+ 
+ #include "lock_free_ring_buffer.h"
++#include <iomanip>
+ #include <optional>
+ #include <chrono>
+ #include <mutex>
 diff --git a/src/os_static_transforms_broadcaster.h b/src/os_static_transforms_broadcaster.h
-index 94d50eb..b1e05ce 100644
+index 94d50eb..e1907fe 100644
 --- a/src/os_static_transforms_broadcaster.h
 +++ b/src/os_static_transforms_broadcaster.h
+@@ -8,7 +8,7 @@
+ 
+ #pragma once
+ 
+-#include <tf2_ros/static_transform_broadcaster.h>
++#include <tf2_ros/static_transform_broadcaster.hpp>
+ 
+ namespace ouster_ros {
+ 
 @@ -16,7 +16,7 @@ template <typename NodeT>
  class OusterStaticTransformsBroadcaster {
     public:

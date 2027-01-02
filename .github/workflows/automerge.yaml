@@ -31,10 +31,10 @@ jobs:
           persist-credentials: false
       - name: Disable git auto-maintenance
         run: git config --global maintenance.auto false && git config --global gc.auto 0
-      - uses: prefix-dev/setup-pixi@v0.11.0
+      - uses: prefix-dev/setup-pixi@v0.11.4
         with:
           locked: true  # the lock file must match pixi.toml
-          pixi-version: v0.81.0
+          pixi-version: v0.87.0
           cache-write: false  # saved from main only (pixi-cache.yaml)
       # The merge has to come from the bot (or a PAT): a merge made with the
       # workflow's own token would not trigger the main build workflow.
@@ -79,10 +79,10 @@ jobs:
           persist-credentials: false
       - name: Disable git auto-maintenance
         run: git config --global maintenance.auto false && git config --global gc.auto 0
-      - uses: prefix-dev/setup-pixi@v0.11.0
+      - uses: prefix-dev/setup-pixi@v0.11.4
         with:
           locked: true  # the lock file must match pixi.toml
-          pixi-version: v0.81.0
+          pixi-version: v0.87.0
           cache-write: false  # saved from main only (pixi-cache.yaml)
       # removing the label with this token doesn't start the unlabeled run above, so
       # turn auto-merge off here as well

@@ -60,10 +60,9 @@ PATCH_DIR = REPO_ROOT / "patch"
 
 
 def get_ros_distro() -> str:
-    from vinca.configuration import read_vinca_yaml
-    from vinca.platforms import get_conda_subdir
+    from vinca_config import read_vinca_yaml
 
-    ros_distro = read_vinca_yaml(REPO_ROOT / "vinca.yaml", get_conda_subdir()).get("ros_distro")
+    ros_distro = read_vinca_yaml(REPO_ROOT / "vinca.yaml").get("ros_distro")
     if not ros_distro:
         print("Could not find 'ros_distro:' in vinca.yaml", file=sys.stderr)
         sys.exit(2)

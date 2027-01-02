@@ -84,10 +84,10 @@ jobs:
       # (e.g. vinca's), which breaks every later run restoring that cache
       - name: Disable git auto-maintenance
         run: git config --global maintenance.auto false && git config --global gc.auto 0 && git config --global core.longpaths true
-      - uses: prefix-dev/setup-pixi@v0.11.0
+      - uses: prefix-dev/setup-pixi@v0.11.4
         with:
           locked: true  # the lock file must match pixi.toml
-          pixi-version: v0.81.0
+          pixi-version: v0.87.0
           cache-write: false  # saved by pixi-cache.yaml
       - name: Generate and push the build branch
         env:
@@ -107,7 +107,7 @@ jobs:
           # vinca fetches package.xml files from GitHub; retry on network errors
           retry() { for attempt in 1 2 3; do "$@" && return 0; echo "attempt ${attempt} failed: $*" >&2; sleep 15; done; return 1; }
           retry pixi run -v rs "$DISTRO" generate-recipes --platform "$PLATFORM"
-          # everything already built: no workflow to generate (vinca-gha takes minutes)
+          # everything already built: no workflow to generate
           if ! compgen -G "distros/$DISTRO/work/recipes/*/recipe.yaml" > /dev/null; then
             echo "$DISTRO $PLATFORM: nothing to build"
             exit 0

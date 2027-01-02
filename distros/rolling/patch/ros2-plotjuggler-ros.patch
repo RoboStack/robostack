@@ -26,6 +26,21 @@ index ddd45be..cb60258 100644
  
  
      return std::make_shared<GenericPublisher>(node.get_node_base_interface().get(), topic_name, *type_support);
+diff --git a/src/TopicPublisherROS2/publisher_ros2.h b/src/TopicPublisherROS2/publisher_ros2.h
+index 74ed0c6..64ea5eb 100644
+--- a/src/TopicPublisherROS2/publisher_ros2.h
++++ b/src/TopicPublisherROS2/publisher_ros2.h
+@@ -11,8 +11,8 @@
+ #include <rosbag2_storage/serialized_bag_message.hpp>
+ #include <rosbag2_storage/storage_options.hpp>
+ 
+-#include <tf2_ros/transform_broadcaster.h>
+-#include <tf2_ros/static_transform_broadcaster.h>
++#include <tf2_ros/transform_broadcaster.hpp>
++#include <tf2_ros/static_transform_broadcaster.hpp>
+ 
+ #include <PlotJuggler/statepublisher_base.h>
+ #include "ros_parsers/ros2_parser.h"
 diff --git a/src/ros_parsers/ros2_parser.cpp b/src/ros_parsers/ros2_parser.cpp
 index d182575..4cdde67 100644
 --- a/src/ros_parsers/ros2_parser.cpp

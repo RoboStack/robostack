@@ -1,0 +1,8 @@
+tests:
+  # The modules import: the rclpy APIs they use still exist (rolling removes deprecated ones).
+  - python:
+      imports:
+        - rosbridge_server
+        - rosbridge_server.client_manager
+        - rosbridge_server.websocket_handler
+      pip_check: false

@@ -6,5 +6,6 @@ tests:
         - cmake-package-check
         - ${{ compiler('c') }}
         - ${{ compiler('cxx') }}
+        - ${{ stdlib('c') }}
         # workaround for https://github.com/ros-controls/ros2_controllers/pull/1463
         - ros2-generate-parameter-library

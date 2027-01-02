@@ -1,8 +1,8 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 5c08a64..b94a7f1 100644
+index 1de0363..f0205bb 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -94,7 +94,7 @@ target_sources(clang_tidy_findable PRIVATE src/clang_tidy_findable.cpp)
+@@ -96,7 +96,7 @@ target_sources(clang_tidy_findable PRIVATE src/clang_tidy_findable.cpp)
  target_link_libraries(clang_tidy_findable PRIVATE ${PROJECT_NAME}
                                                    beluga_compile_options)
  
@@ -24,51 +24,55 @@ index c7ebd13..170738c 100644
      typename MeanFn = detail::default_weighted_mean_fn,
      typename ResidualFn = std::minus<TransformedT>>
  auto unscented_transform(
-diff --git a/include/beluga/policies/on_motion.hpp b/include/beluga/policies/on_motion.hpp
-index 9d7ad43..5cb6d95 100644
---- a/include/beluga/policies/on_motion.hpp
-+++ b/include/beluga/policies/on_motion.hpp
-@@ -15,7 +15,7 @@
- #ifndef BELUGA_POLICIES_ON_MOTION_HPP
- #define BELUGA_POLICIES_ON_MOTION_HPP
- 
--#include <Eigen/src/Geometry/AngleAxis.h>
-+#include <Eigen/Geometry>
- #include <beluga/policies/policy.hpp>
- #include <sophus/se2.hpp>
+diff --git a/include/beluga/sensor/bearing_sensor_model.hpp b/include/beluga/sensor/bearing_sensor_model.hpp
+index 284ae09..6fdc68d 100644
+--- a/include/beluga/sensor/bearing_sensor_model.hpp
++++ b/include/beluga/sensor/bearing_sensor_model.hpp
+@@ -23,6 +23,7 @@
  #include <sophus/se3.hpp>
-@@ -119,12 +119,13 @@ struct on_motion_policy : public on_motion_policy_base<Pose> {
  
-   /// Return true if motion has been detected.
-   constexpr bool operator()(const Pose& pose) {
--    if (!latest_pose_) {
-+    if (!has_latest_pose_) {
-       latest_pose_ = pose;
-+      has_latest_pose_ = true;
-       return true;
-     }
+ // standard library
++#include <numeric>
+ #include <cmath>
+ #include <random>
+ #include <utility>
+diff --git a/include/beluga/sensor/landmark_sensor_model.hpp b/include/beluga/sensor/landmark_sensor_model.hpp
+index f7694ba..0d80842 100644
+--- a/include/beluga/sensor/landmark_sensor_model.hpp
++++ b/include/beluga/sensor/landmark_sensor_model.hpp
+@@ -23,6 +23,7 @@
+ #include <sophus/so2.hpp>
  
--    const bool moved = (*this)(*latest_pose_, pose);
-+    const bool moved = (*this)(latest_pose_, pose);
-     if (moved) {
-       latest_pose_ = pose;
-     }
-@@ -133,7 +134,9 @@ struct on_motion_policy : public on_motion_policy_base<Pose> {
-   }
+ // standard library
++#include <numeric>
+ #include <cmath>
+ #include <random>
+ #include <vector>
+diff --git a/include/beluga/sensor/likelihood_field_model.hpp b/include/beluga/sensor/likelihood_field_model.hpp
+index 083dfd4..21240c3 100644
+--- a/include/beluga/sensor/likelihood_field_model.hpp
++++ b/include/beluga/sensor/likelihood_field_model.hpp
+@@ -15,6 +15,7 @@
+ #ifndef BELUGA_SENSOR_LIKELIHOOD_FIELD_MODEL_HPP
+ #define BELUGA_SENSOR_LIKELIHOOD_FIELD_MODEL_HPP
  
-  private:
--  std::optional<Pose> latest_pose_;  ///< The latest pose for motion comparison.
-+  // a flag instead of std::optional<Pose>: GCC 15 fails to instantiate std::optional<Sophus::SE3>
-+  bool has_latest_pose_{false};  ///< Whether latest_pose_ holds a pose.
-+  Pose latest_pose_{};           ///< The latest pose for motion comparison.
- };
- 
- /// Implementation detail for the on_motion_fn object.
++#include <numeric>
+ #include <algorithm>
+ #include <beluga/sensor/likelihood_field_model_base.hpp>
+ #include <cmath>
 diff --git a/include/beluga/sensor/ndt_sensor_model.hpp b/include/beluga/sensor/ndt_sensor_model.hpp
-index 21d4d6f..35aff49 100644
+index 21d4d6f..75bbf0a 100644
 --- a/include/beluga/sensor/ndt_sensor_model.hpp
 +++ b/include/beluga/sensor/ndt_sensor_model.hpp
-@@ -271,7 +271,7 @@ NDTMapRepresentationT load_from_hdf5(const std::filesystem::path& path_to_hdf5_f
+@@ -21,6 +21,7 @@
+ 
+ #else
+ 
++#include <numeric>
+ #include <cassert>
+ #include <cstdint>
+ #include <filesystem>
+@@ -271,7 +272,7 @@ NDTMapRepresentationT load_from_hdf5(const std::filesystem::path& path_to_hdf5_f
      throw std::invalid_argument(ss.str());
    }
  

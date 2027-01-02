@@ -4,15 +4,17 @@
 # distribution that sets conda_forge_pinning_version / conda_forge_migrations in its
 # distro.yaml uses those instead; all distributions are on this one (#54).
 # Updated by `robostack-bot update-conda-forge-pinning`.
-conda_forge_pinning_version: 2026.10.09.13.11.31
+conda_forge_pinning_version: 2026.12.25.10.09.33
 migrations:
-  - elfutils0196
-  - giflib6
+  - absl_grpc_proto_26Q4
+  - geos3151
   - go_macos
   - gsl28
   - gstreamer128
   - hdf52
+  - icu79
   - libboost190
   - libhwloc2150
-  - proj99
+  - libopencv510
   - urdfdom6
+  - zstd16

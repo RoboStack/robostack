@@ -1,13 +1,3 @@
-From bcca437c62737b7d8198484540f6c9a4e1eaafd4 Mon Sep 17 00:00:00 2001
-From: Esteve Fernandez <esteve.fernandez@bonsairobotics.ai>
-Date: Mon, 11 May 2026 14:35:28 +0100
-Subject: [PATCH] fix(ouster_ros): use brace init for major/minor to avoid sysmacros.h collision
-
-Signed-off-by: Esteve Fernandez <esteve.fernandez@bonsairobotics.ai>
----
- ouster-sdk/ouster_client/include/ouster/version.h | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
 diff --git a/ouster-sdk/ouster_client/include/ouster/version.h b/ouster-sdk/ouster_client/include/ouster/version.h
 index 7867e3a..ef4539f 100644
 --- a/ouster-sdk/ouster_client/include/ouster/version.h
@@ -21,6 +11,15 @@ index 7867e3a..ef4539f 100644
  
      /**
       * Return the version as a string formatted as
--- 
-2.54.0
-
+diff --git a/src/lidar_packet_handler.h b/src/lidar_packet_handler.h
+index dc29e85..ff13945 100644
+--- a/src/lidar_packet_handler.h
++++ b/src/lidar_packet_handler.h
+@@ -18,6 +18,7 @@
+ #include <rclcpp/rclcpp.hpp>
+ 
+ #include "lock_free_ring_buffer.h"
++#include <iomanip>
+ #include <optional>
+ #include <chrono>
+ #include <mutex>

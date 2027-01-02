@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 0f754ff..5250bf0 100644
+index 0f754ff..66a7493 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -483,7 +483,7 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${g2o_C_FLAGS}")
@@ -11,6 +11,12 @@ index 0f754ff..5250bf0 100644
  if (TARGET Eigen3::Eigen)
    set(G2O_EIGEN3_EIGEN_TARGET Eigen3::Eigen)
  else()
+@@ -551,3 +551,5 @@ endif()
+ 
+ # Include the subdirectories
+ add_subdirectory(g2o)
++
++install(FILES package.xml DESTINATION share/libg2o)
 diff --git a/g2o/examples/sphere/create_sphere.cpp b/g2o/examples/sphere/create_sphere.cpp
 index 0f48f1a..f83e5e0 100644
 --- a/g2o/examples/sphere/create_sphere.cpp

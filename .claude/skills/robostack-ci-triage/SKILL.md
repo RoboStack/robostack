@@ -58,7 +58,7 @@ grep -nE "× error|error:|CMake Error|undefined reference|error C[0-9]{4}|error 
 | Windows `The CXX compiler identification is unknown`, MSB4018 `IndexOutOfRangeException` in FileTracker | MSBuild 18 with an empty `LocalApplicationData` because rattler-build's strict env isolation sets `USERPROFILE` to the work dir; build with `--env-isolation conda-build` (RoboStack/robostack#255) |
 | missing enum / symbol from a conda-forge library | the library's version is pinned or overridden too old (check `override_version` in `pkg_additional_info.yaml` and `shared/pinning/`) |
 | gtest / test code in a library build fails | tests are built although they're not run; guard them with `BUILD_TESTING` / an option in a patch, or fix the test |
-| Linux/macOS job ends near 6 h without a package error | `tools/ci_build.py` stopped before the job limit and saved the cache; the next run continues from there. Not a failure to fix |
+| `Stopping build (exit 124)` (Linux/macOS) or `timed out after 340 minutes` (Windows), without a package error | the time limit, not a failure to fix. Once the whole run has finished, `gh run rerun <run> -R RoboStack/robostack --failed` continues from the saved cache |
 
 For a CMake configure failure on Windows, the `CMakeConfigureLog.yaml` /
 `CMakeError.log` of the work dir has the real reason; the console log only says that
@@ -80,7 +80,9 @@ Before pushing, check step 1:
 - `build:<platform>` / `build:<d>` labels limit what the next run builds; adding a
   label doesn't start a run.
 - After cancelling a run, wait a few minutes for its cache-save step before starting
-  another one.
+  another one. The step reports success even when GitHub refused the cache (the log says
+  `Failed to save`), so check that it exists before pushing:
+  `gh api "repos/RoboStack/robostack/actions/caches?per_page=100" --jq '.actions_caches[].key'`.
 - If a package that was already built in the PR changes without a new build number
   (e.g. its patch changed after it succeeded), evict it: `evict_cache` in
   `distros/<d>/ci.yaml`.

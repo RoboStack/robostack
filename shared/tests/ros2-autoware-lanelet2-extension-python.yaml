@@ -1,0 +1,9 @@
+tests:
+  # The modules import: they need the file ending Python expects and must not link to libpython on macOS.
+  - python:
+      imports:
+        - autoware_lanelet2_extension_python.projection
+        - autoware_lanelet2_extension_python.regulatory_elements
+        - autoware_lanelet2_extension_python.utility
+        - autoware_lanelet2_extension_python.utility.query
+      pip_check: false

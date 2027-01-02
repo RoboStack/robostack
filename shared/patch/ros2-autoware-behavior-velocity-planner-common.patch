@@ -1,0 +1,12 @@
+diff --git a/include/autoware/behavior_velocity_planner_common/experimental/scene_module_interface.hpp b/include/autoware/behavior_velocity_planner_common/experimental/scene_module_interface.hpp
+index 53d5adc..be6b866 100644
+--- a/include/autoware/behavior_velocity_planner_common/experimental/scene_module_interface.hpp
++++ b/include/autoware/behavior_velocity_planner_common/experimental/scene_module_interface.hpp
+@@ -24,6 +24,7 @@
+ #include <autoware_utils_debug/debug_publisher.hpp>
+ #include <autoware_utils_rclcpp/parameter.hpp>
+ 
++#include <iomanip>
+ #include <memory>
+ #include <set>
+ #include <string>

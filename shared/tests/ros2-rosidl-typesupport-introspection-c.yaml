@@ -7,3 +7,4 @@ tests:
         - cmake-package-check
         - ${{ compiler('c') }}
         - ${{ compiler('cxx') }}
+        - ${{ stdlib('c') }}

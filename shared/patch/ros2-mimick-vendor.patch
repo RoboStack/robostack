@@ -1,0 +1,16 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index dc2d121..5145f9e 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -4,6 +4,11 @@ project(mimick_vendor)
+ find_package(ament_cmake REQUIRED)
+ find_package(ament_cmake_vendor_package REQUIRED)
+ 
++# mimick's tests build with -pedantic -Werror; clang 22 reports __COUNTER__ as an extension
++if(CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT MSVC AND CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL 22)
++  string(APPEND CMAKE_C_FLAGS " -Wno-error=c2y-extensions")
++endif()
++
+ ament_vendor(mimick_vendor
+   VCS_URL https://github.com/ros2/Mimick.git
+   VCS_VERSION 1e138b0e13da99278453dc96af954890d9f48348

@@ -1,0 +1,12 @@
+diff --git a/tools/pointcloud_to_pcd.cpp b/tools/pointcloud_to_pcd.cpp
+index 81e2424..d22f2e1 100644
+--- a/tools/pointcloud_to_pcd.cpp
++++ b/tools/pointcloud_to_pcd.cpp
+@@ -43,6 +43,7 @@ Cloud Data) file format.
+ 
+ **/
+ 
++#include <iomanip>
+ #include <pcl/common/io.h>
+ #include <pcl/io/pcd_io.h>
+ #include <pcl/point_types.h>

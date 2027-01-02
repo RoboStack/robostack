@@ -1,0 +1,24 @@
+diff --git a/src/filter_base.cpp b/src/filter_base.cpp
+index 1853ac6..494ef2b 100644
+--- a/src/filter_base.cpp
++++ b/src/filter_base.cpp
+@@ -32,6 +32,7 @@
+  */
+ #include "robot_localization/filter_base.hpp"
+ 
++#include <iomanip>
+ #include <algorithm>
+ #include <ostream>
+ #include <vector>
+diff --git a/src/ros_filter.cpp b/src/ros_filter.cpp
+index 61b0fe8..0be0aca 100644
+--- a/src/ros_filter.cpp
++++ b/src/ros_filter.cpp
+@@ -31,6 +31,7 @@
+  */
+ #include "robot_localization/ros_filter.hpp"
+ 
++#include <numeric>
+ #include <algorithm>
+ #include <chrono>
+ #include <cmath>

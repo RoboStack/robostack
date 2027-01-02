@@ -1,8 +1,20 @@
+diff --git a/src/container.cpp b/src/container.cpp
+index 78efe75..584f321 100644
+--- a/src/container.cpp
++++ b/src/container.cpp
+@@ -44,6 +44,7 @@
+ #include <rclcpp/logger.hpp>
+ #include <rclcpp/logging.hpp>
+ 
++#include <iomanip>
+ #include <memory>
+ #include <iostream>
+ #include <algorithm>
 diff --git a/src/properties.cpp b/src/properties.cpp
-index 83a6385..f351929 100644
+index 8c001de..6fd0217 100644
 --- a/src/properties.cpp
 +++ b/src/properties.cpp
-@@ -36,6 +36,7 @@
+@@ -38,6 +38,7 @@
  
  #include <moveit/task_constructor/properties.h>
  #include <moveit/task_constructor/fmt_p.h>

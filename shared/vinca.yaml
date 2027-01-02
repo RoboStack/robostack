@@ -18,8 +18,8 @@ mutex_package:
   upper_bound: "x.x"
 
 # pixi used by the generated build workflows; keep in sync with .github/workflows.
-setup_pixi_version: "0.11.0"
-pixi_version: "0.81.0"
+setup_pixi_version: "0.11.4"
+pixi_version: "0.87.0"
 
 packages_select_by_deps:
   - ackermann_msgs
@@ -487,7 +487,6 @@ packages_select_by_deps:
       - plansys2_problem_expert
       - plansys2_support_py
       - plansys2_terminal
-      - plansys2_tests
       - plansys2_tools
       - proto2ros
       - quaternion_operation
@@ -508,6 +507,7 @@ packages_select_by_deps:
       - ros2_medkit_sovd_service_interface
       - ros2_medkit_topic_beacon
       - ros2_socketcan # Depends on socketcan
+      - ros_image_to_qimage  # for rqt_image_overlay (an additional recipe in rolling, which isn't pulled in)
       - rot_conv
       - rqt_image_overlay
       - septentrio_gnss_driver

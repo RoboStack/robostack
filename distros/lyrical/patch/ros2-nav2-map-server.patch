@@ -1,8 +1,8 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 52ff964..69bb6b5 100644
+index d01d5d2..1f0b2bc 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -23,7 +23,9 @@ find_package(yaml_cpp_vendor REQUIRED)
+@@ -22,7 +22,9 @@ find_package(yaml_cpp_vendor REQUIRED)
  find_package(yaml-cpp REQUIRED)
  find_package(Eigen3 REQUIRED)
  
@@ -13,7 +13,7 @@ index 52ff964..69bb6b5 100644
    find_package(PkgConfig REQUIRED)
    pkg_search_module(UUID REQUIRED uuid)
  endif()
-@@ -96,6 +98,9 @@ target_link_libraries(${library_name} PRIVATE
+@@ -95,6 +97,9 @@ target_link_libraries(${library_name} PRIVATE
  add_library(${vo_library_name} SHARED
    src/vo_server/vector_object_shapes.cpp
    src/vo_server/vector_object_server.cpp)
@@ -155,7 +155,7 @@ index 0000000..8f67f9f
 +
 +#endif  // NAV2_MAP_SERVER__UUID_HPP_
 diff --git a/include/nav2_map_server/vector_object_utils.hpp b/include/nav2_map_server/vector_object_utils.hpp
-index 19bbdb6..3b27189 100644
+index 26672d1..dc6d5a3 100644
 --- a/include/nav2_map_server/vector_object_utils.hpp
 +++ b/include/nav2_map_server/vector_object_utils.hpp
 @@ -15,7 +15,6 @@
@@ -166,7 +166,7 @@ index 19bbdb6..3b27189 100644
  #include <stdexcept>
  #include <string>
  
-@@ -25,24 +24,11 @@
+@@ -24,24 +23,11 @@
  #include "nav2_ros_common/lifecycle_node.hpp"
  #include "nav2_ros_common/node_utils.hpp"
  #include "nav2_util/occ_grid_values.hpp"
@@ -192,6 +192,18 @@ index 19bbdb6..3b27189 100644
  // ---------- Working with shapes' overlays ----------
  
  /// @brief Type of overlay between different vector objects and map
+diff --git a/src/map_io.cpp b/src/map_io.cpp
+index 692aa54..765cd28 100644
+--- a/src/map_io.cpp
++++ b/src/map_io.cpp
+@@ -41,6 +41,7 @@
+ 
+ #include <Eigen/Dense>
+ 
++#include <iomanip>
+ #include <array>
+ #include <cmath>
+ #include <iostream>
 diff --git a/src/vo_server/vector_object_shapes.cpp b/src/vo_server/vector_object_shapes.cpp
 index 7ba886f..8bab809 100644
 --- a/src/vo_server/vector_object_shapes.cpp

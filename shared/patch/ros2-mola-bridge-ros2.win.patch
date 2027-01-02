@@ -1,15 +1,40 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 1002ccf..fc37b9a 100644
+index 511c4f6..b115aea 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -85,6 +85,10 @@ mola_add_library(
- # Same for mrpt_libros_bridge
- mola_version_to_hexadecimal(mrpt_libros_bridge_VERSION_HEX ${mrpt_libros_bridge_VERSION})
- target_compile_definitions(${PROJECT_NAME} PRIVATE MRPT_ROS2_BRIDGE_VERSION=${mrpt_libros_bridge_VERSION_HEX})
+@@ -12,6 +12,12 @@ cmake_minimum_required(VERSION 3.22...3.31)  # Ubuntu 22.04+
+ 
+ # Tell CMake we'll use C++ for use in its tests/flags
+ project(mola_bridge_ros2 LANGUAGES CXX)
++if(MSVC)
++  # RoboStack: with mola_common's /std:c++latest, CMake >= 4.5 builds the std module for
++  # the C++20 targets, with mrpt's /std:c++17 that breaks it; no modules are used
++  set(CMAKE_CXX_MODULE_STD OFF)
++  set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
++endif()
+ 
+ # find dependencies:
+ find_package(mrpt_maps REQUIRED)
+@@ -50,6 +56,11 @@ mola_find_package_or_return(mrpt_nav_interfaces)
+ # define lib:
+ file(GLOB_RECURSE LIB_SRCS src/*.cpp src/*.h)
+ file(GLOB_RECURSE LIB_PUBLIC_HDRS include/*.h)
++if(MSVC)
++  # RoboStack: rclcpp needs C++20 since rolling; source options come after mrpt's /std:c++17
++  set_source_files_properties(${LIB_SRCS}
++    PROPERTIES COMPILE_OPTIONS /std:c++20)
++endif()
+ 
+ # Make sure workspace mrpt_libros_bridge include comes before Jazzy's includes
+ # to avoid picking up mrpt2 ros2bridge headers from the system install.
+@@ -85,6 +96,10 @@ mola_add_library(
+ )
+ 
+ message(STATUS "Found: mrpt_libros_bridge_VERSION: ${mrpt_libros_bridge_VERSION}")
 +if(MSVC)
 +  # error C1128: number of sections exceeded object file format limit
 +  target_compile_options(${PROJECT_NAME} PRIVATE /bigobj)
 +endif()
- message(STATUS "Found: mrpt_libros_bridge_VERSION: ${mrpt_libros_bridge_VERSION} (${mrpt_libros_bridge_VERSION_HEX})")
  
  if (gps_msgs_FOUND)
+   target_compile_definitions(${PROJECT_NAME} PRIVATE HAS_GPS_MSGS)

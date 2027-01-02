@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index c30e112..0893ff9 100644
+index b6eb588..ebb403b 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -36,11 +36,14 @@ option(USE_LIFECYCLE_NODE "Enable lifecycle nodes (ON/OFF)" OFF)
@@ -31,3 +31,18 @@ index c30e112..0893ff9 100644
  endif()
  if(NOT realsense2_FOUND)
      message(FATAL_ERROR "\n\n RealSense SDK 2.0 is missing, please install it from https://github.com/realsenseai/librealsense/releases\n\n")
+diff --git a/include/base_realsense_node.h b/include/base_realsense_node.h
+index 2b2adff..aed88e5 100755
+--- a/include/base_realsense_node.h
++++ b/include/base_realsense_node.h
+@@ -55,8 +55,8 @@
+ #include <tf2/LinearMath/Quaternion.hpp>
+ #endif
+ 
+-#include <tf2_ros/transform_broadcaster.h>
+-#include <tf2_ros/static_transform_broadcaster.h>
++#include <tf2_ros/transform_broadcaster.hpp>
++#include <tf2_ros/static_transform_broadcaster.hpp>
+ #include <eigen3/Eigen/Geometry>
+ #include <condition_variable>
+ 

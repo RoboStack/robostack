@@ -1,0 +1,35 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index add0982..413821b 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -37,7 +37,7 @@ include_directories(
+   include
+ )
+ 
+-add_library(${PROJECT_NAME}_lib
++add_library(${PROJECT_NAME}_lib STATIC
+   "src/devices/motor_power.cpp"
+   "src/devices/sound.cpp"
+   "src/devices/reset.cpp"
+diff --git a/include/turtlebot3_node/control_table.hpp b/include/turtlebot3_node/control_table.hpp
+index 35e7e42..f721b90 100644
+--- a/include/turtlebot3_node/control_table.hpp
++++ b/include/turtlebot3_node/control_table.hpp
+@@ -37,7 +37,7 @@ typedef struct
+   uint8_t rw;
+ } ControlItem;
+ 
+-typedef struct
++struct ControlTable
+ {
+   ControlItem model_number = {0, EEPROM, 2, READ};
+   ControlItem model_information = {2, EEPROM, 4, READ};
+@@ -105,7 +105,7 @@ typedef struct
+ 
+   ControlItem profile_acceleration_left = {174, RAM, 4, READ_WRITE};
+   ControlItem profile_acceleration_right = {178, RAM, 4, READ_WRITE};
+-} ControlTable;
++};
+ 
+ const ControlTable extern_control_table;
+ }  // namespace turtlebot3

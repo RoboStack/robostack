@@ -1,7 +1,16 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 5febf7d..308eca6 100644
+index 5febf7d..0dd201b 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
+@@ -68,7 +68,7 @@ if (CMAKE_BUILD_TYPE STREQUAL "")
+   add_definitions(-O3)
+ endif()
+ 
+-add_definitions(-std=c++17)
++add_definitions(-std=c++20)
+ add_compile_options(-Wall)
+ 
+ #========================
 @@ -188,11 +188,11 @@ endif(roscpp_FOUND)
  #Ros2#
  if(rclcpp_FOUND)

@@ -1,0 +1,15 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index c25fa74..634c910 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -12,6 +12,10 @@ cmake_minimum_required(VERSION 3.22...3.31)  # Ubuntu 22.04+
+ 
+ # Tell CMake we'll use C++ for use in its tests/flags
+ project(mola_input_rosbag2 LANGUAGES CXX)
++if(MSVC)
++  # RoboStack: no modules are used. This version needs nothing else of the shared patch
++  set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
++endif()
+ 
+ # MOLA CMake scripts: "mola_xxx()"
+ find_package(mola_common REQUIRED)
