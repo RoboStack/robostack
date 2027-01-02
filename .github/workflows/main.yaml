@@ -151,7 +151,7 @@ jobs:
           if [ "$PUSH" == "true" ]; then
             git add -f . ':!.pixi' ':!pr-packages' ':!earlier'
             git commit -qm "Build files for $DISTRO $PLATFORM $(date '+%Y-%m-%d-%H%M')"
-            git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$BUILD_BRANCH" --force
+            git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BUILD_BRANCH" --force
             if [ -n "$PR_HEAD" ]; then  # until the build branch's run reports the result
               GH_TOKEN=$GITHUB_TOKEN gh api "repos/$GITHUB_REPOSITORY/statuses/$PR_HEAD" -f context="staged $DISTRO $PLATFORM" -f state=pending
             fi
