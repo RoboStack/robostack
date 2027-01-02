@@ -1,0 +1,239 @@
+diff --git a/rosidl_typesupport_microxrcedds_cpp/cmake/rosidl_typesupport_microxrcedds_cpp_generate_interfaces.cmake b/rosidl_typesupport_microxrcedds_cpp/cmake/rosidl_typesupport_microxrcedds_cpp_generate_interfaces.cmake
+index f934c83..4976ede 100644
+--- a/rosidl_typesupport_microxrcedds_cpp/cmake/rosidl_typesupport_microxrcedds_cpp_generate_interfaces.cmake
++++ b/rosidl_typesupport_microxrcedds_cpp/cmake/rosidl_typesupport_microxrcedds_cpp_generate_interfaces.cmake
+@@ -164,6 +164,7 @@ endforeach()
+ 
+ target_link_libraries(
+   ${rosidl_generate_interfaces_TARGET}${_target_suffix}
++  ${rosidl_generate_interfaces_TARGET}__rosidl_generator_c
+   ${rosidl_generate_interfaces_TARGET}__rosidl_generator_cpp
+   microcdr
+   )
+diff --git a/rosidl_typesupport_microxrcedds_cpp/resource/idl__rosidl_typesupport_microxrcedds_cpp.hpp.em b/rosidl_typesupport_microxrcedds_cpp/resource/idl__rosidl_typesupport_microxrcedds_cpp.hpp.em
+index 674e068..d033dcb 100644
+--- a/rosidl_typesupport_microxrcedds_cpp/resource/idl__rosidl_typesupport_microxrcedds_cpp.hpp.em
++++ b/rosidl_typesupport_microxrcedds_cpp/resource/idl__rosidl_typesupport_microxrcedds_cpp.hpp.em
+@@ -12,7 +12,7 @@
+ @#######################################################################
+ @
+ @{
+-from rosidl_cmake import convert_camel_case_to_lower_case_underscore
++from rosidl_pycommon import convert_camel_case_to_lower_case_underscore
+ include_parts = [package_name] + list(interface_path.parents[0].parts) + \
+     [convert_camel_case_to_lower_case_underscore(interface_path.stem)]
+ header_guard_variable = '__'.join([x.upper() for x in include_parts]) + \
+diff --git a/rosidl_typesupport_microxrcedds_cpp/resource/idl__type_support_cpp.cpp.em b/rosidl_typesupport_microxrcedds_cpp/resource/idl__type_support_cpp.cpp.em
+index e3500f9..121e873 100644
+--- a/rosidl_typesupport_microxrcedds_cpp/resource/idl__type_support_cpp.cpp.em
++++ b/rosidl_typesupport_microxrcedds_cpp/resource/idl__type_support_cpp.cpp.em
+@@ -12,7 +12,7 @@
+ @#######################################################################
+ @
+ @{
+-from rosidl_cmake import convert_camel_case_to_lower_case_underscore
++from rosidl_pycommon import convert_camel_case_to_lower_case_underscore
+ include_parts = [package_name] + list(interface_path.parents[0].parts) + [
+     'detail', convert_camel_case_to_lower_case_underscore(interface_path.stem)]
+ include_base = '/'.join(include_parts)
+diff --git a/rosidl_typesupport_microxrcedds_cpp/resource/msg__rosidl_typesupport_microxrcedds_cpp.hpp.em b/rosidl_typesupport_microxrcedds_cpp/resource/msg__rosidl_typesupport_microxrcedds_cpp.hpp.em
+index 7f24dbb..9d3a70d 100644
+--- a/rosidl_typesupport_microxrcedds_cpp/resource/msg__rosidl_typesupport_microxrcedds_cpp.hpp.em
++++ b/rosidl_typesupport_microxrcedds_cpp/resource/msg__rosidl_typesupport_microxrcedds_cpp.hpp.em
+@@ -1,6 +1,6 @@
+ @# Included from rosidl_typesupport_microxrcedds_cpp/resource/idl__rosidl_typesupport_microxrcedds_cpp.hpp.em
+ @{
+-from rosidl_cmake import convert_camel_case_to_lower_case_underscore
++from rosidl_pycommon import convert_camel_case_to_lower_case_underscore
+ 
+ include_parts = [package_name] + list(interface_path.parents[0].parts) + [
+     'detail', convert_camel_case_to_lower_case_underscore(interface_path.stem)]
+diff --git a/rosidl_typesupport_microxrcedds_cpp/resource/msg__type_support_cpp.cpp.em b/rosidl_typesupport_microxrcedds_cpp/resource/msg__type_support_cpp.cpp.em
+index 9e50981..9ec5e73 100644
+--- a/rosidl_typesupport_microxrcedds_cpp/resource/msg__type_support_cpp.cpp.em
++++ b/rosidl_typesupport_microxrcedds_cpp/resource/msg__type_support_cpp.cpp.em
+@@ -1,5 +1,9 @@
+ @# Included from rosidl_typesupport_microxrcedds_cpp/resource/idl__type_support.cpp.em
+ @{
++from rosidl_generator_c import idl_structure_type_to_c_typename
++from rosidl_generator_type_description import GET_DESCRIPTION_FUNC
++from rosidl_generator_type_description import GET_HASH_FUNC
++from rosidl_generator_type_description import GET_SOURCES_FUNC
+ from rosidl_parser.definition import AbstractGenericString
+ from rosidl_parser.definition import AbstractNestedType
+ from rosidl_parser.definition import AbstractSequence
+@@ -11,6 +15,10 @@ from rosidl_parser.definition import BasicType
+ from rosidl_parser.definition import BoundedSequence
+ from rosidl_parser.definition import UnboundedSequence
+ from rosidl_parser.definition import NamespacedType
++from rosidl_pycommon import convert_camel_case_to_lower_case_underscore
++
++functions_header = '/'.join([package_name, *interface_path.parents[0].parts, 'detail',
++    convert_camel_case_to_lower_case_underscore(interface_path.stem)]) + '__functions.h'
+ 
+ header_files = [
+     'limits',
+@@ -23,6 +31,7 @@ header_files = [
+     'rosidl_typesupport_microxrcedds_c/message_type_support.h',
+     'rosidl_typesupport_microxrcedds_cpp/message_type_support_decl.hpp',
+     'ucdr/microcdr.h',
++    functions_header,
+ ]
+ 
+ def get_suffix(typename):
+@@ -210,8 +219,18 @@ cdr_deserialize(
+ @[      end if]@
+ @[    elif isinstance(member.type, AbstractSequence)]@
+ @[      if isinstance(member.type.value_type, BasicType)]@
+-    uint32_t size;
+-    const size_t capacity = ros_message.@(member.name).capacity();
++    // Make room for the incoming elements first: ucdr does not grow the vector.
++    uint32_t size = 0;
++    ucdrBuffer peek = *cdr;
++    if (!ucdr_deserialize_uint32_t(&peek, &size) || size > ucdr_buffer_remaining(&peek)) {
++      return false;
++    }
++@[        if isinstance(member.type, BoundedSequence)]@
++    if (size > @(member.type.maximum_size)) {
++      return false;
++    }
++@[        end if]@
++    const size_t capacity = size;
+     ros_message.@(member.name).resize(capacity);
+ @[        if member.type.value_type.typename == 'boolean']@
+ @[          if isinstance(member.type, BoundedSequence)]@
+@@ -229,7 +248,7 @@ cdr_deserialize(
+     delete[] temp;
+ @[          end if]@
+ @[        else]@
+-    rv = ucdr_deserialize_sequence_@(get_suffix(member.type.value_type.typename))(cdr, &ros_message.@(member.name)[0], capacity, &size);
++    rv = ucdr_deserialize_sequence_@(get_suffix(member.type.value_type.typename))(cdr, ros_message.@(member.name).data(), capacity, &size);
+ @[        end if]@
+     if (rv) {
+       ros_message.@(member.name).resize(size);
+@@ -238,26 +257,28 @@ cdr_deserialize(
+     uint32_t size;
+     rv = ucdr_deserialize_uint32_t(cdr, &size);
+ 
+-    if (size > ros_message.@(member.name).capacity()) {
+-      ros_message.@(member.name).resize(size);
+-    } else {
+-      ros_message.@(member.name).resize(ros_message.@(member.name).capacity());
++    if (!rv || size > ucdr_buffer_remaining(cdr)) {
++      return false;
+     }
++    ros_message.@(member.name).resize(size);
+ 
+     for (size_t i = 0; rv && i < size; i++) {
+-      uint32_t capacity = ros_message.@(member.name)[i].capacity();
+-      char * temp = static_cast<char *>(malloc(capacity * sizeof(char)));
+-      rv = ucdr_deserialize_string(cdr, temp, capacity);
+-      if (rv) {
+-        std::string stemp(temp);
+-        stemp.shrink_to_fit();
+-        ros_message.@(member.name)[i] = std::move(stemp);
++      std::string & text = ros_message.@(member.name)[i];
++      uint32_t length = 0;
++      ucdrBuffer peek = *cdr;
++      if (!ucdr_deserialize_uint32_t(&peek, &length) || length > ucdr_buffer_remaining(&peek)) {
++        return false;
+       }
+-      free(temp);
++      text.resize(length);
++      rv = ucdr_deserialize_string(cdr, &text[0], length);
++      text.resize(rv ? strnlen(text.c_str(), length) : 0);
+     }
+ @[      elif isinstance(member.type.value_type, NamespacedType)]@
+     uint32_t size;
+     rv = ucdr_deserialize_uint32_t(cdr, &size);
++    if (!rv || size > ucdr_buffer_remaining(cdr)) {
++      return false;
++    }
+     ros_message.@(member.name).resize(size);
+ 
+     size_t i = 0;
+@@ -273,10 +294,16 @@ cdr_deserialize(
+ @[  elif isinstance(member.type, BasicType)]@
+   rv = ucdr_deserialize_@(get_suffix(member.type.typename))(cdr, &ros_message.@(member.name));
+ @[  elif isinstance(member.type, AbstractString)]@
+-  ros_message.@(member.name).resize(ros_message.@(member.name).capacity());
+-  rv = ucdr_deserialize_string(cdr, &ros_message.@(member.name)[0], ros_message.@(member.name).capacity());
+-  if (rv) {
+-    ros_message.@(member.name).resize(std::strlen(&ros_message.@(member.name)[0]));
++  {
++    // Make room for the incoming text first: ucdr does not grow the string.
++    uint32_t length = 0;
++    ucdrBuffer peek = *cdr;
++    if (!ucdr_deserialize_uint32_t(&peek, &length) || length > ucdr_buffer_remaining(&peek)) {
++      return false;
++    }
++    ros_message.@(member.name).resize(length);
++    rv = ucdr_deserialize_string(cdr, &ros_message.@(member.name)[0], length);
++    ros_message.@(member.name).resize(rv ? strnlen(ros_message.@(member.name).c_str(), length) : 0);
+   }
+ @[  elif isinstance(member.type, AbstractWString)]@
+   // Micro CDR does not support WString type.
+@@ -468,6 +495,9 @@ static rosidl_message_type_support_t _@(message.structure.namespaced_type.name)_
+   rosidl_typesupport_microxrcedds_cpp::typesupport_identifier,
+   &_@(message.structure.namespaced_type.name)__callbacks,
+   get_message_typesupport_handle_function,
++  &@(idl_structure_type_to_c_typename(message.structure.namespaced_type))__@(GET_HASH_FUNC),
++  &@(idl_structure_type_to_c_typename(message.structure.namespaced_type))__@(GET_DESCRIPTION_FUNC),
++  &@(idl_structure_type_to_c_typename(message.structure.namespaced_type))__@(GET_SOURCES_FUNC),
+ };
+ 
+ }  // namespace typesupport_microxrcedds_cpp
+diff --git a/rosidl_typesupport_microxrcedds_cpp/resource/srv__type_support_cpp.cpp.em b/rosidl_typesupport_microxrcedds_cpp/resource/srv__type_support_cpp.cpp.em
+index b88cff4..456a291 100644
+--- a/rosidl_typesupport_microxrcedds_cpp/resource/srv__type_support_cpp.cpp.em
++++ b/rosidl_typesupport_microxrcedds_cpp/resource/srv__type_support_cpp.cpp.em
+@@ -1,6 +1,10 @@
+ @# Included from rosidl_typesupport_microxrcedds_cpp/resource/idl__type_support.cpp.em
+ @{
+-from rosidl_cmake import convert_camel_case_to_lower_case_underscore
++from rosidl_generator_c import idl_structure_type_to_c_typename
++from rosidl_generator_type_description import GET_DESCRIPTION_FUNC
++from rosidl_generator_type_description import GET_HASH_FUNC
++from rosidl_generator_type_description import GET_SOURCES_FUNC
++from rosidl_pycommon import convert_camel_case_to_lower_case_underscore
+ 
+ include_parts = [package_name] + list(interface_path.parents[0].parts) + \
+     [convert_camel_case_to_lower_case_underscore(interface_path.stem)]
+@@ -36,6 +40,7 @@ TEMPLATE(
+ @{
+ header_files = [
+     'rmw/error_handling.h',
++    'rosidl_typesupport_cpp/service_type_support.hpp',
+     'rosidl_typesupport_microxrcedds_c/service_type_support.h',
+     'rosidl_typesupport_microxrcedds_cpp/identifier.hpp',
+     'rosidl_typesupport_microxrcedds_cpp/service_type_support_decl.hpp',
+@@ -70,9 +75,14 @@ static rosidl_service_type_support_t _@(service.namespaced_type.name)__handle =
+   rosidl_typesupport_microxrcedds_cpp::typesupport_identifier,
+   &_@(service.namespaced_type.name)__callbacks,
+   get_service_typesupport_handle_function,
+-  nullptr,
+-  nullptr,
++  ROSIDL_TYPESUPPORT_INTERFACE__MESSAGE_SYMBOL_NAME(rosidl_typesupport_microxrcedds_cpp, @(', '.join([package_name] + list(interface_path.parents[0].parts))), @(service.namespaced_type.name)_Request)(),
++  ROSIDL_TYPESUPPORT_INTERFACE__MESSAGE_SYMBOL_NAME(rosidl_typesupport_microxrcedds_cpp, @(', '.join([package_name] + list(interface_path.parents[0].parts))), @(service.namespaced_type.name)_Response)(),
+   ROSIDL_TYPESUPPORT_INTERFACE__MESSAGE_SYMBOL_NAME(rosidl_typesupport_microxrcedds_cpp, @(', '.join([package_name] + list(interface_path.parents[0].parts))), @(service.namespaced_type.name)_Event)(),
++  &::rosidl_typesupport_cpp::service_create_event_message<@('::'.join([package_name, *interface_path.parents[0].parts, service.namespaced_type.name]))>,
++  &::rosidl_typesupport_cpp::service_destroy_event_message<@('::'.join([package_name, *interface_path.parents[0].parts, service.namespaced_type.name]))>,
++  &@(idl_structure_type_to_c_typename(service.namespaced_type))__@(GET_HASH_FUNC),
++  &@(idl_structure_type_to_c_typename(service.namespaced_type))__@(GET_DESCRIPTION_FUNC),
++  &@(idl_structure_type_to_c_typename(service.namespaced_type))__@(GET_SOURCES_FUNC),
+ };
+ 
+ }  // namespace typesupport_microxrcedds_cpp
+diff --git a/rosidl_typesupport_microxrcedds_cpp/rosidl_typesupport_microxrcedds_cpp/__init__.py b/rosidl_typesupport_microxrcedds_cpp/rosidl_typesupport_microxrcedds_cpp/__init__.py
+index 5c759fc..660b752 100644
+--- a/rosidl_typesupport_microxrcedds_cpp/rosidl_typesupport_microxrcedds_cpp/__init__.py
++++ b/rosidl_typesupport_microxrcedds_cpp/rosidl_typesupport_microxrcedds_cpp/__init__.py
+@@ -12,7 +12,7 @@
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
+ 
+-from rosidl_cmake import generate_files
++from rosidl_pycommon import generate_files
+ 
+ 
+ def generate_typesupport_microxrcedds_cpp(generator_arguments_file):

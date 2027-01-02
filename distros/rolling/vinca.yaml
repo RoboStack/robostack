@@ -9,6 +9,46 @@ build_number: 37
 mutex_package:
   version: "0.24.0"
 
+packages_select_by_deps:
+
+  # browser builds (emscripten-wasm32): rclcpp, rclpy and rclc on zenoh-pico
+  - if: wasm32
+    then:
+      - geometry_msgs
+      - rclc
+      - rclcpp
+      - rclpy
+      - rmw_zenoh_pico
+      - sensor_msgs
+      - std_msgs
+
+packages_exclude:
+
+  # no wasm32 build: linters, test tools, tracing and the other RMWs
+  - if: wasm32
+    then:
+      - ament_cmake_google_benchmark
+      - ament_cmake_mypy
+      - ament_cmake_uncrustify
+      - ament_lint_common
+      - ament_mypy
+      - ament_uncrustify
+      - google_benchmark_vendor
+      - launch_testing
+      - launch_testing_ament_cmake
+      - launch_testing_ros
+      - launch_yaml
+      - mimick_vendor
+      - performance_test_fixture
+      - rmw_connextdds
+      - rmw_cyclonedds_cpp
+      - rmw_fastrtps_cpp
+      - rmw_fastrtps_dynamic_cpp
+      - rmw_zenoh_cpp
+      - rosidl_typesupport_fastrtps_c
+      - rosidl_typesupport_fastrtps_cpp
+      - uncrustify_vendor
+
 packages_skip:
 
   - if: osx or win

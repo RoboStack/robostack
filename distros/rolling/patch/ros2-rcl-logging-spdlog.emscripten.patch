@@ -1,0 +1,16 @@
+diff --git a/src/rcl_logging_spdlog.cpp b/src/rcl_logging_spdlog.cpp
+index 1a0f089..660225d 100644
+--- a/src/rcl_logging_spdlog.cpp
++++ b/src/rcl_logging_spdlog.cpp
+@@ -41,7 +41,11 @@
+ 
+ #include "rcl_logging_interface/rcl_logging_interface.h"
+ 
++#if defined(__EMSCRIPTEN__)
++#define RCL_LOGGING_SPDLOG_FLUSH_DEFAULT_DURATION 0  // at once: no thread to flush periodically
++#else
+ #define RCL_LOGGING_SPDLOG_FLUSH_DEFAULT_DURATION 5
++#endif
+ 
+ static std::mutex g_logger_mutex;
+ static std::shared_ptr<spdlog::logger> g_root_logger = nullptr;

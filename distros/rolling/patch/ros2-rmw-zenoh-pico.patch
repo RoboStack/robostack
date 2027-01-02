@@ -1,0 +1,1871 @@
+diff --git a/rmw_zenoh_pico/CMakeLists.txt b/rmw_zenoh_pico/CMakeLists.txt
+index 1038b63..251bf7f 100644
+--- a/rmw_zenoh_pico/CMakeLists.txt
++++ b/rmw_zenoh_pico/CMakeLists.txt
+@@ -22,13 +22,75 @@ project(rmw_zenoh_pico
+     C
+ )
+ 
+-find_package(ament_cmake_ros REQUIRED)
++find_package(ament_cmake REQUIRED)
++find_package(ament_cmake_ros_core REQUIRED)
++
++# ament_target_dependencies() was removed from rolling's ament_cmake (it
++# doesn't exist in any ros2-ament-cmake* package we build here) -- this
++# repo still targets the older jazzy-era convention. Minimal drop-in
++# replacement: every ament package below still exports the classic
++# ${pkg}_INCLUDE_DIRS / ${pkg}_LIBRARIES / ${pkg}_DEFINITIONS variables via
++# ament_cmake_export_include_directories/export_libraries (confirmed via
++# rcutils's installed cmake extras, 2026-09-09), which is literally what
++# the old macro consumed.
++if(NOT COMMAND ament_target_dependencies)
++  macro(ament_target_dependencies _target)
++    foreach(_dep ${ARGN})
++      if(DEFINED ${_dep}_INCLUDE_DIRS)
++        target_include_directories(${_target} PUBLIC ${${_dep}_INCLUDE_DIRS})
++      endif()
++      if(DEFINED ${_dep}_LIBRARIES)
++        target_link_libraries(${_target} ${${_dep}_LIBRARIES})
++      elseif(TARGET ${_dep}::${_dep}_shared)
++        # Some modern, target-only packages (no legacy ${pkg}_LIBRARIES
++        # variable at all -- confirmed for zenohpico's own Config.cmake,
++        # which only exports the zenohpico::zenohpico_shared imported
++        # target) fall through the branch above with NOTHING linked at
++        # all. On a normal platform this is silently wrong but harmless
++        # (the symbols get pulled in some other way, or the link just
++        # fails loudly); on this project's Emscripten SIDE_MODULE builds
++        # it's silently WRONG in a much worse way: wasm-ld still resolves
++        # the actual symbol references at THIS package's own build time
++        # (this project's dynamic-linking side modules are lazy about
++        # unresolved externals by design), so the build succeeds with
++        # zero errors or warnings -- but the resulting .so's
++        # own dylink metadata never records the dependency as NEEDED,
++        # since target_link_libraries() was never actually called for it.
++        # At runtime, Emscripten's dynamic linker then has no reason to
++        # ensure that dependency is loaded before this one, and symbol
++        # resolution becomes pure luck-of-load-order instead of a real
++        # guarantee -- confirmed via a real crash: `rclpy.init()` failing
++        # with "Dynamic linking error: cannot resolve symbol z_malloc"
++        # (zenohpico's own allocator, needed by rmw_zenoh_pico.so) the
++        # first time this project's own JupyterLite rclpy integration
++        # actually got far enough to construct a real zenoh session.
++        target_link_libraries(${_target} ${_dep}::${_dep}_shared)
++      endif()
++      if(DEFINED ${_dep}_DEFINITIONS)
++        target_compile_definitions(${_target} PUBLIC ${${_dep}_DEFINITIONS})
++      endif()
++    endforeach()
++  endmacro()
++endif()
+ find_package(rosidl_runtime_c REQUIRED)
+ find_package(rcutils REQUIRED)
+ find_package(rmw REQUIRED)
+ find_package(microcdr REQUIRED)
+ find_package(zenohpico REQUIRED)
+ 
++if(EMSCRIPTEN)
++  # zenoh-pico's own headers gate platform-specific code on this define
++  # (its emscripten.cmake platform profile sets
++  # ZP_PLATFORM_COMPILE_DEFINITIONS ZENOH_EMSCRIPTEN for ITS OWN sources),
++  # but that's a PUBLIC target_compile_definitions() on zenoh-pico's own
++  # CMake target -- propagating it to a consumer requires linking against
++  # the actual imported target, which our ament_target_dependencies() shim
++  # above doesn't do (it uses the old ${pkg}_LIBRARIES variable instead).
++  # Set it directly instead. Confirmed necessary via zenoh-pico/system/common/
++  # platform.h's #error "Unknown platform", 2026-09-09.
++  add_definitions(-DZENOH_EMSCRIPTEN)
++endif()
++
+ # Build options
+ option(BUILD_DOCUMENTATION              "Use doxygen to create product documentation" OFF)
+ 
+@@ -109,6 +171,7 @@ set(SRCS
+   src/zenoh_pico/zenoh_pico_data.c
+   src/zenoh_pico/zenoh_pico_entity.c
+   src/zenoh_pico/zenoh_pico_gid.c
++  src/zenoh_pico/zenoh_pico_graph_cache.c
+   src/zenoh_pico/zenoh_pico_liveliness.c
+   src/zenoh_pico/zenoh_pico_messageType.c
+   src/zenoh_pico/zenoh_pico_nodeInfo.c
+@@ -147,6 +210,47 @@ target_link_libraries(${PROJECT_NAME}
+   microcdr
+ )
+ 
++if(EMSCRIPTEN)
++  # rmw_zenoh_pico_set_unicast() (and friends, declared in
++  # rmw_zenoh_pico_options.h) aren't part of the standard rmw.h ABI surface,
++  # so nothing inside this library or a normal ROS 2 caller references them
++  # -- unlike most of the standard rmw_* functions (looked up by
++  # rmw_implementation via dlopen+dlsym, so implicitly kept), wasm-ld's
++  # side-module build drops anything with zero references from the dylink
++  # export table. A wasm32 app that wants to override the compiled-in
++  # zenoh connect address at runtime (see ros2-emscripten-zenoh-demo)
++  # needs these actually exported.
++  #
++  # rmw_identifier.c's own three functions (rmw_get_implementation_identifier,
++  # rmw_get_serialization_format, rmw_zenoh_pico_typesupport_c) turned out
++  # to need the exact same treatment: confirmed via `wasm-objdump -x` that
++  # this entire translation unit -- not just one symbol -- was absent from
++  # the built .so's export table, because (unlike rmw_create_node and most
++  # other standard rmw_* entry points, which stay reachable via some other
++  # internal reference chain in this same link unit) NOTHING in this
++  # module references any of these three, so wasm-ld's dead-code
++  # elimination drops the whole object. This was likely always the case
++  # (nothing about dropping this project's Asyncify usage touched this
++  # file), just never observed before: `import rclpy` never got far
++  # enough to actually dlsym() rmw_get_implementation_identifier() until
++  # the unrelated Asyncify+dlopen trap earlier in the same call chain was
++  # fixed (see ros-rolling-emscripten-zenoh/AGENTS.md's "MAJOR PIVOT"
++  # section). Without this export, rclpy's own dlopen() of
++  # _rclpy_pybind11.so fails with "Dynamic linking error: cannot resolve
++  # symbol rmw_get_implementation_identifier" -- rmw_implementation's own
++  # dispatcher calls this immediately after loading the selected RMW
++  # backend, to confirm the loaded library actually identifies as the
++  # implementation that was asked for.
++  target_link_options(${PROJECT_NAME} PRIVATE
++    "-Wl,--export=rmw_zenoh_pico_set_unicast"
++    "-Wl,--export=rmw_zenoh_pico_set_mode"
++    "-Wl,--export=rmw_zenoh_pico_get_mode"
++    "-Wl,--export=rmw_get_implementation_identifier"
++    "-Wl,--export=rmw_get_serialization_format"
++    "-Wl,--export=rmw_zenoh_pico_typesupport_c"
++  )
++endif()
++
+ # Type support lock-up mechanism
+ find_package(rosidl_typesupport_microxrcedds_c)
+ if(rosidl_typesupport_microxrcedds_c_FOUND)
+diff --git a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico.h b/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico.h
+index 7cc5e97..604733e 100644
+--- a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico.h
++++ b/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico.h
+@@ -56,6 +56,13 @@
+ #include <zenoh-pico/collections/string.h>
+ #include <zenoh-pico/system/common/platform.h>
+ #include <zenoh-pico/system/platform.h>
++// zenoh-pico >=1.7.0 split _Z_CHECK_SYS_ERR/_z_report_system_error out into
++// their own header (used by zenoh_pico_condition.c's z_condvar_init_with_attr).
++// Must be included here, before rmw_zenoh_pico_logging.h below redefines
++// _Z_ERROR with a different (func-name-first) calling convention -- the
++// static inline _z_report_system_error() body is compiled wherever this
++// header is first seen, so include order determines which _Z_ERROR it gets.
++#include <zenoh-pico/system/common/system_error.h>
+ #include <zenoh-pico/utils/result.h>
+ 
+ // debug print
+@@ -77,6 +84,7 @@ extern int target_print(const char *fmt, ...);
+ #include <rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_data.h>
+ #include <rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_entity.h>
+ #include <rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_gid.h>
++#include <rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_graph_cache.h>
+ #include <rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_liveliness.h>
+ #include <rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_nodeInfo.h>
+ #include <rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_string.h>
+diff --git a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_event.h b/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_event.h
+index 9ef8ddf..31eb015 100644
+--- a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_event.h
++++ b/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_event.h
+@@ -29,16 +29,18 @@ extern "C"
+ {
+ #endif  // if defined(__cplusplus)
+ 
+-  // Note :
+-  // the current implement of rmw_zenoh_pico does not support event.
+-  // because, the gid_cache is not implemented on rmw_zenoh_pico.
+-  //
++  // Note:
++  // QoS event/matching support -- see rmw_zenoh_pico_graph_cache.h. Only
++  // the two events a real discovered-peer QoS comparison can actually
++  // drive are enabled: MESSAGE_LOST and the INCOMPATIBLE_TYPE pair need
++  // per-sample/per-type-hash tracking this project doesn't implement, and
++  // remain genuinely unsupported.
+   static rmw_event_type_t _support_event[] = {
+-    // RMW_EVENT_REQUESTED_QOS_INCOMPATIBLE,
+-    // RMW_EVENT_OFFERED_QOS_INCOMPATIBLE,
++    RMW_EVENT_REQUESTED_QOS_INCOMPATIBLE,
++    RMW_EVENT_OFFERED_QOS_INCOMPATIBLE,
+     // RMW_EVENT_MESSAGE_LOST,
+-    // RMW_EVENT_SUBSCRIPTION_MATCHED,
+-    // RMW_EVENT_PUBLICATION_MATCHED,
++    RMW_EVENT_SUBSCRIPTION_MATCHED,
++    RMW_EVENT_PUBLICATION_MATCHED,
+     // RMW_EVENT_SUBSCRIPTION_INCOMPATIBLE_TYPE,
+     // RMW_EVENT_PUBLISHER_INCOMPATIBLE_TYPE,
+   };
+@@ -51,6 +53,16 @@ extern "C"
+     size_t current_count;
+     size_t current_count_change;
+     bool changed;
++    // Only meaningful for RMW_EVENT_REQUESTED_QOS_INCOMPATIBLE /
++    // RMW_EVENT_OFFERED_QOS_INCOMPATIBLE -- which policy caused the most
++    // recent incompatibility (rmw_*_qos_incompatible_event_status_t's own
++    // documented field). rclpy's own default incompatible-QoS callback
++    // (event_handler.py's _default_incompatible_qos_callback) reads this
++    // unconditionally once such an event is taken, so it has to be a real
++    // rmw_qos_policy_kind_t value, never left at its zero-initialized
++    // default (0 is not a valid rmw_qos_policy_kind_t -- see
++    // qos_policy_kind.h, every value there is a nonzero bit flag).
++    rmw_qos_policy_kind_t last_policy_kind;
+   } EventStatus;
+ 
+   typedef struct _DataEventManager {
+@@ -75,12 +87,17 @@ extern "C"
+   } DataEventManager;
+ 
+   extern void add_rmw_zenoh_pico_event_total(DataEventManager *event_mgr, rmw_event_type_t type, bool change);
++  extern void set_rmw_zenoh_pico_event_last_policy_kind(DataEventManager *event_mgr, rmw_event_type_t type, rmw_qos_policy_kind_t policy_kind);
+   extern void add_rmw_zenoh_pico_event_current(DataEventManager *event_mgr, rmw_event_type_t type, bool change);
++  extern void sub_rmw_zenoh_pico_event_current(DataEventManager *event_mgr, rmw_event_type_t type, bool change);
++  extern size_t get_rmw_zenoh_pico_event_current_count(DataEventManager *event_mgr, rmw_event_type_t type);
+   extern bool is_rmw_zenoh_pico_event_changed(DataEventManager *event_mgr, rmw_event_type_t type);
+ 
+   extern bool event_condition_check_and_attach(DataEventManager *event_data,
++					       rmw_event_type_t type,
+ 					ZenohPicoWaitSetData *wait_set_data);
+-  extern bool event_condition_detach_and_queue_is_empty(DataEventManager *event_data);
++  extern bool event_condition_detach_and_queue_is_empty(DataEventManager *event_data,
++							rmw_event_type_t type);
+ 
+   extern void data_callback_init(DataEventManager *data_callback);
+   extern void data_callback_set(DataEventManager *data_callback,
+diff --git a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_service.h b/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_service.h
+index f65088f..83301d3 100644
+--- a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_service.h
++++ b/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_service.h
+@@ -74,6 +74,14 @@ extern "C"
+     // Internal mutex.
+     z_owned_mutex_t mutex;
+ 
++    // Client only: count of currently-discovered remote services matching
++    // this client's topic_name/topic_type (kept up to date by
++    // zenoh_pico_graph_cache.c's liveliness discovery, the same
++    // infrastructure QoS event/matching already uses). Backs
++    // rmw_service_server_is_available(). Always 0 for a Service entity --
++    // nothing currently needs a service to know about its clients.
++    int available_services;
++
+   } ZenohPicoServiceData;
+ 
+   // common
+diff --git a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_session.h b/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_session.h
+index d05f8c6..d33d466 100644
+--- a/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_session.h
++++ b/rmw_zenoh_pico/include/rmw_zenoh_pico/rmw_zenoh_pico_session.h
+@@ -44,6 +44,15 @@ extern "C"
+     // graph infomation
+     rmw_guard_condition_t graph_guard_condition;
+ 
++    // QoS matching: session-wide liveliness discovery subscriber (declared
++    // once, lazily, on the first local publisher/subscription registered --
++    // see rmw_zenoh_pico_graph_cache.h) plus the list of this session's own
++    // local publishers/subscriptions it matches remote discoveries against.
++    z_owned_subscriber_t graph_liveliness_sub;
++    bool graph_liveliness_sub_active;
++    struct _ZenohPicoGraphLocalEntity *graph_local_entities;
++    z_owned_mutex_t graph_lock;
++
+   } ZenohPicoSession;
+ 
+   extern ZenohPicoSession *zenoh_pico_generate_session(const z_loaned_config_t *config,
+diff --git a/rmw_zenoh_pico/include/rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_condition.h b/rmw_zenoh_pico/include/rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_condition.h
+index 8de2826..9022321 100644
+--- a/rmw_zenoh_pico/include/rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_condition.h
++++ b/rmw_zenoh_pico/include/rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_condition.h
+@@ -14,6 +14,16 @@
+  * limitations under the License.
+  */
+ 
++// pthread_condattr_t (used below) is declared by <pthread.h> unconditionally
++// on emscripten -- the type and the real pthread_cond_init/pthread_mutex_init
++// symbols it's used with both exist in emscripten's libc even without
++// -pthread/USE_PTHREADS=1 (confirmed via nm on the non-pthreads libc.a: only
++// *real* OS-level threading is unavailable without it, not these symbols).
++// zenoh-pico's own platform header only includes <pthread.h> when
++// Z_FEATURE_MULTI_THREAD==1, which this file can't rely on for a type it
++// references regardless.
++#include <pthread.h>
++
+ #include <rmw_zenoh_pico/rmw_zenoh_pico_rosMessage.h>
+ #include <rmw_zenoh_pico/rmw_zenoh_pico_wait.h>
+ 
+diff --git a/rmw_zenoh_pico/include/rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_graph_cache.h b/rmw_zenoh_pico/include/rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_graph_cache.h
+new file mode 100644
+index 0000000..46b76a2
+--- /dev/null
++++ b/rmw_zenoh_pico/include/rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_graph_cache.h
+@@ -0,0 +1,90 @@
++/*
++ * Copyright(C) 2026 the ros2-emscripten-zenoh-demo project.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#ifndef RMW_ZENOH_PICO_GRAPH_CACHE_H
++#define RMW_ZENOH_PICO_GRAPH_CACHE_H
++
++#include <rmw/rmw.h>
++#include <zenoh-pico.h>
++
++#include <rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_entity.h>
++#include <rmw_zenoh_pico/rmw_zenoh_pico_session.h>
++#include <rmw_zenoh_pico/rmw_zenoh_pico_event.h>
++
++#if defined(__cplusplus)
++extern "C"
++{
++#endif  // if defined(__cplusplus)
++
++  // One local publisher, subscription, or client, registered with its
++  // session's graph cache so the session-wide liveliness discovery
++  // subscriber can find it when a same-topic remote peer is discovered (or
++  // lost). For a Publisher/Subscription this updates its MATCHED /
++  // QOS_INCOMPATIBLE event counters; for a Client (matched against a
++  // remote Service) it updates the owning ZenohPicoServiceData's
++  // available_services count instead (backing
++  // rmw_service_server_is_available()) -- qos/event_mgr are unused in that
++  // case, just kept non-NULL for a uniform registration call. Owns none of
++  // the pointed-to data -- topic_name/topic_type/qos/event_mgr all live
++  // inside the ZenohPicoPubData/ZenohPicoSubData/ZenohPicoServiceData this
++  // entry was registered for, and must outlive it (guaranteed:
++  // unregistered in the same rmw_destroy_publisher()/
++  // rmw_destroy_subscription()/rmw_destroy_client() call that frees it).
++  typedef struct _ZenohPicoGraphLocalEntity
++  {
++    struct _ZenohPicoGraphLocalEntity *next;
++
++    ZenohPicoEntityType type;  // Publisher, Subscription, or Client
++    const z_loaned_string_t *topic_name;
++    const z_loaned_string_t *topic_type;
++    rmw_qos_profile_t *qos;
++    DataEventManager *event_mgr;
++
++    // Opaque identity used only to find this entry again on unregister --
++    // always the owning ZenohPicoPubData*/ZenohPicoSubData*/
++    // ZenohPicoServiceData*, never dereferenced here.
++    void *owner;
++  } ZenohPicoGraphLocalEntity;
++
++  // Registers a local publisher, subscription, or client so remote
++  // liveliness discovery can match against it. Safe to call multiple times
++  // per session (once per local entity) -- the session-wide liveliness
++  // subscriber itself is only actually declared once, on the first
++  // registration.
++  extern bool graph_cache_register_local(
++    ZenohPicoSession *session,
++    ZenohPicoEntityType type,
++    const z_loaned_string_t *topic_name,
++    const z_loaned_string_t *topic_type,
++    rmw_qos_profile_t *qos,
++    DataEventManager *event_mgr,
++    void *owner);
++
++  // Unregisters a previously-registered local entity (matched by the same
++  // `owner` pointer passed to graph_cache_register_local()). No-op if not
++  // found (e.g. registration itself failed).
++  extern void graph_cache_unregister_local(ZenohPicoSession *session, void *owner);
++
++  // Tears down the session-wide liveliness discovery subscriber and frees
++  // every remaining registered local entity. Called from
++  // zenoh_pico_destroy_session().
++  extern void graph_cache_session_destroy(ZenohPicoSession *session);
++
++#if defined(__cplusplus)
++}
++#endif  // if defined(__cplusplus)
++
++#endif
+diff --git a/rmw_zenoh_pico/package.xml b/rmw_zenoh_pico/package.xml
+index f17bd1d..a6462eb 100644
+--- a/rmw_zenoh_pico/package.xml
++++ b/rmw_zenoh_pico/package.xml
+@@ -9,9 +9,11 @@
+   <license>Apache License 2.0</license>
+   <license>BSD</license>  <!-- for xxhash.h -->
+ 
+-  <buildtool_depend>ament_cmake_ros</buildtool_depend>
++  <buildtool_depend>ament_cmake</buildtool_depend>
++  <buildtool_depend>ament_cmake_ros_core</buildtool_depend>
+   <buildtool_depend>rosidl_cmake</buildtool_depend>
+-  <buildtool_export_depend>ament_cmake_ros</buildtool_export_depend>
++  <buildtool_export_depend>ament_cmake</buildtool_export_depend>
++  <buildtool_export_depend>ament_cmake_ros_core</buildtool_export_depend>
+   <buildtool_export_depend>rosidl_cmake</buildtool_export_depend>
+ 
+   <depend>zenohpico</depend>
+diff --git a/rmw_zenoh_pico/src/rmw_client.c b/rmw_zenoh_pico/src/rmw_client.c
+index ee15681..8edd74f 100644
+--- a/rmw_zenoh_pico/src/rmw_client.c
++++ b/rmw_zenoh_pico/src/rmw_client.c
+@@ -137,6 +137,20 @@ rmw_create_client(
+   if(!declaration_service_data(client_data))
+     goto error;
+ 
++  // register with the session-wide graph cache so remote liveliness
++  // discovery can match against this client (backs
++  // rmw_service_server_is_available()). Non-fatal if it fails -- the
++  // client itself is otherwise fully functional, is_available() will just
++  // always report false.
++  (void)graph_cache_register_local(
++    client_data->node->session,
++    Client,
++    z_loan(client_data->entity->topic_info->name),
++    z_loan(client_data->entity->topic_info->type),
++    &client_data->qos_profile,
++    &client_data->data_event_mgr,
++    client_data);
++
+   return rmw_client;
+ 
+   error:
+@@ -166,6 +180,7 @@ rmw_destroy_client(
+   ZenohPicoServiceData *client_data = (ZenohPicoServiceData *)client->data;
+ 
+   if(client_data != NULL){
++    graph_cache_unregister_local(client_data->node->session, client_data);
+     undeclaration_service_data(client_data);
+     zenoh_pico_destroy_service_data(client_data);
+     client->data = NULL;
+@@ -222,7 +237,16 @@ rmw_get_gid_for_client(
+     client->implementation_identifier,
+     return RMW_RET_INCORRECT_RMW_IMPLEMENTATION);
+ 
+-  return RMW_RET_ERROR;
++  const ZenohPicoServiceData * data = (const ZenohPicoServiceData *)client->data;
++  RMW_CHECK_ARGUMENT_FOR_NULL(data, RMW_RET_INVALID_ARGUMENT);
++
++  const z_loaned_slice_t * slice = z_loan(data->attachment.gid);
++  size_t len = z_slice_len(slice);
++  memset(gid->data, 0, sizeof(gid->data));
++  memcpy(gid->data, z_slice_data(slice), len < sizeof(gid->data) ? len : sizeof(gid->data));
++  gid->implementation_identifier = rmw_get_implementation_identifier();
++
++  return RMW_RET_OK;
+ }
+ 
+ static void add_new_replay_message(ZenohPicoServiceData *client_data, ReceiveMessageData *recv_data)
+@@ -308,7 +332,21 @@ rmw_send_request(
+   // set attachment value
+   z_get_options_t options;
+   z_get_options_default(&options);
+-  *sequence_id = attachment_sequence_num_inc(&client_data->attachment);
++  // attachment_sequence_num_inc() is a post-increment: it returns the
++  // OLD value and only then bumps client_data->attachment.sequence_num.
++  // attachment_gen() below always serializes the struct's CURRENT
++  // (already-bumped) field -- so the *sequence_id handed back to the
++  // caller here used to be permanently one behind whatever sequence
++  // number actually went out on the wire (and therefore whatever the
++  // eventual reply's echoed request_id.sequence_number reports). rclpy's
++  // own Client.call_async() keys its pending-request dict by this
++  // *sequence_id, so every reply's sequence number looked up a request
++  // that was never registered -- a plain KeyError, silently swallowed by
++  // executors.py's `except KeyError: pass`, so the future the caller is
++  // waiting on never resolves. Bump first, then read the field back, so
++  // *sequence_id is the exact value attachment_gen() is about to embed.
++  (void)attachment_sequence_num_inc(&client_data->attachment);
++  *sequence_id = (int64_t)client_data->attachment.sequence_num;
+ 
+   z_owned_bytes_t attachment;
+   if(_Z_IS_ERR(attachment_gen(&client_data->attachment, &attachment))){
+@@ -401,9 +439,27 @@ rmw_ret_t rmw_service_server_is_available(
+ {
+   RMW_ZENOH_FUNC_ENTRY(node);
+ 
+-  (void)node;
+-  (void)client;
+-  (void)is_available;
+-  RMW_ZENOH_LOG_INFO("function not implemented");
+-  return RMW_RET_UNSUPPORTED;
++  RMW_CHECK_ARGUMENT_FOR_NULL(node, RMW_RET_INVALID_ARGUMENT);
++  RMW_CHECK_ARGUMENT_FOR_NULL(client, RMW_RET_INVALID_ARGUMENT);
++  RMW_CHECK_ARGUMENT_FOR_NULL(is_available, RMW_RET_INVALID_ARGUMENT);
++  RMW_CHECK_TYPE_IDENTIFIERS_MATCH(
++    node->implementation_identifier,
++    return RMW_RET_INCORRECT_RMW_IMPLEMENTATION);
++  RMW_CHECK_TYPE_IDENTIFIERS_MATCH(
++    client->implementation_identifier,
++    return RMW_RET_INCORRECT_RMW_IMPLEMENTATION);
++
++  ZenohPicoServiceData * client_data = (ZenohPicoServiceData *)client->data;
++  RMW_CHECK_FOR_NULL_WITH_MSG(
++    client_data,
++    "Unable to retrieve client_data from client.",
++    RMW_RET_INVALID_ARGUMENT);
++
++  // Backed by the same liveliness-discovery graph cache QoS event/matching
++  // already uses (zenoh_pico_graph_cache.c) -- available_services is kept
++  // up to date as matching "SS" (service) liveliness tokens are discovered
++  // or lost. See graph_cache_register_local()'s call in rmw_create_client().
++  *is_available = client_data->available_services > 0;
++
++  return RMW_RET_OK;
+ }
+diff --git a/rmw_zenoh_pico/src/rmw_event.c b/rmw_zenoh_pico/src/rmw_event.c
+index 66b6528..ef9d242 100644
+--- a/rmw_zenoh_pico/src/rmw_event.c
++++ b/rmw_zenoh_pico/src/rmw_event.c
+@@ -17,12 +17,28 @@
+ 
+ static int support_event_type(rmw_event_type_t type)
+ {
+-#ifndef EVENT_TABLE_SIZE
++  // Upstream bug: this used to read `#ifndef EVENT_TABLE_SIZE` -- but that
++  // macro (see rmw_zenoh_pico_event.h) is unconditionally defined by the
++  // very header this file includes, so the #ifndef is always false and the
++  // lookup loop below was preprocessed out entirely, unconditionally,
++  // forever. support_event_type() therefore always fell straight through
++  // to `return -1`, for every event type, no matter what `_support_event[]`
++  // actually listed. Silently dormant until now: rmw_publisher_event_init()/
++  // rmw_subscription_event_init() failing "unsupported" is non-fatal
++  // (rclpy's own create_event_handlers() catches and ignores it), so no
++  // publisher/subscriber construction ever visibly broke -- it just meant
++  // every event's total_count/current_count bookkeeping in
++  // add_rmw_zenoh_pico_event_total()/_current()/take_event_status() (and,
++  // new in this patch, get_rmw_zenoh_pico_event_current_count()) was
++  // *always* silently skipped, project-wide, regardless of _support_event[]
++  // contents. First surfaced while testing the QoS event/matching feature
++  // added alongside this fix (see rmw_zenoh_pico_graph_cache.h) -- a real
++  // discovered-peer match updated nothing because take_event_status()
++  // could never find a live slot to update.
+   for(size_t index = 0; index < EVENT_TABLE_SIZE; index++){
+     if(_support_event[index] == type)
+       return index;
+   }
+-#endif
+   return -1;
+ }
+ 
+@@ -54,12 +70,23 @@ void add_rmw_zenoh_pico_event_total(DataEventManager *event_mgr, rmw_event_type_
+   return;
+ }
+ 
++void set_rmw_zenoh_pico_event_last_policy_kind(DataEventManager *event_mgr, rmw_event_type_t type, rmw_qos_policy_kind_t policy_kind)
++{
++  z_mutex_lock(z_loan_mut(event_mgr->mutex));
++
++  EventStatus *status = take_event_status(event_mgr, type);
++  if(status != NULL){
++    status->last_policy_kind = policy_kind;
++  }
++
++  z_mutex_unlock(z_loan_mut(event_mgr->mutex));
++}
++
+ void add_rmw_zenoh_pico_event_current(DataEventManager *event_mgr, rmw_event_type_t type, bool change)
+ {
+ 
+   z_mutex_lock(z_loan_mut(event_mgr->mutex));
+ 
+-  int index = support_event_type(type);
+   EventStatus *status = take_event_status(event_mgr, type);
+   if(status != NULL){
+     status->current_count += 1;
+@@ -73,36 +100,61 @@ void add_rmw_zenoh_pico_event_current(DataEventManager *event_mgr, rmw_event_typ
+   return;
+ }
+ 
+-bool is_rmw_zenoh_pico_event_changed(DataEventManager *event_mgr, rmw_event_type_t type)
++// Counterpart to add_rmw_zenoh_pico_event_current() for event types whose
++// current_count can genuinely decrease (RMW_EVENT_*_MATCHED: how many
++// peers are matched *right now*, as opposed to the monotonic total_count
++// lifetime counter -- see rmw_matched_status_t's own documented
++// semantics). Floors at 0 rather than underflowing.
++void sub_rmw_zenoh_pico_event_current(DataEventManager *event_mgr, rmw_event_type_t type, bool change)
+ {
++
+   z_mutex_lock(z_loan_mut(event_mgr->mutex));
+ 
+-  bool ret = false;
+   EventStatus *status = take_event_status(event_mgr, type);
+-
+-  if(status != NULL){
+-    if(status->changed){
+-      status->changed = false;
+-      ret = true;
+-    }
++  if(status != NULL && status->current_count > 0){
++    status->current_count -= 1;
++    if(change)
++      status->current_count_change += 1;
++    status->changed = true;
+   }
+ 
+   z_mutex_unlock(z_loan_mut(event_mgr->mutex));
+-  return ret;
++
++  return;
+ }
+ 
+-static bool event_condition_check(DataEventManager *event_mgr)
++// Reads back an event's live current_count (e.g. RMW_EVENT_*_MATCHED) without
++// consuming/clearing its "changed" flag -- used by
++// rmw_publisher_count_matched_subscriptions() / rmw_subscription_count_matched_publishers(),
++// which report a live snapshot rather than a one-shot event.
++size_t get_rmw_zenoh_pico_event_current_count(DataEventManager *event_mgr, rmw_event_type_t type)
+ {
+-#ifndef EVENT_TABLE_SIZE
+-  for(size_t index = 0; index < EVENT_TABLE_SIZE; index++){
+-    rmw_event_type_t type = _support_event[index];
++  z_mutex_lock(z_loan_mut(event_mgr->mutex));
++
++  size_t count = 0;
++  EventStatus *status = take_event_status(event_mgr, type);
++  if(status != NULL)
++    count = status->current_count;
++
++  z_mutex_unlock(z_loan_mut(event_mgr->mutex));
++
++  return count;
++}
++
++bool is_rmw_zenoh_pico_event_changed(DataEventManager *event_mgr, rmw_event_type_t type)
++{
++  z_mutex_lock(z_loan_mut(event_mgr->mutex));
++
++  bool ret = false;
++  EventStatus *status = take_event_status(event_mgr, type);
+ 
+-    if(is_rmw_zenoh_pico_event_changed(event_mgr, type))
+-      return true;
++  if(status != NULL){
++    // only look: rmw_take_event() clears the flag once it hands the event out
++    ret = status->changed;
+   }
+-#endif
+ 
+-  return false;
++  z_mutex_unlock(z_loan_mut(event_mgr->mutex));
++  return ret;
+ }
+ 
+ void event_condition_trigger(DataEventManager *event_mgr)
+@@ -116,11 +168,12 @@ void event_condition_trigger(DataEventManager *event_mgr)
+ }
+ 
+ bool event_condition_check_and_attach(DataEventManager *event_mgr,
++				      rmw_event_type_t type,
+ 				      ZenohPicoWaitSetData *wait_set_mgr)
+ {
+   z_mutex_lock(z_loan_mut(event_mgr->condition_mutex));
+ 
+-  if(event_condition_check(event_mgr)){
++  if(is_rmw_zenoh_pico_event_changed(event_mgr, type)){
+     z_mutex_unlock(z_loan_mut(event_mgr->condition_mutex));
+     return true;
+   }
+@@ -132,14 +185,15 @@ bool event_condition_check_and_attach(DataEventManager *event_mgr,
+   return false;
+ }
+ 
+-bool event_condition_detach_and_queue_is_empty(DataEventManager *event_mgr)
++bool event_condition_detach_and_queue_is_empty(DataEventManager *event_mgr,
++					       rmw_event_type_t type)
+ {
+   bool ret;
+ 
+   z_mutex_lock(z_loan_mut(event_mgr->condition_mutex));
+ 
+   event_mgr->wait_set_data = NULL;
+-  ret = !event_condition_check(event_mgr);
++  ret = !is_rmw_zenoh_pico_event_changed(event_mgr, type);
+ 
+   z_mutex_unlock(z_loan_mut(event_mgr->condition_mutex));
+ 
+@@ -240,7 +294,7 @@ rmw_publisher_event_init(
+ 
+   if(support_event_type(event_type) < 0){
+     RMW_SET_ERROR_MSG("Publisher implementation identifier not from this implementation");
+-    return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
++    return RMW_RET_UNSUPPORTED;
+   }
+ 
+   ZenohPicoPubData *pub_data = (ZenohPicoPubData *)publisher->data;
+@@ -271,7 +325,7 @@ rmw_subscription_event_init(
+ 
+   if(support_event_type(event_type) < 0){
+     RMW_SET_ERROR_MSG("Publisher implementation identifier not from this implementation");
+-    return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
++    return RMW_RET_UNSUPPORTED;
+   }
+ 
+   ZenohPicoSubData *pub_data = (ZenohPicoSubData *)subscription->data;
+@@ -295,7 +349,33 @@ void data_callback_init(DataEventManager *data_callback)
+   data_callback->callback = NULL;
+   data_callback->user_data = NULL;
+   data_callback->unread_count = 0;
+-  memset(data_callback->event_status, 0, sizeof(EventStatus));
++  // sizeof(EventStatus) (one entry) used to be passed here instead of
++  // sizeof(data_callback->event_status) (the whole EVENT_TABLE_SIZE-entry
++  // array) -- only event_status[0] (REQUESTED_QOS_INCOMPATIBLE) ever got
++  // zeroed; every other slot kept whatever garbage was already in this
++  // struct's memory (ZenohPicoPubData/ZenohPicoSubData are heap-allocated
++  // via ZenohPicoDataGenerate() without a full memset, unlike
++  // ZenohPicoSession). Dormant while only 2 event types were ever enabled
++  // (both plain lifetime total_count-only incident counters, so a stray
++  // nonzero start was hard to notice); real for the 4 QoS-matching event
++  // types added alongside the graph cache (see
++  // rmw_zenoh_pico_graph_cache.h) -- current_count read back by
++  // rmw_publisher_count_matched_subscriptions()/
++  // rmw_subscription_count_matched_publishers() needs a real zero start.
++  memset(data_callback->event_status, 0, sizeof(data_callback->event_status));
++  // A zeroed last_policy_kind is not a valid rmw_qos_policy_kind_t (every
++  // real value in qos_policy_kind.h is a nonzero bit flag) -- an
++  // REQUESTED/OFFERED_QOS_INCOMPATIBLE event that fires before
++  // update_match_events() ever sets a real policy kind for it (e.g. this
++  // node's own automatic /parameter_events publisher, which the graph
++  // cache never touches since nothing in this project subscribes to it)
++  // would otherwise hand rclpy's default incompatible-QoS callback a raw
++  // 0, which qos_policy_name_from_kind() rejects with a ValueError.
++  // RMW_QOS_POLICY_INVALID is qos_policy_kind.h's own designated "no
++  // specific policy" value -- a safe, real default.
++  for (size_t index = 0; index < EVENT_TABLE_SIZE; index++) {
++    data_callback->event_status[index].last_policy_kind = RMW_QOS_POLICY_INVALID;
++  }
+ }
+ 
+ void data_callback_set(DataEventManager *data_callback,
+@@ -311,7 +391,7 @@ void data_callback_set(DataEventManager *data_callback,
+       data_callback->callback(data_callback->user_data,
+ 			      data_callback->unread_count);
+       data_callback->unread_count = 0;
+-      memset(data_callback->event_status, 0, sizeof(EventStatus));
++      memset(data_callback->event_status, 0, sizeof(data_callback->event_status));
+     }
+     data_callback->user_data = user_data;
+     data_callback->callback  = callback;
+@@ -365,12 +445,29 @@ rmw_take_event(const rmw_event_t * event_handle,
+     "Publisher implementation identifier not from this implementation",
+     return RMW_RET_INCORRECT_RMW_IMPLEMENTATION);
+ 
++  // nothing to report unless this very event changed
++  z_mutex_lock(z_loan_mut(event_mgr->mutex));
++  bool has_changed = st->changed;
++  z_mutex_unlock(z_loan_mut(event_mgr->mutex));
++  if (!has_changed) {
++    return RMW_RET_OK;
++  }
++
+   switch (event_type) {
+   case RMW_EVENT_REQUESTED_QOS_INCOMPATIBLE:
+   {
+     rmw_requested_qos_incompatible_event_status_t *ei = (rmw_requested_qos_incompatible_event_status_t *)event_info;
+     ei->total_count = st->total_count;
+     ei->total_count_change = st->total_count_change;
++    // last_policy_kind used to be left unset here -- rclpy's own default
++    // incompatible-QoS callback (event_handler.py's
++    // _default_incompatible_qos_callback -> qos.py's
++    // qos_policy_kind_from_kind()) reads it unconditionally once this
++    // event is taken, and raised ValueError on whatever uninitialized
++    // stack/heap garbage happened to be there instead of a real
++    // rmw_qos_policy_kind_t value. See update_match_events()
++    // (zenoh_pico_graph_cache.h) for where this gets set.
++    ei->last_policy_kind = st->last_policy_kind;
+     st->changed = false;
+     *taken = true;
+     return RMW_RET_OK;
+@@ -381,6 +478,7 @@ rmw_take_event(const rmw_event_t * event_handle,
+     rmw_requested_qos_incompatible_event_status_t *ei = (rmw_requested_qos_incompatible_event_status_t *)event_info;
+     ei->total_count = st->total_count;
+     ei->total_count_change = st->total_count_change;
++    ei->last_policy_kind = st->last_policy_kind;
+     st->changed = false;
+     *taken = true;
+     return RMW_RET_OK;
+diff --git a/rmw_zenoh_pico/src/rmw_gid.c b/rmw_zenoh_pico/src/rmw_gid.c
+index 50afa4c..13ccb89 100644
+--- a/rmw_zenoh_pico/src/rmw_gid.c
++++ b/rmw_zenoh_pico/src/rmw_gid.c
+@@ -36,7 +36,7 @@ rmw_compare_gids_equal(
+     gid2->implementation_identifier,
+     return RMW_RET_INCORRECT_RMW_IMPLEMENTATION);
+ 
+-  *result = memcmp(gid1->data, gid2->data, sizeof(rmw_gid_t)) == 0;
++  *result = memcmp(gid1->data, gid2->data, sizeof(gid1->data)) == 0;
+ 
+   return RMW_RET_OK;
+ }
+diff --git a/rmw_zenoh_pico/src/rmw_init.c b/rmw_zenoh_pico/src/rmw_init.c
+index 2695094..fca09f1 100644
+--- a/rmw_zenoh_pico/src/rmw_init.c
++++ b/rmw_zenoh_pico/src/rmw_init.c
+@@ -154,7 +154,14 @@ static rmw_ret_t rmw_zenoh_pico_init_option(ZenohPicoTransportParams *params)
+     memset(params->connect_addr, 0, sizeof(params->connect_addr));
+     if(strcmp(_rmw_zenoh_pico_connect_port, "-1") != 0){
+       memset(buf, 0, sizeof(buf));
++      // A browser sandbox has no raw TCP sockets, so the wasm32 build of
++      // zenoh-pico is compiled with Z_FEATURE_LINK_WS instead -- it can only
++      // dial a "ws/" locator, never "tcp/". Native platforms are unaffected.
++#if defined(ZENOH_EMSCRIPTEN)
++      snprintf(buf, sizeof(buf), "ws/%s:%s",
++#else
+       snprintf(buf, sizeof(buf), "tcp/%s:%s",
++#endif
+ 	       _rmw_zenoh_pico_connect,
+ 	       _rmw_zenoh_pico_connect_port);
+       if(strlen(buf) >= sizeof(params->connect_addr) -1) {
+@@ -224,7 +231,12 @@ rmw_init_options_init(rmw_init_options_t * init_options, rcutils_allocator_t all
+   init_options->enclave                   = "/";
+   init_options->domain_id		  = 0;
+   init_options->security_options	  = rmw_get_default_security_options();
+-  init_options->localhost_only		  = RMW_LOCALHOST_ONLY_DEFAULT;
++  // localhost_only was removed from rmw_init_options_s in rolling (folded
++  // into the more general discovery_options mechanism instead) -- this
++  // struct field/macro no longer exists at all (confirmed 2026-09-09).
++  // discovery_options is left at whatever rmw_get_zero_initialized_init_options()
++  // already set it to upstream; this prototype RMW doesn't otherwise
++  // configure discovery ranges.
+ 
+   // This can be call before rmw_init()
+   ZenohPicoTransportParams *params = zenoh_pico_generate_param(NULL);
+diff --git a/rmw_zenoh_pico/src/rmw_logging.c b/rmw_zenoh_pico/src/rmw_logging.c
+index 92604b2..32d2f67 100644
+--- a/rmw_zenoh_pico/src/rmw_logging.c
++++ b/rmw_zenoh_pico/src/rmw_logging.c
+@@ -19,7 +19,7 @@
+ static z_owned_mutex_t mutex_logging;
+ 
+ // Timestamp function
+-#if defined(ZENOH_LINUX) || defined (ZENOH_ARDUINO_ESP32) || defined (ZENOH_ESPIDF)
++#if defined(ZENOH_LINUX) || defined (ZENOH_ARDUINO_ESP32) || defined (ZENOH_ESPIDF) || defined(ZENOH_EMSCRIPTEN)
+ 
+ void z_log_prefix(const char *prefix, const char *func_name, const char *fmt, ...) {
+   static char tstamp[64];
+diff --git a/rmw_zenoh_pico/src/rmw_names.c b/rmw_zenoh_pico/src/rmw_names.c
+index e23f324..a9ea14f 100644
+--- a/rmw_zenoh_pico/src/rmw_names.c
++++ b/rmw_zenoh_pico/src/rmw_names.c
+@@ -14,6 +14,10 @@
+ // limitations under the License.
+ 
+ #include <rmw/rmw.h>
++#include <rmw/get_node_info_and_types.h>  // these headers export the functions below
++#include <rmw/get_service_endpoint_info.h>
++#include <rmw/get_service_names_and_types.h>
++#include <rmw/get_topic_names_and_types.h>
+ #include <rmw/sanity_checks.h>
+ 
+ #include <rcutils/types/string_array.h>
+@@ -168,3 +172,43 @@ rmw_get_topic_names_and_types(
+     "Function not available");
+   return RMW_RET_UNSUPPORTED;
+ }
++
++rmw_ret_t
++rmw_get_clients_info_by_service(
++  const rmw_node_t * node,
++  rcutils_allocator_t * allocator,
++  const char * service_name,
++  bool no_mangle,
++  rmw_service_endpoint_info_array_t * clients_info)
++{
++  RMW_ZENOH_FUNC_ENTRY(node);
++
++  (void)node;
++  (void)allocator;
++  (void)service_name;
++  (void)no_mangle;
++  (void)clients_info;
++  RMW_ZENOH_LOG_INFO(
++    "Function not available");
++  return RMW_RET_UNSUPPORTED;
++}
++
++rmw_ret_t
++rmw_get_servers_info_by_service(
++  const rmw_node_t * node,
++  rcutils_allocator_t * allocator,
++  const char * service_name,
++  bool no_mangle,
++  rmw_service_endpoint_info_array_t * servers_info)
++{
++  RMW_ZENOH_FUNC_ENTRY(node);
++
++  (void)node;
++  (void)allocator;
++  (void)service_name;
++  (void)no_mangle;
++  (void)servers_info;
++  RMW_ZENOH_LOG_INFO(
++    "Function not available");
++  return RMW_RET_UNSUPPORTED;
++}
+diff --git a/rmw_zenoh_pico/src/rmw_publisher.c b/rmw_zenoh_pico/src/rmw_publisher.c
+index 4faa566..e7f3b4e 100644
+--- a/rmw_zenoh_pico/src/rmw_publisher.c
++++ b/rmw_zenoh_pico/src/rmw_publisher.c
+@@ -59,7 +59,7 @@ static ZenohPicoPubData * zenoh_pico_generate_publisher_data(
+     goto error);
+ 
+   pub_data->id				= entity->id;
+-  pub_data->node			= node;
++  pub_data->node			= ZenohPicoDataRefClone(node);
+   pub_data->entity			= entity;
+   pub_data->callbacks			= (const message_type_support_callbacks_t *)(type_support->data);
+   pub_data->adapted_qos_profile		= *qos_profile;
+@@ -327,6 +327,19 @@ rmw_create_publisher(
+   if(!declaration_publisher_data(pub_data))
+     goto error;
+ 
++  // register with the session-wide graph cache so remote liveliness
++  // discovery can match against this publisher (QoS event/matching
++  // support). Non-fatal if it fails -- the publisher itself is otherwise
++  // fully functional, it just won't report MATCHED/QOS_INCOMPATIBLE events.
++  (void)graph_cache_register_local(
++    pub_data->node->session,
++    Publisher,
++    z_loan(pub_data->entity->topic_info->name),
++    z_loan(pub_data->entity->topic_info->type),
++    &pub_data->adapted_qos_profile,
++    &pub_data->data_event_mgr,
++    pub_data);
++
+   return rmw_publisher;
+ 
+ error:
+@@ -356,6 +369,7 @@ rmw_destroy_publisher(
+   ZenohPicoPubData *pub_data = (ZenohPicoPubData *)publisher->data;
+ 
+   if(pub_data != NULL){
++    graph_cache_unregister_local(pub_data->node->session, pub_data);
+     undeclaration_publisher_data(pub_data);
+     zenoh_pico_destroy_publisher_data(pub_data);
+     publisher->data = NULL;
+@@ -376,10 +390,16 @@ rmw_publisher_count_matched_subscriptions(
+ {
+   RMW_ZENOH_FUNC_ENTRY(publisher);
+ 
+-  (void)publisher;
+-  (void)subscription_count;
+-  RMW_ZENOH_LOG_INFO("Function not available");
+-  return RMW_RET_UNSUPPORTED;
++  RMW_CHECK_ARGUMENT_FOR_NULL(publisher, RMW_RET_INVALID_ARGUMENT);
++  RMW_CHECK_ARGUMENT_FOR_NULL(publisher->data, RMW_RET_INVALID_ARGUMENT);
++  RMW_CHECK_ARGUMENT_FOR_NULL(subscription_count, RMW_RET_INVALID_ARGUMENT);
++
++  ZenohPicoPubData *pub_data = (ZenohPicoPubData *)publisher->data;
++
++  *subscription_count = get_rmw_zenoh_pico_event_current_count(
++    &pub_data->data_event_mgr, RMW_EVENT_PUBLICATION_MATCHED);
++
++  return RMW_RET_OK;
+ }
+ 
+ rmw_ret_t
+@@ -403,6 +423,11 @@ rmw_publisher_get_actual_qos(
+   RMW_CHECK_ARGUMENT_FOR_NULL(publisher, RMW_RET_INVALID_ARGUMENT);
+   RMW_CHECK_ARGUMENT_FOR_NULL(qos, RMW_RET_INVALID_ARGUMENT);
+ 
++  const ZenohPicoPubData * data = (const ZenohPicoPubData *)publisher->data;
++  RMW_CHECK_ARGUMENT_FOR_NULL(data, RMW_RET_INVALID_ARGUMENT);
++
++  *qos = data->adapted_qos_profile;
++
+   return RMW_RET_OK;
+ }
+ 
+@@ -449,7 +474,16 @@ rmw_get_gid_for_publisher(
+     publisher->implementation_identifier,
+     return RMW_RET_INCORRECT_RMW_IMPLEMENTATION);
+ 
+-  return RMW_RET_ERROR;
++  const ZenohPicoPubData * data = (const ZenohPicoPubData *)publisher->data;
++  RMW_CHECK_ARGUMENT_FOR_NULL(data, RMW_RET_INVALID_ARGUMENT);
++
++  const z_loaned_slice_t * slice = z_loan(data->attachment.gid);
++  size_t len = z_slice_len(slice);
++  memset(gid->data, 0, sizeof(gid->data));
++  memcpy(gid->data, z_slice_data(slice), len < sizeof(gid->data) ? len : sizeof(gid->data));
++  gid->implementation_identifier = rmw_get_implementation_identifier();
++
++  return RMW_RET_OK;
+ }
+ 
+ rmw_ret_t
+diff --git a/rmw_zenoh_pico/src/rmw_service.c b/rmw_zenoh_pico/src/rmw_service.c
+index 852fb95..7230cac 100644
+--- a/rmw_zenoh_pico/src/rmw_service.c
++++ b/rmw_zenoh_pico/src/rmw_service.c
+@@ -91,7 +91,7 @@ ZenohPicoServiceData * zenoh_pico_generate_service_data(
+     goto error);
+ 
+   data->id			= entity->id;
+-  data->node			= node;
++  data->node			= ZenohPicoDataRefClone(node);
+   data->entity			= entity;
+   data->request_callback	= get_request_callback(type_support);
+   data->response_callback	= get_response_callback(type_support);
+@@ -134,6 +134,8 @@ ZenohPicoServiceData * zenoh_pico_generate_service_data(
+   z_slice_copy_from_buf(&data->attachment.gid, _gid, sizeof(_gid));
+   data->attachment.sequence_num = 0;
+ 
++  data->available_services = 0;
++
+   return data;
+ 
+ error:
+@@ -541,7 +543,7 @@ rmw_ret_t
+ rmw_send_response(
+   const rmw_service_t * service,
+   rmw_request_id_t * request_header,
+-  void * ros_response)
++  const void * ros_response)
+ {
+   RMW_ZENOH_FUNC_ENTRY(service);
+ 
+diff --git a/rmw_zenoh_pico/src/rmw_subscription.c b/rmw_zenoh_pico/src/rmw_subscription.c
+index 78c7c08..7b6d841 100644
+--- a/rmw_zenoh_pico/src/rmw_subscription.c
++++ b/rmw_zenoh_pico/src/rmw_subscription.c
+@@ -56,7 +56,7 @@ static ZenohPicoSubData * zenoh_pico_generate_subscription_data(
+     goto error);
+ 
+   sub_data->id			= entity->id;
+-  sub_data->node		= node;
++  sub_data->node		= ZenohPicoDataRefClone(node);
+   sub_data->entity		= entity;
+   sub_data->callbacks		= (const message_type_support_callbacks_t *)(type_support->data);
+   sub_data->adapted_qos_profile = *qos_profile;
+@@ -395,6 +395,20 @@ rmw_create_subscription(
+   if(!declaration_subscription_data(sub_data))
+     goto error;
+ 
++  // register with the session-wide graph cache so remote liveliness
++  // discovery can match against this subscription (QoS event/matching
++  // support). Non-fatal if it fails -- the subscription itself is
++  // otherwise fully functional, it just won't report MATCHED/QOS_INCOMPATIBLE
++  // events.
++  (void)graph_cache_register_local(
++    sub_data->node->session,
++    Subscription,
++    z_loan(sub_data->entity->topic_info->name),
++    z_loan(sub_data->entity->topic_info->type),
++    &sub_data->adapted_qos_profile,
++    &sub_data->data_event_mgr,
++    sub_data);
++
+   return rmw_subscription;
+ 
+ error:
+@@ -423,6 +437,7 @@ rmw_destroy_subscription(
+   ZenohPicoSubData *sub_data = (ZenohPicoSubData *)subscription->data;
+ 
+   if(sub_data != NULL){
++    graph_cache_unregister_local(sub_data->node->session, sub_data);
+     undeclaration_subscription_data(sub_data);
+     zenoh_pico_destroy_subscription_data(sub_data);
+     subscription->data = NULL;
+@@ -442,11 +457,17 @@ rmw_subscription_count_matched_publishers(
+   size_t * publisher_count)
+ {
+   RMW_ZENOH_FUNC_ENTRY(subscription);
+-  (void)subscription;
+-  (void)publisher_count;
+-  RMW_ZENOH_LOG_INFO(
+-    "Function not available");
+-  return RMW_RET_UNSUPPORTED;
++
++  RMW_CHECK_ARGUMENT_FOR_NULL(subscription, RMW_RET_INVALID_ARGUMENT);
++  RMW_CHECK_ARGUMENT_FOR_NULL(subscription->data, RMW_RET_INVALID_ARGUMENT);
++  RMW_CHECK_ARGUMENT_FOR_NULL(publisher_count, RMW_RET_INVALID_ARGUMENT);
++
++  ZenohPicoSubData *sub_data = (ZenohPicoSubData *)subscription->data;
++
++  *publisher_count = get_rmw_zenoh_pico_event_current_count(
++    &sub_data->data_event_mgr, RMW_EVENT_SUBSCRIPTION_MATCHED);
++
++  return RMW_RET_OK;
+ }
+ 
+ rmw_ret_t
+@@ -458,6 +479,11 @@ rmw_subscription_get_actual_qos(
+   RMW_CHECK_ARGUMENT_FOR_NULL(subscription, RMW_RET_INVALID_ARGUMENT);
+   RMW_CHECK_ARGUMENT_FOR_NULL(qos, RMW_RET_INVALID_ARGUMENT);
+ 
++  const ZenohPicoSubData * data = (const ZenohPicoSubData *)subscription->data;
++  RMW_CHECK_ARGUMENT_FOR_NULL(data, RMW_RET_INVALID_ARGUMENT);
++
++  *qos = data->adapted_qos_profile;
++
+   return RMW_RET_OK;
+ }
+ 
+diff --git a/rmw_zenoh_pico/src/rmw_wait.c b/rmw_zenoh_pico/src/rmw_wait.c
+index 1302caa..7b41045 100644
+--- a/rmw_zenoh_pico/src/rmw_wait.c
++++ b/rmw_zenoh_pico/src/rmw_wait.c
+@@ -57,13 +57,31 @@ static bool _check_and_attach_condition(const rmw_subscriptions_t * const subscr
+   }
+ 
+   if(events) {
++    // Upstream bug: `events->events[i]` here is NOT a DataEventManager* --
++    // rcl's own rcl_wait_set_add_event() (rcl/src/rcl/wait.c) explicitly
++    // stores the `rmw_event_t*` handle itself at this index (overwriting
++    // the `rmw_handle->data` value its own SET_ADD_RMW() macro had just
++    // written one line earlier), and every other rmw implementation
++    // agrees this is the real contract -- e.g. rmw_fastrtps's own
++    // rmw_wait.cpp does `static_cast<rmw_event_t *>(events->events[i])`
++    // before ever touching `->data`. This file used to skip that
++    // dereference and cast `events->events[i]` directly to
++    // DataEventManager*, silently reinterpreting an unrelated
++    // rmw_event_t's bytes (implementation_identifier/data/event_type) as
++    // a DataEventManager -- current_count/changed/etc. all landing on
++    // whatever garbage happened to overlap, which is how a bare pointer's
++    // bytes usually happen to look "changed=true" and never quiesce.
++    // Confirmed empirically: instrumenting every real DataEventManager
++    // ever constructed (data_callback_init()'s callers) showed this
++    // path was reading from an address that matched none of them.
+     for (size_t i = 0; i < events->event_count; ++i) {
+-      DataEventManager *event_mgr = (DataEventManager *)events->events[i];
++      rmw_event_t *rmw_event = (rmw_event_t *)events->events[i];
++      DataEventManager *event_mgr = (rmw_event != NULL) ? (DataEventManager *)rmw_event->data : NULL;
+       if (event_mgr == NULL) {
+         continue;
+       }
+ 
+-      if(event_condition_check_and_attach(event_mgr, wait_set_data)) {
++      if(event_condition_check_and_attach(event_mgr, rmw_event->event_type, wait_set_data)) {
+ 	// RMW_ZENOH_LOG_INFO("found attach event");
+ 	return true;
+       }
+@@ -137,10 +155,65 @@ rmw_wait(rmw_subscriptions_t * subscriptions,
+     "waitset data struct is null",
+     return RMW_RET_ERROR);
+ 
++#if Z_FEATURE_MULTI_THREAD == 0
++  // _check_and_attach_condition() below can find a guard condition/timer
++  // already ready (e.g. rclpy's executor attaches one whenever a periodic
++  // timer is pending) and return true *before* the network-pumping loop
++  // further down ever runs -- that loop lives entirely inside the
++  // `if(!skip_wait)` branch below, so on every rmw_wait() call where
++  // something is already ready, zp_read()/zp_send_keep_alive() never get
++  // called at all. With no background thread (Z_FEATURE_MULTI_THREAD==0)
++  // nothing else ever pumps the session, so a talker whose only waitable is
++  // a repeating timer (the common case -- confirmed via rclpy's talker,
++  // where this starved the session of any traffic until the router's
++  // 10-second lease expired and force-closed the transport) can go
++  // completely silent on the wire forever, well before any real timeout.
++  // Pumping once here, unconditionally, guarantees the network gets
++  // serviced on every single call regardless of skip_wait.
++  ZenohPicoSession *__pump_session = (ZenohPicoSession *)wait_set_data->context->impl;
++  const z_loaned_session_t *__pump_zsession = z_loan(__pump_session->session);
++  (void)zp_read(__pump_zsession, NULL);
++  (void)zp_send_keep_alive(__pump_zsession, NULL);
++#endif
++
+   bool skip_wait = _check_and_attach_condition(
+     subscriptions, guard_conditions, services, clients, events, wait_set_data);
+ 
+   if(!skip_wait){
++#if Z_FEATURE_MULTI_THREAD == 0
++    // No background read thread exists to receive data and signal this
++    // wait-set (that's a real OS thread in the Z_FEATURE_MULTI_THREAD==1
++    // build, started automatically by zenoh-pico's session init) -- so
++    // nothing will ever make wait_set_data->triggered become true unless
++    // *we* pump the session ourselves. zp_read()/zp_send_keep_alive() are
++    // the documented single-threaded-mode replacement for that background
++    // thread (see zenoh-pico's "Single Thread helpers").
++    //
++    // This used to loop here -- poll, and if not yet triggered and time
++    // remains, z_sleep_ms() before polling again -- for any nonzero
++    // requested timeout. That's wrong on this platform specifically:
++    // z_sleep_ms() is a hard no-op here (this whole project dropped
++    // Asyncify project-wide; see emscripten-nonblocking-sleep.patch), so
++    // "sleeping between polls" was really just spinning zp_read() as fast
++    // as possible for the full requested timeout with zero yield back to
++    // the browser's event loop the whole time -- freezing the tab for up
++    // to that many milliseconds on any caller that ever passed a nonzero
++    // wait_timeout (rclpy.spin_once(timeout_sec=0) never does, which is
++    // the only reason this never showed up in this project's own testing).
++    // A synchronous call on this platform can never usefully wait longer
++    // than a single attempt anyway -- only the caller, across separate
++    // top-level calls with a real yield in between (Python's own `await
++    // asyncio.sleep()`, or a JS tick()), can actually do that -- so this
++    // now always behaves like the old timeout_ms == 0 case regardless of
++    // what was requested: poll exactly once, then return immediately.
++    ZenohPicoSession *rmw_session = (ZenohPicoSession *)wait_set_data->context->impl;
++    const z_loaned_session_t *zsession = z_loan(rmw_session->session);
++
++    (void)zp_read(zsession, NULL);
++    (void)zp_send_keep_alive(zsession, NULL);
++
++    wait_set_data->triggered = false;
++#else
+     z_loaned_mutex_t *lock = z_loan_mut(wait_set_data->condition_mutex);
+     z_loaned_condvar_t *cv = z_loan_mut(wait_set_data->condition_variable);
+ 
+@@ -167,6 +240,7 @@ rmw_wait(rmw_subscriptions_t * subscriptions,
+     wait_set_data->triggered = false;
+ 
+     z_mutex_unlock(lock);
++#endif  // Z_FEATURE_MULTI_THREAD == 0
+   }
+ 
+   bool wait_result = false;
+@@ -187,17 +261,36 @@ rmw_wait(rmw_subscriptions_t * subscriptions,
+   }
+ 
+   if(events) {
++    // Upstream bug: this used to be a nested `for` loop shadowing its own
++    // index variable (a copy-paste duplicate of the identical loop header,
++    // never actually reached -- see below), whose body ended with
++    // `return true;` even though rmw_wait() returns `rmw_ret_t`, not
++    // `bool` -- `true` is 1, which is RMW_RET_ERROR here, so the very
++    // first ready event made the whole call fail with the unhelpful
++    // "Error from rmw_wait(): 1 error not set" (no message was ever set
++    // to go with that code). Dormant as long as `events->event_count` was
++    // always 0: rmw_publisher_event_init()/rmw_subscription_event_init()
++    // used to always fail "unsupported" (see support_event_type()'s own
++    // fixed #ifndef bug), so rclpy never successfully registered a real
++    // event handle into any wait set to begin with. Real now that MATCHED/
++    // QOS_INCOMPATIBLE events are genuinely supported. Matches the
++    // subscriptions/services/clients loops just below: record readiness
++    // in `wait_result` and null out an entry rcl should treat as not
++    // ready, instead of returning early. Also fixed here: `events->events[i]`
++    // is an `rmw_event_t*` (see the identical fix and full rationale in
++    // _check_and_attach_condition() above), not a DataEventManager*
++    // directly -- go through `->data` to get the real manager.
+     for (size_t i = 0; i < events->event_count; ++i) {
+-      for (size_t i = 0; i < events->event_count; ++i) {
+-	DataEventManager *event_mgr = (DataEventManager *)events->events[i];
+-	if (event_mgr == NULL) {
+-	  continue;
+-	}
+-
+-	if(event_condition_detach_and_queue_is_empty(event_mgr)) {
+-	  // RMW_ZENOH_LOG_INFO("found attach event");
+-	  return true;
+-	}
++      rmw_event_t *rmw_event = (rmw_event_t *)events->events[i];
++      DataEventManager *event_mgr = (rmw_event != NULL) ? (DataEventManager *)rmw_event->data : NULL;
++      if (event_mgr == NULL) {
++	continue;
++      }
++
++      if(event_condition_detach_and_queue_is_empty(event_mgr, rmw_event->event_type)) {
++	events->events[i] = NULL;
++      }else{
++	wait_result = true;
+       }
+     }
+   }
+diff --git a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_condition.c b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_condition.c
+index 0101c23..60f8596 100644
+--- a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_condition.c
++++ b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_condition.c
+@@ -16,7 +16,23 @@
+ 
+ #include <rmw_zenoh_pico/rmw_zenoh_pico.h>
+ 
+-#if defined(ZENOH_LINUX) || defined (ZENOH_ARDUINO_ESP32) || defined (ZENOH_ESPIDF)
++#if defined(__EMSCRIPTEN__)
++
++// no threads: zenoh-pico's condition variables are placeholders, and rmw_wait() polls
++z_result_t z_condvar_init_with_attr(z_owned_condvar_t *cv, pthread_condattr_t *attr){
++  (void)cv;
++  (void)attr;
++  return _Z_RES_OK;
++}
++
++z_result_t z_condvar_timewait(z_loaned_condvar_t *cv, z_loaned_mutex_t *mp, struct timespec *wait_timeout){
++  (void)cv;
++  (void)mp;
++  (void)wait_timeout;
++  return _Z_RES_OK;
++}
++
++#elif defined(ZENOH_LINUX) || defined (ZENOH_ARDUINO_ESP32) || defined (ZENOH_ESPIDF) || defined(ZENOH_EMSCRIPTEN)
+ 
+ z_result_t z_condvar_init_with_attr(z_owned_condvar_t *cv, pthread_condattr_t *attr){
+   _Z_CHECK_SYS_ERR(pthread_cond_init(&cv->_val, attr));
+diff --git a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_gid.c b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_gid.c
+index 3e3f027..6984719 100644
+--- a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_gid.c
++++ b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_gid.c
+@@ -16,7 +16,7 @@
+ 
+ #include <rmw_zenoh_pico/rmw_zenoh_pico.h>
+ 
+-#if defined(ZENOH_LINUX) || defined(ZENOH_ARDUINO_ESP32) || defined (ZENOH_ESPIDF)
++#if defined(ZENOH_LINUX) || defined(ZENOH_ARDUINO_ESP32) || defined (ZENOH_ESPIDF) || defined(ZENOH_EMSCRIPTEN)
+ 
+ #define XXH_STATIC_LINKING_ONLY /* access advanced declarations */
+ #define XXH_IMPLEMENTATION      /* access definitions */
+diff --git a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_graph_cache.c b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_graph_cache.c
+new file mode 100644
+index 0000000..a3dac20
+--- /dev/null
++++ b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_graph_cache.c
+@@ -0,0 +1,439 @@
++/*
++ * Copyright(C) 2026 the ros2-emscripten-zenoh-demo project.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ *
++ * QoS event/matching support. rmw_zenoh_pico already declares a real
++ * liveliness token for every publisher/subscription it creates, with the
++ * full topic name/type/QoS encoded into the key (see
++ * zenoh_pico_liveliness.c's generate_liveliness()/qos_to_keyexpr()) -- but
++ * nothing ever subscribed to *other* peers' liveliness tokens to discover
++ * them, which is the "gid_cache is not implemented" this file's own header
++ * comment used to describe. This adds that other half: one session-wide
++ * liveliness subscriber under the same "@ros2_lv" admin space every peer
++ * already announces into, decoding each discovered publisher/subscription's
++ * topic and QoS and matching it against this session's own local
++ * publishers/subscriptions on the same topic.
++ */
++
++#include <stdlib.h>
++#include <string.h>
++
++#include <rmw_zenoh_pico/rmw_zenoh_pico.h>
++#include <rmw_zenoh_pico/zenoh_pico/rmw_zenoh_pico_graph_cache.h>
++
++// A plain macro (not the z_view_keyexpr_from_substr()-facing char array
++// below) so it can still be concatenated with an adjacent string literal
++// at compile time (e.g. ADMIN_SPACE_PREFIX_LIT "/**") -- a `const char[]`
++// identifier can't be: string-literal concatenation is a preprocessor/
++// lexer-level operation on adjacent literal tokens, not something that
++// works on a variable's runtime value.
++#define ADMIN_SPACE_PREFIX_LIT "@ros2_lv"
++static const char ADMIN_SPACE_PREFIX[] = ADMIN_SPACE_PREFIX_LIT;
++// Segment index (0-based, after splitting the whole key on '/') of the
++// two-letter entity-type code -- see conv_entity_type() in
++// zenoh_pico_liveliness.c for the exact values ("MP" publisher, "MS"
++// subscription, "NN" node, "SS" service, "SC" client) and
++// generate_liveliness() for why it's always this position.
++#define ENTITY_TYPE_SEGMENT_INDEX 5
++#define TOPIC_NAME_SEGMENT_INDEX  9
++#define TOPIC_TYPE_SEGMENT_INDEX  10
++#define TOPIC_QOS_SEGMENT_INDEX   12
++#define MIN_TOPIC_ENTITY_SEGMENTS 13
++
++// ---------------------------------------------------------------- parsing
++
++// Splits `key` (a NUL-terminated, mutable copy of a liveliness sample's key
++// expression) in place on '/', filling `out[]` with a pointer to the start
++// of each segment (each also left NUL-terminated, since the '/' bytes
++// themselves get overwritten). Returns the segment count found, capped at
++// `max_segments`.
++static size_t split_segments(char *key, char **out, size_t max_segments)
++{
++  size_t count = 0;
++  char *p = key;
++
++  out[count++] = p;
++  while (*p != '\0' && count < max_segments) {
++    if (*p == '/') {
++      *p = '\0';
++      out[count++] = p + 1;
++    }
++    p++;
++  }
++
++  return count;
++}
++
++// SLASH_REPLACEMENT ('%') -> '/', in place -- mirrors
++// zenoh_pico_liveliness.c's own (file-local, not exported) demangle_name(),
++// which generate_liveliness() uses to escape a real '/' inside a name
++// (e.g. a namespaced topic) before splicing it into the liveliness key as
++// one segment. Duplicated here rather than exported from that file for one
++// caller.
++static void demangle_segment(char *s)
++{
++  for (; *s != '\0'; s++) {
++    if (*s == '%') {
++      *s = '/';
++    }
++  }
++}
++
++// Reverse of qos_to_keyexpr() (zenoh_pico_liveliness.c): that function
++// always emits these 11 QoS fields in this fixed order, joined by a plain
++// field separator (either ':' or ',' -- deliberately treated the same way
++// here, since the *order* of values is what carries meaning, not which
++// separator character happened to be used at each position) with a
++// zero-valued field written as an empty token instead of "0".
++static void qos_from_segment(const char *qos_segment, rmw_qos_profile_t *out)
++{
++  memset(out, 0, sizeof(*out));
++
++  char buf[64];
++  memset(buf, 0, sizeof(buf));
++  strncpy(buf, qos_segment, sizeof(buf) - 1);
++
++  long values[11] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
++  size_t idx = 0;
++  char *tok_start = buf;
++  char *p = buf;
++
++  while (idx < 11) {
++    if (*p == ':' || *p == ',' || *p == '\0') {
++      char saved = *p;
++      *p = '\0';
++      values[idx++] = (tok_start[0] != '\0') ? strtol(tok_start, NULL, 10) : 0;
++      if (saved == '\0') {
++	break;
++      }
++      tok_start = p + 1;
++    }
++    p++;
++  }
++
++  out->reliability                    = (rmw_qos_reliability_policy_t)values[0];
++  out->durability                     = (rmw_qos_durability_policy_t)values[1];
++  out->history                        = (rmw_qos_history_policy_t)values[2];
++  out->depth                          = (size_t)values[3];
++  out->deadline.sec                   = (uint64_t)values[4];
++  out->deadline.nsec                  = (uint64_t)values[5];
++  out->lifespan.sec                   = (uint64_t)values[6];
++  out->lifespan.nsec                  = (uint64_t)values[7];
++  out->liveliness                     = (rmw_qos_liveliness_policy_t)values[8];
++  out->liveliness_lease_duration.sec  = (uint64_t)values[9];
++  out->liveliness_lease_duration.nsec = (uint64_t)values[10];
++}
++
++// ------------------------------------------------------------ compatibility
++
++// Standard ROS 2 / DDS offered-vs-requested QoS compatibility rules for the
++// two policies real applications actually rely on for QoS matching in
++// practice. SYSTEM_DEFAULT on either side is treated as "no constraint"
++// here -- a documented simplification; a fully rigorous check would first
++// resolve SYSTEM_DEFAULT to whatever the middleware's actual default is.
++// deadline/lifespan/liveliness compatibility is intentionally not checked:
++// narrower in scope than a complete DDS-compatible implementation, but
++// covers the two policies (reliability, durability) that dominate
++// real-world QoS mismatches.
++static bool qos_reliability_compatible(rmw_qos_reliability_policy_t offered,
++					rmw_qos_reliability_policy_t requested)
++{
++  return !(requested == RMW_QOS_POLICY_RELIABILITY_RELIABLE &&
++	   offered == RMW_QOS_POLICY_RELIABILITY_BEST_EFFORT);
++}
++
++static bool qos_durability_compatible(rmw_qos_durability_policy_t offered,
++				       rmw_qos_durability_policy_t requested)
++{
++  return !(requested == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL &&
++	   offered == RMW_QOS_POLICY_DURABILITY_VOLATILE);
++}
++
++// pub_qos is always the offered (publisher-side) profile and sub_qos is
++// always the requested (subscription-side) profile, regardless of which
++// side is the local entity being matched.
++static bool qos_compatible(rmw_qos_profile_t *pub_qos, rmw_qos_profile_t *sub_qos)
++{
++  return qos_reliability_compatible(pub_qos->reliability, sub_qos->reliability) &&
++	 qos_durability_compatible(pub_qos->durability, sub_qos->durability);
++}
++
++// ------------------------------------------------------------- matching
++
++static void update_match_events(ZenohPicoGraphLocalEntity *local,
++				  rmw_qos_profile_t *remote_qos,
++				  bool is_put)
++{
++  rmw_qos_profile_t *pub_qos = (local->type == Publisher) ? local->qos : remote_qos;
++  rmw_qos_profile_t *sub_qos = (local->type == Publisher) ? remote_qos : local->qos;
++  bool reliability_ok = qos_reliability_compatible(pub_qos->reliability, sub_qos->reliability);
++  bool durability_ok = qos_durability_compatible(pub_qos->durability, sub_qos->durability);
++  bool compatible = reliability_ok && durability_ok;
++
++  rmw_event_type_t matched_event = (local->type == Publisher)
++    ? RMW_EVENT_PUBLICATION_MATCHED : RMW_EVENT_SUBSCRIPTION_MATCHED;
++  rmw_event_type_t incompatible_event = (local->type == Publisher)
++    ? RMW_EVENT_OFFERED_QOS_INCOMPATIBLE : RMW_EVENT_REQUESTED_QOS_INCOMPATIBLE;
++
++  if (compatible) {
++    if (is_put) {
++      // A newly-discovered compatible peer is both a new lifetime match
++      // (total_count) and one more currently-live match (current_count).
++      add_rmw_zenoh_pico_event_total(local->event_mgr, matched_event, true);
++      add_rmw_zenoh_pico_event_current(local->event_mgr, matched_event, true);
++    } else {
++      // A previously-compatible peer going away is one fewer live match --
++      // total_count (the lifetime count) never decreases, matching
++      // rmw_matched_status_t's own documented semantics.
++      sub_rmw_zenoh_pico_event_current(local->event_mgr, matched_event, true);
++    }
++  } else if (is_put) {
++    // rmw_qos_incompatible_event_status_t has no current_count at all --
++    // it's a pure lifetime incident counter (see rmw/events_statuses/
++    // incompatible_qos.h), so nothing to do on a DELETE here either way.
++    // last_policy_kind must be set before the event's total_count/changed
++    // flag goes live (add_rmw_zenoh_pico_event_total() below) -- a reader
++    // that wakes up on `changed` should never see a stale/unset value.
++    // Reliability is checked first above, so if it's the one that failed,
++    // report it; otherwise durability must be the culprit (compatible is
++    // only false here because at least one of the two failed).
++    set_rmw_zenoh_pico_event_last_policy_kind(
++      local->event_mgr, incompatible_event,
++      !reliability_ok ? RMW_QOS_POLICY_RELIABILITY : RMW_QOS_POLICY_DURABILITY);
++    add_rmw_zenoh_pico_event_total(local->event_mgr, incompatible_event, true);
++  }
++}
++
++// rmw_service_server_is_available() only cares about existence, not QoS
++// compatibility -- unlike update_match_events() (Publisher<->Subscription),
++// there's no MATCHED/INCOMPATIBLE event pair here, just a live count of
++// currently-discovered matching services. Clamped at 0: a DELETE for a
++// service this client never actually saw a matching PUT for (e.g. it
++// existed before this client's own liveliness subscriber was declared, and
++// this session never got the "history" PUT replay for some reason) must
++// never take the count negative.
++static void update_client_availability(ZenohPicoServiceData *client_data, bool is_put)
++{
++  client_data->available_services += is_put ? 1 : -1;
++  if (client_data->available_services < 0) {
++    client_data->available_services = 0;
++  }
++}
++
++static void graph_cache_process_sample(ZenohPicoSession *session,
++					const char *key_str, size_t key_len,
++					bool is_put)
++{
++  char buf[RMW_ZENOH_PICO_MAX_LINENESS_LEN];
++  if (key_len >= sizeof(buf)) {
++    key_len = sizeof(buf) - 1;
++  }
++  memcpy(buf, key_str, key_len);
++  buf[key_len] = '\0';
++
++  char *segments[MIN_TOPIC_ENTITY_SEGMENTS];
++  size_t segment_count = split_segments(buf, segments, MIN_TOPIC_ENTITY_SEGMENTS);
++  if (segment_count < MIN_TOPIC_ENTITY_SEGMENTS) {
++    // Not a topic-bearing entity -- a plain node's liveliness key has no
++    // topic_info segments at all (generate_liveliness() only appends them
++    // `if (entity->topic_info != NULL)`, which a plain Node never has).
++    // Service and Client entities DO carry topic_info (the service name/
++    // type, same as a topic) and so reach the entity_type dispatch below
++    // just like Publisher/Subscription -- confirmed via
++    // zenoh_pico_generate_service_entity()'s own call to
++    // zenoh_pico_generate_topic_info().
++    return;
++  }
++  if (strcmp(segments[0], ADMIN_SPACE_PREFIX) != 0) {
++    return;
++  }
++
++  const char *entity_type = segments[ENTITY_TYPE_SEGMENT_INDEX];
++  ZenohPicoEntityType remote_type;
++  if (strcmp(entity_type, "MP") == 0) {
++    remote_type = Publisher;
++  } else if (strcmp(entity_type, "MS") == 0) {
++    remote_type = Subscription;
++  } else if (strcmp(entity_type, "SS") == 0) {
++    remote_type = Service;
++  } else {
++    // A client/node liveliness token -- also not matched here. Nothing
++    // currently needs a service or client to discover remote *clients*
++    // (only rmw_service_server_is_available(), client-side only, needs
++    // this at all), so "SC" is deliberately left unhandled, same as "NN".
++    return;
++  }
++
++  demangle_segment(segments[TOPIC_NAME_SEGMENT_INDEX]);
++  demangle_segment(segments[TOPIC_TYPE_SEGMENT_INDEX]);
++
++  rmw_qos_profile_t remote_qos;
++  qos_from_segment(segments[TOPIC_QOS_SEGMENT_INDEX], &remote_qos);
++
++  z_mutex_lock(z_loan_mut(session->graph_lock));
++
++  for (ZenohPicoGraphLocalEntity *local = session->graph_local_entities;
++       local != NULL; local = local->next) {
++    // Publisher<->Subscription and Client<->Service are the only pairs
++    // that can ever match -- a local publisher only cares about remote
++    // subscriptions (and vice versa), and a local client only cares about
++    // remote services (nothing currently needs the reverse).
++    bool pubsub_pair =
++      (local->type == Publisher && remote_type == Subscription) ||
++      (local->type == Subscription && remote_type == Publisher);
++    bool client_service_pair =
++      local->type == Client && remote_type == Service;
++    if (!pubsub_pair && !client_service_pair) {
++      continue;
++    }
++
++    if (z_string_len(local->topic_name) != strlen(segments[TOPIC_NAME_SEGMENT_INDEX]) ||
++	strncmp(z_string_data(local->topic_name), segments[TOPIC_NAME_SEGMENT_INDEX],
++		z_string_len(local->topic_name)) != 0) {
++      continue;
++    }
++    if (z_string_len(local->topic_type) != strlen(segments[TOPIC_TYPE_SEGMENT_INDEX]) ||
++	strncmp(z_string_data(local->topic_type), segments[TOPIC_TYPE_SEGMENT_INDEX],
++		z_string_len(local->topic_type)) != 0) {
++      continue;
++    }
++
++    if (client_service_pair) {
++      update_client_availability((ZenohPicoServiceData *)local->owner, is_put);
++    } else {
++      update_match_events(local, &remote_qos, is_put);
++    }
++  }
++
++  z_mutex_unlock(z_loan_mut(session->graph_lock));
++}
++
++static void graph_liveliness_sample_handler(z_loaned_sample_t *sample, void *ctx)
++{
++  ZenohPicoSession *session = (ZenohPicoSession *)ctx;
++  if (session == NULL) {
++    return;
++  }
++
++  z_view_string_t keystr;
++  z_keyexpr_as_view_string(z_sample_keyexpr(sample), &keystr);
++  const z_loaned_string_t *loaned = z_loan(keystr);
++
++  bool is_put = (z_sample_kind(sample) == Z_SAMPLE_KIND_PUT);
++  graph_cache_process_sample(session, z_string_data(loaned), z_string_len(loaned), is_put);
++}
++
++// ----------------------------------------------------------- registration
++
++bool graph_cache_register_local(
++  ZenohPicoSession *session,
++  ZenohPicoEntityType type,
++  const z_loaned_string_t *topic_name,
++  const z_loaned_string_t *topic_type,
++  rmw_qos_profile_t *qos,
++  DataEventManager *event_mgr,
++  void *owner)
++{
++  RMW_CHECK_ARGUMENT_FOR_NULL(session, false);
++  RMW_CHECK_ARGUMENT_FOR_NULL(owner, false);
++
++  ZenohPicoGraphLocalEntity *entry = (ZenohPicoGraphLocalEntity *)
++    malloc(sizeof(ZenohPicoGraphLocalEntity));
++  RMW_CHECK_FOR_NULL_WITH_MSG(
++    entry, "failed to allocate ZenohPicoGraphLocalEntity", return false);
++
++  entry->type = type;
++  entry->topic_name = topic_name;
++  entry->topic_type = topic_type;
++  entry->qos = qos;
++  entry->event_mgr = event_mgr;
++  entry->owner = owner;
++
++  if (!session->graph_liveliness_sub_active) {
++    // Lazily declared on the first local publisher/subscription, once the
++    // session is definitely already open (both rmw_create_publisher() and
++    // rmw_create_subscription() only reach here after their own liveliness
++    // token declared successfully, which itself requires an open session).
++    z_view_keyexpr_t ke;
++    z_view_keyexpr_from_substr(&ke, ADMIN_SPACE_PREFIX_LIT "/**", strlen(ADMIN_SPACE_PREFIX_LIT "/**"));
++
++    z_liveliness_subscriber_options_t options;
++    z_liveliness_subscriber_options_default(&options);
++    options.history = true;  // see already-declared peers, not just future changes
++
++    z_owned_closure_sample_t callback;
++    z_closure(&callback, graph_liveliness_sample_handler, 0, (void *)session);
++
++    if (_Z_IS_ERR(z_liveliness_declare_subscriber(
++	  z_loan(session->session), &session->graph_liveliness_sub,
++	  z_loan(ke), z_move(callback), &options))) {
++      RMW_ZENOH_LOG_INFO("Unable to declare graph liveliness subscriber -- "
++			  "QoS matching/events will not see remote peers.");
++      // Not fatal: the local entity itself still gets created and works
++      // for pub/sub as normal, it just never sees any matches.
++    } else {
++      session->graph_liveliness_sub_active = true;
++    }
++  }
++
++  z_mutex_lock(z_loan_mut(session->graph_lock));
++  entry->next = session->graph_local_entities;
++  session->graph_local_entities = entry;
++  z_mutex_unlock(z_loan_mut(session->graph_lock));
++
++  return true;
++}
++
++void graph_cache_unregister_local(ZenohPicoSession *session, void *owner)
++{
++  if (session == NULL || owner == NULL) {
++    return;
++  }
++
++  z_mutex_lock(z_loan_mut(session->graph_lock));
++
++  ZenohPicoGraphLocalEntity **prev = &session->graph_local_entities;
++  ZenohPicoGraphLocalEntity *cur = session->graph_local_entities;
++  while (cur != NULL) {
++    if (cur->owner == owner) {
++      *prev = cur->next;
++      free(cur);
++      break;
++    }
++    prev = &cur->next;
++    cur = cur->next;
++  }
++
++  z_mutex_unlock(z_loan_mut(session->graph_lock));
++}
++
++void graph_cache_session_destroy(ZenohPicoSession *session)
++{
++  if (session == NULL) {
++    return;
++  }
++
++  if (session->graph_liveliness_sub_active) {
++    z_undeclare_subscriber(z_move(session->graph_liveliness_sub));
++    session->graph_liveliness_sub_active = false;
++  }
++
++  ZenohPicoGraphLocalEntity *cur = session->graph_local_entities;
++  while (cur != NULL) {
++    ZenohPicoGraphLocalEntity *next = cur->next;
++    free(cur);
++    cur = next;
++  }
++  session->graph_local_entities = NULL;
++}
+diff --git a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_messageType.c b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_messageType.c
+index 20fda53..9c899c2 100644
+--- a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_messageType.c
++++ b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_messageType.c
+@@ -21,6 +21,12 @@ const rosidl_message_type_support_t * find_message_type_support(
+ {
+   const rosidl_message_type_support_t * type_support = get_message_typesupport_handle(
+     type_supports, RMW_ZENOH_PICO_TYPESUPPORT_C);
++  if (!type_support) {
++    // rclcpp only offers the C++ flavour
++    rcutils_reset_error();
++    type_support = get_message_typesupport_handle(
++      type_supports, "rosidl_typesupport_microxrcedds_cpp");
++  }
+   if (!type_support) {
+     rcutils_error_string_t error_string = rcutils_get_error_string();
+     RMW_SET_ERROR_MSG_WITH_FORMAT_STRING(
+@@ -39,6 +45,12 @@ const rosidl_service_type_support_t * find_service_type_support(
+ {
+   const rosidl_service_type_support_t * type_support = get_service_typesupport_handle(
+     type_supports, RMW_ZENOH_PICO_TYPESUPPORT_C);
++  if (!type_support) {
++    // rclcpp only offers the C++ flavour
++    rcutils_reset_error();
++    type_support = get_service_typesupport_handle(
++      type_supports, "rosidl_typesupport_microxrcedds_cpp");
++  }
+   if (!type_support) {
+     rcutils_error_string_t error_string = rcutils_get_error_string();
+     rcutils_reset_error();
+diff --git a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_session.c b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_session.c
+index f54ac92..b202e9d 100644
+--- a/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_session.c
++++ b/rmw_zenoh_pico/src/zenoh_pico/zenoh_pico_session.c
+@@ -43,10 +43,28 @@ ZenohPicoSession *zenoh_pico_generate_session(const z_loaned_config_t *config,
+   }
+ 
+   session->graph_guard_condition.implementation_identifier = rmw_get_implementation_identifier();
+-  session->graph_guard_condition.data = zenoh_pico_guard_condition_data;
++  // Upstream bug (missing call parens): this used to assign the bare
++  // FUNCTION zenoh_pico_guard_condition_data (a code pointer) instead of
++  // calling it to get the heap-allocated ZenohPicoGuardConditionData* it
++  // actually returns. Dormant during normal operation -- graph_guard_
++  // condition.data is never touched except at session teardown -- but
++  // zenoh_pico_destroy_session() later casts this "pointer" back to
++  // ZenohPicoGuardConditionData* and dereferences/frees it, which on
++  // Emscripten (code and linear memory are separate address spaces) reads
++  // as a wasm trap: "RuntimeError: memory access out of bounds", not some
++  // platform-agnostic C-level UB that happens to limp along elsewhere.
++  // Confirmed via an isolated minimal repro reproducing the exact same
++  // trap from nothing but this one pattern (assign-without-calling, then
++  // cast-and-dereference) -- see ros2-emscripten-zenoh-demo's commit
++  // fixing demo.ipynb's rclpy.shutdown() crash for the full writeup.
++  session->graph_guard_condition.data = zenoh_pico_guard_condition_data();
+ 
+   session->enable_session = false;
+ 
++  z_mutex_init(&session->graph_lock);
++  session->graph_liveliness_sub_active = false;
++  session->graph_local_entities = NULL;
++
+   ZenohPicoDataRefClone(session);
+ 
+   return session;
+@@ -68,6 +86,9 @@ bool zenoh_pico_destroy_session(ZenohPicoSession *session)
+ 
+     zenoh_pico_destroy_guard_condition_data((ZenohPicoGuardConditionData *)session->graph_guard_condition.data);
+ 
++    graph_cache_session_destroy(session);
++    z_drop(z_move(session->graph_lock));
++
+     z_drop(z_move(session->config));
+     z_drop(z_move(session->enclave));
+     z_drop(z_move(session->session));
+@@ -89,11 +110,33 @@ rmw_ret_t session_connect(ZenohPicoSession *session)
+ 
+   RMW_ZENOH_LOG_DEBUG("Opening session...");
+ 
+-  if(_Z_IS_ERR(z_open(&session->session, z_move(session->config), NULL))){
+-    RMW_ZENOH_LOG_ERROR("Error setting up zenoh session");
++  // NOTE (no-Asyncify): z_open()'s own zenoh session/link-open handshake
++  // can genuinely need several attempts to complete -- each recv()/send()
++  // in zenoh-pico's emscripten link layer now makes exactly one
++  // non-blocking attempt per call instead of internally sleeping-and-
++  // retrying (see zenoh-pico's own emscripten-nonblocking-io.patch: there
++  // is no way to cooperatively yield to the browser's event loop from
++  // inside a single synchronous call without Asyncify, which this whole
++  // project deliberately doesn't use). session_connect() is therefore
++  // expected to be called repeatedly (from a Python-side `await
++  // asyncio.sleep()` retry loop, driven through rclpy.init()) until it
++  // stops returning RMW_RET_ERROR.
++  //
++  // z_open() takes ownership of (z_move()s) whatever config pointer it's
++  // given, whether or not it ultimately succeeds -- so retrying with
++  // session->config itself (as the original code did) would hand z_open()
++  // an already-consumed, invalid config on the second and every later
++  // attempt. Clone a fresh, disposable copy for each attempt instead: this
++  // keeps the ORIGINAL session->config (set up once in
++  // zenoh_pico_generate_session()) alive and valid across every retry.
++  z_owned_config_t attempt_config;
++  z_config_clone(&attempt_config, z_loan(session->config));
++  if(_Z_IS_ERR(z_open(&session->session, z_move(attempt_config), NULL))){
++    RMW_ZENOH_LOG_DEBUG("zenoh session not yet established, will retry");
+     return RMW_RET_ERROR;
+   }
+ 
++#if Z_FEATURE_MULTI_THREAD == 1
+   if (_Z_IS_ERR(zp_start_read_task(z_loan_mut(session->session), NULL))
+       || _Z_IS_ERR(zp_start_lease_task(z_loan_mut(session->session), NULL))) {
+     RMW_ZENOH_LOG_ERROR("Unable to start read and lease tasks");
+@@ -101,6 +144,14 @@ rmw_ret_t session_connect(ZenohPicoSession *session)
+     z_drop(z_move(session->session));
+     return RMW_RET_ERROR;
+   }
++#else
++  // No background read/lease task to start in single-threaded mode.
++  // zp_start_read_task()/zp_start_lease_task() are hard-coded to always
++  // return -1 here (see zenoh-pico's own zp_start_read_task() -- it's an
++  // intentional "not supported without real threads" sentinel, not a real
++  // failure): rmw_wait() pumps zp_read()/zp_send_keep_alive() itself
++  // instead (see this project's own patch to rmw_wait.c).
++#endif
+ 
+   session->enable_session = true;
+ 

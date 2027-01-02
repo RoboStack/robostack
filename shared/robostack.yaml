@@ -138,7 +138,11 @@ geographiclib:
 geographiclib-tools:
   robostack: [geographiclib-cpp]
 git:
-  robostack: [git]
+  robostack:
+    linux: [git]
+    osx: [git]
+    win64: [git]
+    emscripten: []
 glslang-dev:
   robostack: [glslang]
 glut:
@@ -167,7 +171,11 @@ gstreamer1.0-plugins-good:
 gstreamer1.0-plugins-ugly:
   robostack: [gst-plugins-ugly]
 gtest:
-  robostack: [gtest]
+  robostack:
+    linux: [gtest]
+    osx: [gtest]
+    win64: [gtest]
+    emscripten: [gtest-static]
 gtk2:
   robostack: [gtk2]
 gtk3:
@@ -367,7 +375,11 @@ libglu-dev:
     osx: []
     win64: []
 libgmock-dev:
-  robostack: [gmock]
+  robostack:
+    linux: [gmock]
+    osx: [gmock]
+    win64: [gmock]
+    emscripten: []
 libgoogle-glog-dev:
   robostack: [glog]
 libgpgme-dev:
@@ -389,7 +401,11 @@ libgstreamer-plugins-base1.0-dev:
 libgstreamer1.0-dev:
   robostack: [gstreamer]
 libgtest-dev:
-  robostack: [gtest]
+  robostack:
+    linux: [gtest]
+    osx: [gtest]
+    win64: [gtest]
+    emscripten: [gtest-static]
 libgts:
   robostack: [gts]
 libhdf5-dev:
@@ -409,6 +425,7 @@ liblttng-ust-dev:
     linux: [lttng-ust]
     osx: []
     win64: []
+    emscripten: []
 liblz4:
   robostack: [lz4]
 liblz4-dev:
@@ -717,7 +734,11 @@ libxxf86vm:
 libyaml:
   robostack: [yaml]
 libyaml-dev:
-  robostack: [yaml]
+  robostack:
+    linux: [yaml]
+    osx: [yaml]
+    win64: [yaml]
+    emscripten: [libyaml-static]
 libzip-dev:
   robostack: [libzip]
 libzmq3-dev:
@@ -738,6 +759,8 @@ maven:
   robostack: [maven]
 meson:
   robostack: [meson]
+microcdr:
+  robostack: [microcdr]
 mongodb:
   robostack: [mongodb]
 mosquitto:
@@ -780,7 +803,11 @@ openssl:
 pcre:
   robostack: [pcre]
 pkg-config:
-  robostack: [pkg-config]
+  robostack:
+    linux: [pkg-config]
+    osx: [pkg-config]
+    win64: [pkg-config]
+    emscripten: []
 portaudio19-dev:
   robostack: [portaudio]
 postgresql:
@@ -1291,7 +1318,11 @@ sophus:
 spacenavd:
   robostack: [libspnav]
 spdlog:
-  robostack: [spdlog, fmt]
+  robostack:
+    linux: [spdlog, fmt]
+    osx: [spdlog, fmt]
+    win64: [spdlog, fmt]
+    emscripten: [spdlog]
 sqlite3:
   robostack: [sqlite]
 sshpass:
@@ -1354,11 +1385,21 @@ xsimd:
 xtensor:
   robostack: [xtensor]
 yaml:
-  robostack: [yaml, yaml-cpp]
+  robostack:
+    linux: [yaml, yaml-cpp]
+    osx: [yaml, yaml-cpp]
+    win64: [yaml, yaml-cpp]
+    emscripten: [libyaml-static]
 yaml-cpp:
-  robostack: [yaml-cpp]
+  robostack:
+    linux: [yaml-cpp]
+    osx: [yaml-cpp]
+    win64: [yaml-cpp]
+    emscripten: []
 zbar:
   robostack: [zbar]
+zenohpico:
+  robostack: [zenoh-pico ==1.7.0]  # ours; emscripten-forge's newer one has another API
 zlib:
   robostack: [zlib]
 zziplib:

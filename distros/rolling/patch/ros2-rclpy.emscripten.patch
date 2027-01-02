@@ -1,0 +1,110 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 69af660..a74ce31 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -111,7 +111,7 @@ pybind11_add_module(_rclpy_pybind11
+   src/rclpy/wakeup_socket.cpp
+ )
+ 
+-if(CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT APPLE)
++if(CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT APPLE AND NOT EMSCRIPTEN)
+   target_link_libraries(_rclpy_pybind11 PRIVATE atomic)
+ endif()
+ 
+diff --git a/rclpy/__init__.py b/rclpy/__init__.py
+index 29410e1..cd415cf 100644
+--- a/rclpy/__init__.py
++++ b/rclpy/__init__.py
+@@ -40,6 +40,8 @@ all ROS nodes associated with the context), the :func:`shutdown` function should
+ This will invalidate all entities derived from the context.
+ """
+ 
++import asyncio
++import sys
+ from types import TracebackType
+ from typing import Any
+ from typing import List
+@@ -306,18 +308,46 @@ def spin_once(
+             executor.remove_node(node)
+ 
+ 
++def _emscripten_webloop_active() -> bool:
++    """Return True in a browser notebook (JupyterLite), whose event loop must not be blocked."""
++    if sys.platform != 'emscripten':
++        return False
++    try:
++        import pyjs.webloop
++    except ImportError:
++        return False
++    try:
++        loop = asyncio.get_event_loop()
++    except RuntimeError:
++        return False
++    return isinstance(loop, pyjs.webloop.WebLoop)
++
++
+ def spin(node: 'Node', executor: Optional['Executor'] = None) -> None:
+     """
+     Execute work and block until the context associated with the executor is shutdown.
+ 
+     Callbacks will be executed by the provided executor.
+ 
+-    This function blocks.
++    This function blocks, except in a browser notebook (JupyterLite): there it returns
++    at once, and spinning goes on in the background.
+ 
+     :param node: A node to add to the executor to check for work.
+     :param executor: The executor to use, or the global executor if ``None``.
+     """
+     executor = get_global_executor() if executor is None else executor
++    if _emscripten_webloop_active():
++        async def _spin_forever() -> None:
++            added = executor.add_node(node)
++            try:
++                while executor.context.ok():
++                    executor.spin_once(timeout_sec=0.1)
++                    await asyncio.sleep(0.05)
++            finally:
++                if added:
++                    executor.remove_node(node)
++        asyncio.get_event_loop().create_task(_spin_forever())
++        return
+     node_was_added = False
+     try:
+         node_was_added = executor.add_node(node)
+diff --git a/src/rclpy/_rclpy_logging.cpp b/src/rclpy/_rclpy_logging.cpp
+index 6d0eb28..177aa1e 100644
+--- a/src/rclpy/_rclpy_logging.cpp
++++ b/src/rclpy/_rclpy_logging.cpp
+@@ -162,7 +162,7 @@ rclpy_logging_rcutils_log(
+   uint64_t line_number)
+ {
+   RCUTILS_LOGGING_AUTOINIT;
+-  rcutils_log_location_t logging_location = {function_name, file_name, line_number};
++  rcutils_log_location_t logging_location = {function_name, file_name, static_cast<size_t>(line_number)};
+   rcutils_log(&logging_location, severity, name, "%s", message);
+ }
+ 
+diff --git a/src/rclpy/signal_handler.cpp b/src/rclpy/signal_handler.cpp
+index a8ea8be..cf03d59 100644
+--- a/src/rclpy/signal_handler.cpp
++++ b/src/rclpy/signal_handler.cpp
+@@ -119,6 +119,10 @@ wait_for_signal()
+ void
+ setup_deferred_signal_handler()
+ {
++#if defined(__EMSCRIPTEN__)
++  // no signals and no threads in the browser
++  return;
++#else
+   if (g_signal_handler_installed.exchange(true)) {
+     return;
+   }
+@@ -149,6 +153,7 @@ setup_deferred_signal_handler()
+         }
+       }
+     });
++#endif
+ }
+ 
+ void

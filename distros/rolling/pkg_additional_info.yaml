@@ -202,12 +202,53 @@ rmf_websocket:
   # asio isn't declared in package.xml; websocketpp's own headers need it directly (websocketpp/common/asio.hpp).
   add_host: ["asio"]
   add_run: ["asio"]
+rmw_implementation:
+  # found at configure time, not in package.xml
+  add_host:
+    - if: wasm32
+      then: ["ros2-rmw-zenoh-pico"]
+  add_run:
+    - if: wasm32
+      then: ["ros2-rmw-zenoh-pico"]
+rmw_test_fixture_implementation:
+  add_host:
+    - if: wasm32
+      then: ["ros2-rmw-zenoh-pico"]
+rmw_zenoh_pico:
+  # ament_cmake_ros depends on rmw_implementation, which needs this package
+  add_host: ["ros2-ament-cmake-ros-core", "ros2-ament-cmake"]
+  add_run: ["ros2-ament-cmake-ros-core", "ros2-ament-cmake"]
+  remove_host: ["ros2-ament-cmake-ros", "ros2-micro-ros-msgs"]
+  remove_run: ["ros2-ament-cmake-ros", "ros2-micro-ros-msgs"]
 roboplan_example_models:
   # src/resources.cpp uses dladdr() from dlfcn.h, which is POSIX-only.
   # On Windows we need to depend on dlfcn-win32 instead.
   add_host: ["${{ 'dlfcn-win32' if win }}"]
 ros_gz_sim:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}", "ros2-gz-sensors-vendor"]
+rosidl_core_generators:
+  # rmw_zenoh_pico needs every message package's microxrcedds typesupport
+  add_run:
+    - if: wasm32
+      then: ["ros2-rosidl-typesupport-microxrcedds-c", "ros2-rosidl-typesupport-microxrcedds-cpp"]
+rosidl_typesupport_c:
+  add_host:
+    - if: wasm32
+      then: ["ros2-rosidl-typesupport-microxrcedds-c"]
+rosidl_typesupport_cpp:
+  add_host:
+    - if: wasm32
+      then: ["ros2-rosidl-typesupport-microxrcedds-c", "ros2-rosidl-typesupport-microxrcedds-cpp"]
+rosidl_typesupport_microxrcedds_c:
+  add_host: ["ros2-ament-cmake-ros-core"]
+  add_run: ["ros2-ament-cmake-ros-core"]
+  remove_host: ["ros2-ament-cmake-ros"]
+  remove_run: ["ros2-ament-cmake-ros"]
+rosidl_typesupport_microxrcedds_cpp:
+  add_host: ["ros2-ament-cmake-ros-core"]
+  add_run: ["ros2-ament-cmake-ros-core"]
+  remove_host: ["ros2-ament-cmake-ros"]
+  remove_run: ["ros2-ament-cmake-ros"]
 rqt_gui_cpp:
   add_host: ["${{ 'libgl-devel' if linux }}", "${{ 'libopengl-devel' if linux }}"]
 rtabmap:
@@ -229,6 +270,10 @@ spdlog_vendor:
   add_run: ["spdlog"]
 tf2_eigen_kdl:
   add_host: ["eigen-abi-devel"]
+tracetools:
+  additional_cmake_args:
+    if: wasm32  # no lttng-ust
+    then: "-DTRACETOOLS_DISABLED=ON"
 uncrustify_vendor:
   add_host: ["uncrustify"]
   add_run: ["uncrustify"]

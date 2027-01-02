@@ -191,8 +191,12 @@ libpointmatcher:
     if: win
     then: "-DINSTALL_CMAKE_DIR=share/libpointmatcher/cmake"
 libyaml_vendor:
-  add_host: ["yaml-cpp", "yaml"]
-  add_run: ["yaml-cpp", "yaml"]
+  add_host:
+    - if: not wasm32
+      then: ["yaml-cpp", "yaml"]
+  add_run:
+    - if: not wasm32
+      then: ["yaml-cpp", "yaml"]
 livox_ros_driver2:
   add_host: ["livox-sdk2"]
   add_run: ["livox-sdk2"]

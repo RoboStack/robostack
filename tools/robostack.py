@@ -36,6 +36,8 @@ DISTROS = ROOT / "distros"
 SHARED = ROOT / "shared"
 TOOLS = ROOT / "tools"
 CONDA_FORGE = "https://prefix.dev/conda-forge"
+EMSCRIPTEN = "emscripten-wasm32"
+EMSCRIPTEN_FORGE = "https://prefix.dev/emscripten-forge/6x"
 
 # Files whose change affects every distribution (anything outside distros/).
 PER_DISTRO_PREFIX = "distros/"
@@ -428,7 +430,8 @@ def rattler_build(distro: str, args: list[str], skip_existing: bool = True) -> l
     # With uploads redirected (e.g. to a test channel), later stages of the staged
     # build need the packages earlier stages uploaded there, and reruns skip them.
     extra = upload_channel_url()
-    cmd = ["rattler-build", "build", "-m", "./conda_build_config.yaml",
+    emscripten = ["-m", "../emscripten/variants.yaml", "-c", EMSCRIPTEN_FORGE] if EMSCRIPTEN in args else []
+    cmd = ["rattler-build", "build", "-m", "./conda_build_config.yaml", *emscripten,
            *(["-c", extra] if extra else []),
            "-c", channel_url(distro), "-c", CONDA_FORGE, "--channel-priority", "disabled"]
     return cmd + (["--skip-existing=all"] if skip_existing else []) + args
@@ -591,7 +594,10 @@ def task(distro: str, name: str, args: list[str]) -> int:
 
             args = ["--platform", detect_platform(), *args]
         # vinca: the recipes, without those already on the skip_existing channels
-        return run([VINCA, "generate", "--out", "recipes", *args], w)
+        rc = run([VINCA, "generate", "--out", "recipes", *args], w)
+        if rc == 0 and EMSCRIPTEN in args:  # the plain C libraries rmw_zenoh_pico needs
+            shutil.copytree(d / "emscripten" / "recipes", w / "recipes", dirs_exist_ok=True)
+        return rc
     if not (w / "vinca.yaml").is_file():
         prepare(distro)
     if name == "check-orphaned-patches":
