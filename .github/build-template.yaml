@@ -13,19 +13,20 @@ on:
 # recipes and workflow) cancels the older one, and skips what that one uploaded
 # already. Re-run failed jobs only in the newest run.
 concurrency:
-  group: build-@distro@-@platform@
+  group: build-@branch@
   cancel-in-progress: true
 env:
   ROBOSTACK_DISTRO: "@distro@"
   # optional repository variable: upload to this prefix.dev channel instead
   # (e.g. a test channel), or 'none' to only build
-  ROBOSTACK_UPLOAD_CHANNEL: ${{ vars.ROBOSTACK_UPLOAD_CHANNEL }}
+  ROBOSTACK_UPLOAD_CHANNEL: ${{ startsWith(github.ref_name, 'pr') && 'none' || vars.ROBOSTACK_UPLOAD_CHANNEL }}
+  PLAN_RUN: "@plan_run@"  # of a staged pull request: has the packages of its earlier runs
 jobs:
   build:
     runs-on: "@runner@"
     # jobs that declare permissions get none they don't list; prefix.dev uploads use
     # trusted publishing (id-token), attestations are published too
-    permissions: {contents: read, id-token: write, attestations: write}
+    permissions: {actions: read, contents: read, id-token: write, attestations: write}
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/build-recipes
@@ -34,3 +35,14 @@ jobs:
           platform: "@platform@"
           token: ${{ secrets.@secret@ }}
           keep-file: "@keep_file@"
+  report:  # the result, as a check of the staged pull request
+    needs: build
+    if: always() && startsWith(github.ref_name, 'pr')
+    runs-on: ubuntu-latest
+    permissions: {statuses: write}
+    steps:
+      - run: gh api "repos/$GITHUB_REPOSITORY/statuses/@pr_head@" -f context="staged @distro@ @platform@" -f state="$STATE" -f target_url="$URL"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

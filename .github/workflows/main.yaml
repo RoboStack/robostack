@@ -10,6 +10,8 @@ name: Generate build branches
 on:
   push:
     branches: [main]
+  pull_request:  # with the label `staged`: the same builds, passing packages on as artifacts
+    types: [labeled, synchronize]
   workflow_dispatch:
     inputs:
       distros:
@@ -21,30 +23,37 @@ on:
         default: false
 
 permissions:
+  actions: read
   contents: write
+  statuses: write
 
 jobs:
   plan:
+    # forks can't push build branches
+    if: github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'staged') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     outputs:
       distros: ${{ steps.plan.outputs.distros }}
+      platforms: ${{ steps.plan.outputs.platforms }}
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - id: plan
         env:
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          LABELS: ${{ github.event.number && toJSON(github.event.pull_request.labels.*.name) || '[]' }}
           SELECTED: ${{ inputs.distros }}
         run: |
           if [ -n "$SELECTED" ]; then
             distros=$(python3 -c 'import json,os; print(json.dumps(os.environ["SELECTED"].split()))')
           elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE" 2>/dev/null; then
-            distros=$(python3 tools/robostack.py changed-distros --base "$BEFORE")
+            distros=$(python3 tools/robostack.py changed-distros --base "$BEFORE" --labels "$LABELS")
           else
             distros=$(python3 tools/robostack.py changed-distros --base HEAD --all)
           fi
           echo "distros=$distros" | tee -a "$GITHUB_OUTPUT"
+          echo "platforms=$(python3 tools/robostack.py build-targets --labels "$LABELS" | jq -c 'map(.platform)')" | tee -a "$GITHUB_OUTPUT"
 
   build-branches:
     needs: plan
@@ -54,17 +63,19 @@ jobs:
     # one generation per build branch at a time: two merges in quick succession must
     # not push the same build branch in parallel (a newer pending run replaces an older one)
     concurrency:
-      group: generate-${{ matrix.distro }}-${{ matrix.platform }}
+      group: generate-${{ github.event.number }}-${{ matrix.distro }}-${{ matrix.platform }}
       cancel-in-progress: false
     # one job per distribution and platform, so the platforms are generated in parallel
     strategy:
       fail-fast: false
       matrix:
         distro: ${{ fromJSON(needs.plan.outputs.distros) }}
-        platform: [linux-64, linux-aarch64, osx-64, osx-arm64, win-64]
+        platform: ${{ fromJSON(needs.plan.outputs.platforms) }}
     env:
       DISTRO: ${{ matrix.distro }}
       PLATFORM: ${{ matrix.platform }}
+      BRANCH_PREFIX: ${{ github.event.number && format('pr{0}', github.event.number) || 'buildbranch' }}
+      PR_HEAD: ${{ github.event.pull_request.head.sha }}
       # while uploads go to a test channel, packages already there aren't built again
       ROBOSTACK_UPLOAD_CHANNEL: ${{ vars.ROBOSTACK_UPLOAD_CHANNEL }}
       DRY_RUN: ${{ inputs.dry_run || 'false' }}
@@ -89,6 +100,25 @@ jobs:
           locked: true  # the lock file must match pixi.toml
           pixi-version: v0.87.0
           cache-write: false  # saved by pixi-cache.yaml
+      - run: echo "BUILD_BRANCH=${BRANCH_PREFIX}_${DISTRO}_${PLATFORM//-/_}" >> "$GITHUB_ENV"
+      - name: Collect what the pull request's earlier runs built, without what ci.yaml evicts
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "pr-packages/$PLATFORM" pr-packages/noarch earlier/none
+          plan_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$BUILD_BRANCH" --jq '.artifacts | max_by(.id) | .workflow_run.id // empty')
+          build_run=$(gh run list --branch "$BUILD_BRANCH" --limit 1 --json databaseId --jq '.[].databaseId')
+          if [ -n "$plan_run" ]; then gh run download "$plan_run" --name "$BUILD_BRANCH" --dir earlier/plan; fi
+          if [ -n "$build_run" ]; then
+            gh run download "$build_run" --pattern 'packages-*' --dir earlier || echo "::warning::No packages from run $build_run"
+          fi
+          cp -r earlier/*/. pr-packages/
+          pixi run python tools/ci_config.py --output-dir pr-packages --platform "$PLATFORM" --config "distros/$DISTRO/ci.yaml" --vinca "distros/$DISTRO/vinca.yaml"
+          pixi run rattler-index fs pr-packages --force
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v6
+        with: {name: "${{ env.BUILD_BRANCH }}", path: pr-packages, compression-level: 0, include-hidden-files: true, overwrite: true}
       - name: Generate and push the build branch
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -119,10 +149,12 @@ jobs:
           fi
           cp .github/workflows/build.yaml "$RUNNER_TEMP/workflows/build_${DISTRO}_${PLATFORM}.yaml"
           if [ "$PUSH" == "true" ]; then
-            branch="buildbranch_${DISTRO}_${PLATFORM//-/_}"
-            git add -f . ':!.pixi'
+            git add -f . ':!.pixi' ':!pr-packages' ':!earlier'
             git commit -qm "Build files for $DISTRO $PLATFORM $(date '+%Y-%m-%d-%H%M')"
-            git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$branch" --force
+            git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BUILD_BRANCH" --force
+            if [ -n "$PR_HEAD" ]; then  # until the build branch's run reports the result
+              GH_TOKEN=$GITHUB_TOKEN gh api "repos/$GITHUB_REPOSITORY/statuses/$PR_HEAD" -f context="staged $DISTRO $PLATFORM" -f state=pending
+            fi
           fi
       - uses: actions/upload-artifact@v6
         with:

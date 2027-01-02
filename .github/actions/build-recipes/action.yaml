@@ -31,6 +31,8 @@ runs:
         cache: "true"
         log-level: v
         frozen: "true"
+    - if: startsWith(github.ref_name, 'pr')
+      uses: ./.github/actions/pr-packages
     - if: runner.os == 'Windows'
       uses: egor-tensin/cleanup-path@v5
       with:
@@ -66,8 +68,12 @@ runs:
         export GIT_BRANCH=${GITHUB_REF_NAME}
         export FEEDSTOCK_NAME=${GITHUB_REPOSITORY##*/}
         .scripts/build_unix.sh --target "$BUILD_TARGET"
-    - name: Keep build times
-      if: always() && inputs.keep-file != ''
+    - name: Pass the packages on to the jobs that need them
+      if: always() && startsWith(github.ref_name, 'pr')
+      uses: actions/upload-artifact@v6
+      with: {name: "packages-${{ github.job }}", path: "${{ runner.os == 'Windows' && 'D:/bld' || '~/conda-bld' }}/*/*.conda", compression-level: 0, overwrite: true}
+    - name: Keep build times  # not for a pull request: download-artifact only sees a run's first 1000 artifacts
+      if: always() && inputs.keep-file != '' && !startsWith(github.ref_name, 'pr')
       uses: actions/upload-artifact@v6
       with:
         name: ${{ github.job }}-${{ github.run_attempt }}
