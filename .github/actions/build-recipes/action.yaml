@@ -72,8 +72,8 @@ runs:
       if: always() && startsWith(github.ref_name, 'pr')
       uses: actions/upload-artifact@v6
       with: {name: "packages-${{ github.job }}", path: "${{ runner.os == 'Windows' && 'D:/bld' || '~/conda-bld' }}/*/*.conda", compression-level: 0, overwrite: true}
-    - name: Keep build times
-      if: always() && inputs.keep-file != ''
+    - name: Keep build times  # not for a pull request: download-artifact only sees a run's first 1000 artifacts
+      if: always() && inputs.keep-file != '' && !startsWith(github.ref_name, 'pr')
       uses: actions/upload-artifact@v6
       with:
         name: ${{ github.job }}-${{ github.run_attempt }}
