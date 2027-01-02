@@ -1,14 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: RoboStack <maintainers@robostack.org>
-Date: Wed, 13 May 2026 23:30:00 +0000
-Subject: [PATCH] Migrate to asio::io_context and modern resolver API
-
-asio 1.36 removed the asio::io_service typedef, io_service_->post(),
-and the legacy resolver::iterator / resolver::query API. Migrate to
-asio::io_context, asio::post(), and resolver.resolve(host, port).
----
---- a/include/ublox_gps/async_worker.hpp	2026-05-13 23:38:13.637845344 -0700
-+++ b/include/ublox_gps/async_worker.hpp	2026-05-13 23:38:42.265270562 -0700
+diff --git a/include/ublox_gps/async_worker.hpp b/include/ublox_gps/async_worker.hpp
+index 2315163..dae66ba 100644
+--- a/include/ublox_gps/async_worker.hpp
++++ b/include/ublox_gps/async_worker.hpp
 @@ -39,8 +39,9 @@
  
  #include <asio/buffer.hpp>
@@ -20,7 +13,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
  #include <asio/write.hpp>
  #include <asio/ip/udp.hpp>
  
-@@ -63,7 +64,7 @@
+@@ -63,7 +64,7 @@ class AsyncWorker final : public Worker {
     * @param buffer_size the size of the input and output buffers
     */
    explicit AsyncWorker(std::shared_ptr<StreamT> stream,
@@ -29,7 +22,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
                         std::size_t buffer_size,
                         int debug,
                         const rclcpp::Logger& logger);
-@@ -124,7 +125,7 @@
+@@ -124,7 +125,7 @@ class AsyncWorker final : public Worker {
    void doClose();
  
    std::shared_ptr<StreamT> stream_; //!< The I/O stream
@@ -38,7 +31,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
  
    std::mutex read_mutex_; //!< Lock for the input buffer
    std::condition_variable read_condition_;
-@@ -150,7 +151,7 @@
+@@ -150,7 +151,7 @@ class AsyncWorker final : public Worker {
  
  template <typename StreamT>
  AsyncWorker<StreamT>::AsyncWorker(std::shared_ptr<StreamT> stream,
@@ -47,7 +40,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
          std::size_t buffer_size,
          int debug,
          const rclcpp::Logger& logger)
-@@ -159,13 +160,13 @@
+@@ -159,13 +160,13 @@ AsyncWorker<StreamT>::AsyncWorker(std::shared_ptr<StreamT> stream,
  
    out_.reserve(buffer_size);
  
@@ -63,7 +56,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
    background_thread_->join();
    //io_service_->reset();
  }
-@@ -185,7 +186,7 @@
+@@ -185,7 +186,7 @@ bool AsyncWorker<StreamT>::send(const unsigned char* data,
    }
    out_.insert(out_.end(), data, data + size);
  
@@ -72,7 +65,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
    return true;
  }
  
-@@ -314,7 +315,7 @@
+@@ -314,7 +315,7 @@ void AsyncWorker<StreamT>::readEnd(const asio::error_code& error,
    }
  
    if (!stopping_) {
@@ -81,9 +74,17 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
    }
  }
  
---- a/src/gps.cpp	2026-05-13 23:38:13.638735716 -0700
-+++ b/src/gps.cpp	2026-05-13 23:38:58.467501142 -0700
-@@ -33,7 +33,7 @@
+diff --git a/src/gps.cpp b/src/gps.cpp
+index e71377d..2aee666 100644
+--- a/src/gps.cpp
++++ b/src/gps.cpp
+@@ -28,12 +28,13 @@
+ //==============================================================================
+ 
+ #include <chrono>
++#include <cmath>
+ #include <functional>
+ #include <memory>
  #include <stdexcept>
  #include <thread>
  
@@ -92,7 +93,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
  #include <asio/serial_port.hpp>
  #include <asio/serial_port_base.hpp>
  #include <asio/ip/tcp.hpp>
-@@ -125,7 +125,7 @@
+@@ -125,7 +126,7 @@ void Gps::processUpdSosAck(const ublox_msgs::msg::UpdSOSAck &m) {
  void Gps::initializeSerial(const std::string & port, unsigned int baudrate,
                             uint16_t uart_in, uint16_t uart_out) {
    port_ = port;
@@ -101,7 +102,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
    auto serial = std::make_shared<asio::serial_port>(*io_service);
  
    // open serial port
-@@ -181,7 +181,7 @@
+@@ -181,7 +182,7 @@ void Gps::initializeSerial(const std::string & port, unsigned int baudrate,
  }
  
  void Gps::resetSerial(const std::string & port) {
@@ -110,7 +111,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
    auto serial = std::make_shared<asio::serial_port>(*io_service);
  
    // open serial port
-@@ -223,30 +223,28 @@
+@@ -223,13 +224,12 @@ void Gps::resetSerial(const std::string & port) {
  void Gps::initializeTcp(const std::string & host, const std::string & port) {
    host_ = host;
    port_ = port;
@@ -127,8 +128,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
    } catch (const std::runtime_error& e) {
      throw std::runtime_error("U-Blox: Could not resolve" + host + " " +
                               port + " " + e.what());
-   }
- 
+@@ -238,15 +238,14 @@ void Gps::initializeTcp(const std::string & host, const std::string & port) {
    auto socket = std::make_shared<asio::ip::tcp::socket>(*io_service);
  
    try {
@@ -148,7 +148,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
  
    if (worker_) {
      return;
-@@ -257,30 +255,28 @@
+@@ -257,13 +256,12 @@ void Gps::initializeTcp(const std::string & host, const std::string & port) {
  void Gps::initializeUdp(const std::string & host, const std::string & port) {
    host_ = host;
    port_ = port;
@@ -165,8 +165,7 @@ asio::io_context, asio::post(), and resolver.resolve(host, port).
    } catch (const std::runtime_error& e) {
      throw std::runtime_error("U-Blox: Could not resolve" + host + " " +
                               port + " " + e.what());
-   }
- 
+@@ -272,15 +270,14 @@ void Gps::initializeUdp(const std::string & host, const std::string & port) {
    auto socket = std::make_shared<asio::ip::udp::socket>(*io_service);
  
    try {

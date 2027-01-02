@@ -15,8 +15,43 @@ index b69426c..c57fe92 100644
  namespace
  {
  
+diff --git a/launch/ground_filter.launch.py b/launch/ground_filter.launch.py
+index ad2283d..b601696 100644
+--- a/launch/ground_filter.launch.py
++++ b/launch/ground_filter.launch.py
+@@ -19,9 +19,10 @@ import launch
+ from launch.actions import DeclareLaunchArgument
+ from launch.actions import GroupAction
+ from launch.actions import OpaqueFunction
+-from launch.conditions import LaunchConfigurationEquals
+-from launch.conditions import LaunchConfigurationNotEquals
++from launch.conditions import IfCondition
++from launch.substitutions import EqualsSubstitution
+ from launch.substitutions import LaunchConfiguration
++from launch.substitutions import NotEqualsSubstitution
+ from launch_ros.actions import ComposableNodeContainer
+ from launch_ros.actions import LoadComposableNodes
+ from launch_ros.descriptions import ComposableNode
+@@ -61,7 +62,7 @@ def launch_setup(context, *args, **kwargs):
+     ]
+ 
+     loader = LoadComposableNodes(
+-        condition=LaunchConfigurationNotEquals("container", ""),
++        condition=IfCondition(NotEqualsSubstitution(LaunchConfiguration("container"), "")),
+         composable_node_descriptions=nodes,
+         target_container=LaunchConfiguration("container"),
+     )
+@@ -73,7 +74,7 @@ def launch_setup(context, *args, **kwargs):
+         executable="component_container",
+         composable_node_descriptions=nodes,
+         output="screen",
+-        condition=LaunchConfigurationEquals("container", ""),
++        condition=IfCondition(EqualsSubstitution(LaunchConfiguration("container"), "")),
+     )
+ 
+     group = GroupAction(
 diff --git a/src/node.cpp b/src/node.cpp
-index 1fd0f90..9305f75 100644
+index 947b2d1..a6d6b1c 100644
 --- a/src/node.cpp
 +++ b/src/node.cpp
 @@ -204,9 +204,9 @@ void GroundFilterComponent::subscribe()

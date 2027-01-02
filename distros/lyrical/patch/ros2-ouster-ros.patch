@@ -107,6 +107,18 @@ index 7867e3a..6994f3d 100644
  namespace ouster {
  namespace sdk {
  namespace core {
+diff --git a/src/lidar_packet_handler.h b/src/lidar_packet_handler.h
+index 3ec32f7..f4917f2 100644
+--- a/src/lidar_packet_handler.h
++++ b/src/lidar_packet_handler.h
+@@ -17,6 +17,7 @@
+ #include <pcl_conversions/pcl_conversions.h>
+ 
+ #include "lock_free_ring_buffer.h"
++#include <iomanip>
+ #include <optional>
+ #include <thread>
+ #include <chrono>
 diff --git a/src/os_sensor_node.cpp b/src/os_sensor_node.cpp
 index 8a73c8c..ea3efaf 100644
 --- a/src/os_sensor_node.cpp

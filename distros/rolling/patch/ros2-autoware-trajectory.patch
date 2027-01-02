@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index ce27aa99..1cecb42e 100644
+index ce27aa9..e216113 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -44,6 +44,10 @@ ament_auto_add_library(autoware_trajectory SHARED
@@ -13,8 +13,84 @@ index ce27aa99..1cecb42e 100644
  if(BUILD_TESTING)
    ament_auto_find_test_dependencies()
  
+@@ -96,6 +100,9 @@ include_directories(${autoware_index_cpp_INCLUDE_DIRS})
+ include_directories(${autoware_test_utils_INCLUDE_DIRS})
+ include_directories(${autoware_utils_geometry_INCLUDE_DIRS})
+ 
++# upstream no longer builds these by default either
++option(BUILD_EXAMPLES "Build the examples" OFF)
++if(BUILD_EXAMPLES)
+ set(example_files
+   examples/example_find_intervals.cpp
+   examples/example_interpolator.cpp
+@@ -130,6 +137,7 @@ foreach(example_file ${example_files})
+     yaml-cpp
+   )
+ endforeach()
++endif()
+ 
+ autoware_ament_auto_package(INSTALL_TO_SHARE
+   test_data
+diff --git a/examples/example_reference_path.cpp b/examples/example_reference_path.cpp
+index e546a54..98e841e 100644
+--- a/examples/example_reference_path.cpp
++++ b/examples/example_reference_path.cpp
+@@ -15,7 +15,7 @@
+ #include "autoware/trajectory/path_point_with_lane_id.hpp"
+ #include "autoware/trajectory/utils/reference_path.hpp"
+ 
+-#include <ament_index_cpp/get_package_share_directory.hpp>
++#include <ament_index_cpp/get_package_share_path.hpp>
+ #include <autoware/lanelet2_utils/conversion.hpp>
+ #include <autoware/motion_utils/resample/resample.hpp>
+ #include <autoware/motion_utils/trajectory/trajectory.hpp>
+@@ -47,7 +47,7 @@ using namespace autoware::experimental;  // NOLINT
+   auto [fig, axes] = plt.subplots(1, 1);
+ 
+   const auto sample_map_dir =
+-    fs::path(ament_index_cpp::get_package_share_directory("autoware_lanelet2_utils")) /
++    fs::path(ament_index_cpp::get_package_share_path("autoware_lanelet2_utils")) /
+     "sample_map/vm_01_10-12/dense_centerline";
+   const std::vector<lanelet::Id> ids = {140, 137, 136, 138, 139, 135};
+   const auto ego_pose =
+@@ -108,7 +108,7 @@ using namespace autoware::experimental;  // NOLINT
+   auto [fig, axes] = plt.subplots(1, 1);
+ 
+   const auto sample_map_dir =
+-    fs::path(ament_index_cpp::get_package_share_directory("autoware_test_utils")) /
++    fs::path(ament_index_cpp::get_package_share_path("autoware_test_utils")) /
+     "test_map/overlap";
+   const std::vector<lanelet::Id> ids = {609, 610, 612, 611, 613};
+   const auto ego_pose =
+@@ -176,7 +176,7 @@ inline TestCaseFormat1 load_test_case_format1(const YAML::Node & node)
+ {
+   const auto map_rel_path = node["map_rel_path"].as<std::string>();
+   const auto map_abs_path =
+-    std::filesystem::path(ament_index_cpp::get_package_share_directory("autoware_lanelet2_utils")) /
++    std::filesystem::path(ament_index_cpp::get_package_share_path("autoware_lanelet2_utils")) /
+     "sample_map" / map_rel_path;
+   int cnt = 0;
+   std::unordered_map<std::string, geometry_msgs::msg::Pose> manual_poses;
+@@ -211,7 +211,7 @@ inline TestCaseFormat1 load_test_case(const std::string & test_case_file_path)
+   auto [fig, axes] = plt.subplots(1, 1);
+ 
+   const auto test_case_data = autoware::test_utils::load_test_case(
+-    fs::path(ament_index_cpp::get_package_share_directory("autoware_trajectory")) /
++    fs::path(ament_index_cpp::get_package_share_path("autoware_trajectory")) /
+     "test_data/test_reference_path_valid_02.yaml");
+   const std::vector<lanelet::Id> ids = {60, 57, 56, 58, 59, 55};
+   const auto ego_pose = test_case_data.manual_poses.at("P0");
+@@ -270,7 +270,7 @@ inline TestCaseFormat1 load_test_case(const std::string & test_case_file_path)
+   auto [fig, axes] = plt.subplots(1, 1);
+ 
+   const auto test_case_data = autoware::test_utils::load_test_case(
+-    fs::path(ament_index_cpp::get_package_share_directory("autoware_trajectory")) /
++    fs::path(ament_index_cpp::get_package_share_path("autoware_trajectory")) /
+     "test_data/test_reference_path_invalid_01.yaml");
+   const std::vector<lanelet::Id> ids = {60, 57, 56, 58, 59, 55};
+   const auto ego_pose = test_case_data.manual_poses.at("P0");
 diff --git a/include/autoware/trajectory/interpolator/detail/interpolator_common_interface.hpp b/include/autoware/trajectory/interpolator/detail/interpolator_common_interface.hpp
-index e3395088..67faba08 100644
+index e339508..67faba0 100644
 --- a/include/autoware/trajectory/interpolator/detail/interpolator_common_interface.hpp
 +++ b/include/autoware/trajectory/interpolator/detail/interpolator_common_interface.hpp
 @@ -21,6 +21,7 @@
@@ -26,7 +102,7 @@ index e3395088..67faba08 100644
  namespace autoware::experimental::trajectory::interpolator::detail
  {
 diff --git a/include/autoware/trajectory/interpolator/lane_ids_interpolator.hpp b/include/autoware/trajectory/interpolator/lane_ids_interpolator.hpp
-index b2ce72bd..35ba18f5 100644
+index b2ce72b..35ba18f 100644
 --- a/include/autoware/trajectory/interpolator/lane_ids_interpolator.hpp
 +++ b/include/autoware/trajectory/interpolator/lane_ids_interpolator.hpp
 @@ -21,6 +21,12 @@
@@ -43,7 +119,7 @@ index b2ce72bd..35ba18f5 100644
  {
  
 diff --git a/include/autoware/trajectory/interpolator/result.hpp b/include/autoware/trajectory/interpolator/result.hpp
-index 5ea32574..38a4ba9d 100644
+index 5ea3257..38a4ba9 100644
 --- a/include/autoware/trajectory/interpolator/result.hpp
 +++ b/include/autoware/trajectory/interpolator/result.hpp
 @@ -15,7 +15,7 @@
@@ -56,7 +132,7 @@ index 5ea32574..38a4ba9d 100644
  #include <string>
  
 diff --git a/include/autoware/trajectory/utils/pretty_build.hpp b/include/autoware/trajectory/utils/pretty_build.hpp
-index 3f0e756f..46686f99 100644
+index 3f0e756..46686f9 100644
 --- a/include/autoware/trajectory/utils/pretty_build.hpp
 +++ b/include/autoware/trajectory/utils/pretty_build.hpp
 @@ -28,7 +28,7 @@
@@ -69,7 +145,7 @@ index 3f0e756f..46686f99 100644
  #include <autoware_internal_planning_msgs/msg/path_with_lane_id.hpp>
  #include <autoware_planning_msgs/msg/path.hpp>
 diff --git a/include/autoware/trajectory/utils/reference_path.hpp b/include/autoware/trajectory/utils/reference_path.hpp
-index df92ef97..e5a4ca05 100644
+index df92ef9..e5a4ca0 100644
 --- a/include/autoware/trajectory/utils/reference_path.hpp
 +++ b/include/autoware/trajectory/utils/reference_path.hpp
 @@ -17,7 +17,7 @@
@@ -82,7 +158,7 @@ index df92ef97..e5a4ca05 100644
  #include <autoware_internal_planning_msgs/msg/path_with_lane_id.hpp>
  
 diff --git a/include/autoware/trajectory/utils/shift.hpp b/include/autoware/trajectory/utils/shift.hpp
-index 552cbed6..2ae854b6 100644
+index 552cbed..2ae854b 100644
 --- a/include/autoware/trajectory/utils/shift.hpp
 +++ b/include/autoware/trajectory/utils/shift.hpp
 @@ -19,7 +19,7 @@
@@ -95,7 +171,7 @@ index 552cbed6..2ae854b6 100644
  #include <string>
  #include <utility>
 diff --git a/package.xml b/package.xml
-index ce32e58e..3eda3284 100644
+index ce32e58..3eda328 100644
 --- a/package.xml
 +++ b/package.xml
 @@ -26,10 +26,10 @@
@@ -111,7 +187,7 @@ index ce32e58e..3eda3284 100644
  
    <test_depend>ament_cmake_auto</test_depend>
 diff --git a/src/utils/reference_path.cpp b/src/utils/reference_path.cpp
-index b8beb1b8..db8aec3f 100644
+index b8beb1b..db8aec3 100644
 --- a/src/utils/reference_path.cpp
 +++ b/src/utils/reference_path.cpp
 @@ -46,6 +46,11 @@ namespace autoware::experimental::trajectory
@@ -157,68 +233,100 @@ index b8beb1b8..db8aec3f 100644
  }
  
  bool is_waypoint_inside_lanelet(
-diff --git a/examples/example_reference_path.cpp b/examples/example_reference_path.cpp
-index 46260af7..bbd90a3b 100644
---- a/examples/example_reference_path.cpp
-+++ b/examples/example_reference_path.cpp
-@@ -18 +18 @@
--#include <ament_index_cpp/get_package_share_directory.hpp>
-+#include <ament_index_cpp/get_package_share_path.hpp>
-@@ -50 +50 @@
--    fs::path(ament_index_cpp::get_package_share_directory("autoware_lanelet2_utils")) /
-+    fs::path(ament_index_cpp::get_package_share_path("autoware_lanelet2_utils")) /
-@@ -111 +111 @@
--    fs::path(ament_index_cpp::get_package_share_directory("autoware_test_utils")) /
-+    fs::path(ament_index_cpp::get_package_share_path("autoware_test_utils")) /
-@@ -179 +179 @@
--    std::filesystem::path(ament_index_cpp::get_package_share_directory("autoware_lanelet2_utils")) /
-+    std::filesystem::path(ament_index_cpp::get_package_share_path("autoware_lanelet2_utils")) /
-@@ -214 +214 @@
--    fs::path(ament_index_cpp::get_package_share_directory("autoware_trajectory")) /
-+    fs::path(ament_index_cpp::get_package_share_path("autoware_trajectory")) /
-@@ -273 +273 @@
--    fs::path(ament_index_cpp::get_package_share_directory("autoware_trajectory")) /
-+    fs::path(ament_index_cpp::get_package_share_path("autoware_trajectory")) /
 diff --git a/test/test_case.hpp b/test/test_case.hpp
-index 0a11b7b3..559bd44b 100644
+index b553854..2ab72d8 100644
 --- a/test/test_case.hpp
 +++ b/test/test_case.hpp
-@@ -18 +18 @@
+@@ -15,7 +15,7 @@
+ #ifndef TEST_CASE_HPP_
+ #define TEST_CASE_HPP_
+ 
 -#include <ament_index_cpp/get_package_share_directory.hpp>
 +#include <ament_index_cpp/get_package_share_path.hpp>
-@@ -45 +45 @@
+ #include <autoware_test_utils/mock_data_parser.hpp>
+ 
+ #include <geometry_msgs/msg/pose.hpp>
+@@ -42,7 +42,7 @@ inline TestCaseFormat1 load_test_case_format1(const YAML::Node & node)
+ {
+   const auto map_rel_path = node["map_rel_path"].as<std::string>();
+   const auto map_abs_path =
 -    std::filesystem::path(ament_index_cpp::get_package_share_directory("autoware_lanelet2_utils")) /
 +    std::filesystem::path(ament_index_cpp::get_package_share_path("autoware_lanelet2_utils")) /
+     "sample_map" / map_rel_path;
+   int cnt = 0;
+   std::unordered_map<std::string, geometry_msgs::msg::Pose> manual_poses;
 diff --git a/test/test_reference_path.cpp b/test/test_reference_path.cpp
-index 9e4c8ff9..2ac292ed 100644
+index bb8a6e6..23ae6ce 100644
 --- a/test/test_reference_path.cpp
 +++ b/test/test_reference_path.cpp
-@@ -19 +19 @@
+@@ -16,7 +16,7 @@
+ #include "autoware/trajectory/threshold.hpp"
+ #include "autoware/trajectory/utils/reference_path.hpp"
+ 
 -#include <ament_index_cpp/get_package_share_directory.hpp>
 +#include <ament_index_cpp/get_package_share_path.hpp>
-@@ -56 +56 @@
+ #include <autoware/lanelet2_utils/conversion.hpp>
+ #include <autoware_lanelet2_extension/utility/utilities.hpp>
+ #include <autoware_utils_geometry/geometry.hpp>
+@@ -53,7 +53,7 @@ protected:
+   void SetUp() override
+   {
+     const auto sample_map_dir =
 -      fs::path(ament_index_cpp::get_package_share_directory(Parameter::pkg)) / "sample_map" /
 +      fs::path(ament_index_cpp::get_package_share_path(Parameter::pkg)) / "sample_map" /
-@@ -429 +429 @@
+       std::string(Parameter::dir);
+     const auto map_path = sample_map_dir / "lanelet2_map.osm";
+     lanelet_map_ = lanelet2_utils::load_mgrs_coordinate_map(map_path.string());
+@@ -426,7 +426,7 @@ INSTANTIATE_TEST_SUITE_P(
+ //     // TODO(soblin): unify test map location and PATHs! (one of autoware_test_utils,
+ //     // autoware_lanelet2_utils)
+ //     const auto sample_map_dir =
 -//       fs::path(ament_index_cpp::get_package_share_directory(Parameter_Map_Overlap_Lane_00::pkg))
 +//       fs::path(ament_index_cpp::get_package_share_path(Parameter_Map_Overlap_Lane_00::pkg))
+ //       / "test_map" / std::string(Parameter_Map_Overlap_Lane_00::dir);
+ //     const auto map_path = sample_map_dir / "lanelet2_map.osm";
+ //     lanelet_map_ = lanelet2_utils::load_mgrs_coordinate_map(map_path.string());
 diff --git a/test/test_reference_path_vm_10_spec.cpp b/test/test_reference_path_vm_10_spec.cpp
-index 89f2ee43..870184c1 100644
+index d35b447..f4aed47 100644
 --- a/test/test_reference_path_vm_10_spec.cpp
 +++ b/test/test_reference_path_vm_10_spec.cpp
-@@ -20 +20 @@
+@@ -17,7 +17,7 @@
+ #include "autoware/trajectory/utils/reference_path.hpp"
+ #include "test_case.hpp"
+ 
 -#include <ament_index_cpp/get_package_share_directory.hpp>
 +#include <ament_index_cpp/get_package_share_path.hpp>
-@@ -95 +95 @@
+ #include <autoware/lanelet2_utils/conversion.hpp>
+ #include <autoware_utils_geometry/geometry.hpp>
+ #include <range/v3/all.hpp>
+@@ -92,7 +92,7 @@ protected:
+   void SetUp() override
+   {
+     const auto test_case_path =
 -      std::filesystem::path(ament_index_cpp::get_package_share_directory("autoware_trajectory")) /
 +      std::filesystem::path(ament_index_cpp::get_package_share_path("autoware_trajectory")) /
+       "test_data" / GetParam();
+     const auto test_case_data = autoware::test_utils::load_test_case(test_case_path.string());
+ 
 diff --git a/test/test_reference_path_vm_10_spec_invalid.cpp b/test/test_reference_path_vm_10_spec_invalid.cpp
-index 53d632cf..007b7302 100644
+index d2c79bb..e551f02 100644
 --- a/test/test_reference_path_vm_10_spec_invalid.cpp
 +++ b/test/test_reference_path_vm_10_spec_invalid.cpp
-@@ -20 +20 @@
+@@ -17,7 +17,7 @@
+ #include "autoware/trajectory/utils/reference_path.hpp"
+ #include "test_case.hpp"
+ 
 -#include <ament_index_cpp/get_package_share_directory.hpp>
 +#include <ament_index_cpp/get_package_share_path.hpp>
-@@ -95 +95 @@
+ #include <autoware/lanelet2_utils/conversion.hpp>
+ #include <autoware_utils_geometry/geometry.hpp>
+ #include <range/v3/all.hpp>
+@@ -92,7 +92,7 @@ protected:
+   void SetUp() override
+   {
+     const auto test_case_path =
 -      std::filesystem::path(ament_index_cpp::get_package_share_directory("autoware_trajectory")) /
 +      std::filesystem::path(ament_index_cpp::get_package_share_path("autoware_trajectory")) /
+       "test_data/test_reference_path_invalid_01.yaml";
+     const auto test_case_data = autoware::test_utils::load_test_case(test_case_path.string());
+ 

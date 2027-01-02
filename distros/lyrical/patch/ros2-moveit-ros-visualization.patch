@@ -1,0 +1,12 @@
+diff --git a/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp b/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp
+index e40add3..c6295b4 100644
+--- a/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp
++++ b/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp
+@@ -39,6 +39,7 @@
+ #include <moveit/motion_planning_rviz_plugin/motion_planning_display.hpp>
+ #include <moveit/robot_state/conversions.hpp>
+ 
++#include <iomanip>
+ #include <QMessageBox>
+ #include <QInputDialog>
+ 

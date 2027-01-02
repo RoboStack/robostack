@@ -1,5 +1,48 @@
+diff --git a/launch/stereo_image_proc.launch.py b/launch/stereo_image_proc.launch.py
+index e205898..ba3c5e9 100644
+--- a/launch/stereo_image_proc.launch.py
++++ b/launch/stereo_image_proc.launch.py
+@@ -33,10 +33,10 @@ from launch.actions import GroupAction
+ from launch.actions import IncludeLaunchDescription
+ from launch.actions import SetLaunchConfiguration
+ from launch.conditions import IfCondition
+-from launch.conditions import LaunchConfigurationEquals
+-from launch.conditions import LaunchConfigurationNotEquals
+ from launch.launch_description_sources import PythonLaunchDescriptionSource
++from launch.substitutions import EqualsSubstitution
+ from launch.substitutions import LaunchConfiguration
++from launch.substitutions import NotEqualsSubstitution
+ from launch.substitutions import PythonExpression
+ from launch_ros.actions import ComposableNodeContainer
+ from launch_ros.actions import LoadComposableNodes
+@@ -200,7 +200,7 @@ def generate_launch_description():
+             description='The mode of the SGBM matcher to be used'
+         ),
+         ComposableNodeContainer(
+-            condition=LaunchConfigurationEquals('container', ''),
++            condition=IfCondition(EqualsSubstitution(LaunchConfiguration('container'), '')),
+             package='rclcpp_components',
+             executable='component_container',
+             name='stereo_image_proc_container',
+@@ -208,14 +208,14 @@ def generate_launch_description():
+             composable_node_descriptions=composable_nodes,
+         ),
+         LoadComposableNodes(
+-            condition=LaunchConfigurationNotEquals('container', ''),
++            condition=IfCondition(NotEqualsSubstitution(LaunchConfiguration('container'), '')),
+             composable_node_descriptions=composable_nodes,
+             target_container=LaunchConfiguration('container'),
+         ),
+         # If a container name is not provided,
+         # set the name of the container launched above for image_proc nodes
+         SetLaunchConfiguration(
+-            condition=LaunchConfigurationEquals('container', ''),
++            condition=IfCondition(EqualsSubstitution(LaunchConfiguration('container'), '')),
+             name='container',
+             value=PythonExpression([
+                 '"stereo_image_proc_container"', ' if ',
 diff --git a/src/stereo_image_proc/disparity_node.cpp b/src/stereo_image_proc/disparity_node.cpp
-index 958f43a..d82a240 100644
+index 56eaeaa..4ba6512 100644
 --- a/src/stereo_image_proc/disparity_node.cpp
 +++ b/src/stereo_image_proc/disparity_node.cpp
 @@ -53,7 +53,7 @@

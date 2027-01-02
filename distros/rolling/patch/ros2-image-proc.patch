@@ -1,4 +1,5 @@
-diff -ruN a/include/image_proc/track_marker.hpp b/include/image_proc/track_marker.hpp
+diff --git a/include/image_proc/track_marker.hpp b/include/image_proc/track_marker.hpp
+index ae95538..bb3f82d 100644
 --- a/include/image_proc/track_marker.hpp
 +++ b/include/image_proc/track_marker.hpp
 @@ -36,7 +36,11 @@
@@ -13,7 +14,7 @@ diff -ruN a/include/image_proc/track_marker.hpp b/include/image_proc/track_marke
  #include <sensor_msgs/msg/camera_info.hpp>
  #include <sensor_msgs/msg/image.hpp>
  #include <rclcpp/rclcpp.hpp>
-@@ -60,6 +64,9 @@
+@@ -59,6 +63,9 @@ private:
  
    cv::Ptr<cv::aruco::DetectorParameters> detector_params_;
    cv::Ptr<cv::aruco::Dictionary> dictionary_;
@@ -23,7 +24,43 @@ diff -ruN a/include/image_proc/track_marker.hpp b/include/image_proc/track_marke
  
    void imageCb(
      const sensor_msgs::msg::Image::ConstSharedPtr & image_msg,
-diff -ruN a/src/crop_non_zero.cpp b/src/crop_non_zero.cpp
+diff --git a/launch/image_proc.launch.py b/launch/image_proc.launch.py
+index dee96ab..2dc82ad 100644
+--- a/launch/image_proc.launch.py
++++ b/launch/image_proc.launch.py
+@@ -29,9 +29,10 @@
+ 
+ from launch import LaunchDescription
+ from launch.actions import DeclareLaunchArgument
+-from launch.conditions import LaunchConfigurationEquals
+-from launch.conditions import LaunchConfigurationNotEquals
++from launch.conditions import IfCondition
++from launch.substitutions import EqualsSubstitution
+ from launch.substitutions import LaunchConfiguration
++from launch.substitutions import NotEqualsSubstitution
+ from launch_ros.actions import ComposableNodeContainer
+ from launch_ros.actions import LoadComposableNodes
+ from launch_ros.descriptions import ComposableNode
+@@ -85,7 +86,7 @@ def generate_launch_description():
+ 
+     # If an existing container is not provided, start a container and load nodes into it
+     image_processing_container = ComposableNodeContainer(
+-        condition=LaunchConfigurationEquals('container', ''),
++        condition=IfCondition(EqualsSubstitution(LaunchConfiguration('container'), '')),
+         name='image_proc_container',
+         namespace=LaunchConfiguration('namespace'),
+         package='rclcpp_components',
+@@ -97,7 +98,7 @@ def generate_launch_description():
+     # If an existing container name is provided, load composable nodes into it
+     # This will block until a container with the provided name is available and nodes are loaded
+     load_composable_nodes = LoadComposableNodes(
+-        condition=LaunchConfigurationNotEquals('container', ''),
++        condition=IfCondition(NotEqualsSubstitution(LaunchConfiguration('container'), '')),
+         composable_node_descriptions=composable_nodes,
+         target_container=LaunchConfiguration('container'),
+     )
+diff --git a/src/crop_non_zero.cpp b/src/crop_non_zero.cpp
+index de299cc..d02a638 100644
 --- a/src/crop_non_zero.cpp
 +++ b/src/crop_non_zero.cpp
 @@ -40,6 +40,9 @@
@@ -36,7 +73,7 @@ diff -ruN a/src/crop_non_zero.cpp b/src/crop_non_zero.cpp
  #include <rclcpp/rclcpp.hpp>
  #include <sensor_msgs/image_encodings.hpp>
  #include <sensor_msgs/msg/image.hpp>
-@@ -112,7 +115,7 @@
+@@ -113,7 +116,7 @@ void CropNonZeroNode::imageCb(const sensor_msgs::msg::Image::ConstSharedPtr & ra
      cv_ptr->image.convertTo(m, CV_8U, 255. / ra, -minVal * 255. / ra);
    }
  
@@ -45,10 +82,11 @@ diff -ruN a/src/crop_non_zero.cpp b/src/crop_non_zero.cpp
  
    if (cnt.empty()) {
      RCLCPP_WARN(
-diff -ruN a/src/track_marker.cpp b/src/track_marker.cpp
+diff --git a/src/track_marker.cpp b/src/track_marker.cpp
+index 34197a7..d67b232 100644
 --- a/src/track_marker.cpp
 +++ b/src/track_marker.cpp
-@@ -39,6 +39,9 @@
+@@ -37,6 +37,9 @@
  #include <image_proc/track_marker.hpp>
  #include <image_proc/utils.hpp>
  #include <image_transport/image_transport.hpp>
@@ -58,7 +96,7 @@ diff -ruN a/src/track_marker.cpp b/src/track_marker.cpp
  #include <rclcpp/qos.hpp>
  #include <rclcpp/rclcpp.hpp>
  #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
-@@ -75,6 +78,12 @@
+@@ -74,6 +77,12 @@ TrackMarkerNode::TrackMarkerNode(const rclcpp::NodeOptions & options)
    dictionary_ = cv::aruco::getPredefinedDictionary(dict_id);
    #endif
  
@@ -71,7 +109,7 @@ diff -ruN a/src/track_marker.cpp b/src/track_marker.cpp
    // Setup lazy subscriber using publisher connection callback
    rclcpp::PublisherOptions pub_options;
    pub_options.event_callbacks.matched_callback =
-@@ -114,7 +123,11 @@
+@@ -116,7 +125,11 @@ void TrackMarkerNode::imageCb(
  
    std::vector<int> marker_ids;
    std::vector<std::vector<cv::Point2f>> marker_corners;
@@ -83,7 +121,7 @@ diff -ruN a/src/track_marker.cpp b/src/track_marker.cpp
  
    for (size_t i = 0; i < marker_ids.size(); ++i) {
      if (marker_ids[i] == marker_id_) {
-@@ -131,9 +144,22 @@
+@@ -133,9 +146,22 @@ void TrackMarkerNode::imageCb(
        cv::Mat dist_coeffs(info_msg->d.size(), 1, CV_64FC1, reinterpret_cast<void *>(d.data()));
  
        // Estimate pose

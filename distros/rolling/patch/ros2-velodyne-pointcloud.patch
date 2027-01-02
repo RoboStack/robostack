@@ -1,5 +1,5 @@
 diff --git a/include/velodyne_pointcloud/datacontainerbase.hpp b/include/velodyne_pointcloud/datacontainerbase.hpp
-index 06cd621a..827a9006 100644
+index 06cd621..827a900 100644
 --- a/include/velodyne_pointcloud/datacontainerbase.hpp
 +++ b/include/velodyne_pointcloud/datacontainerbase.hpp
 @@ -33,12 +33,12 @@
@@ -22,7 +22,7 @@ index 06cd621a..827a9006 100644
  #include <Eigen/Core>
  #include <Eigen/Geometry>
 diff --git a/include/velodyne_pointcloud/organized_cloudXYZIRT.hpp b/include/velodyne_pointcloud/organized_cloudXYZIRT.hpp
-index 87a286c7..0e95a609 100644
+index 87a286c..0e95a60 100644
 --- a/include/velodyne_pointcloud/organized_cloudXYZIRT.hpp
 +++ b/include/velodyne_pointcloud/organized_cloudXYZIRT.hpp
 @@ -33,7 +33,7 @@
@@ -35,7 +35,7 @@ index 87a286c7..0e95a609 100644
  #include <memory>
  #include <string>
 diff --git a/include/velodyne_pointcloud/pointcloudXYZIRT.hpp b/include/velodyne_pointcloud/pointcloudXYZIRT.hpp
-index 81fd9b2b..fbb2e3dd 100644
+index 81fd9b2..fbb2e3d 100644
 --- a/include/velodyne_pointcloud/pointcloudXYZIRT.hpp
 +++ b/include/velodyne_pointcloud/pointcloudXYZIRT.hpp
 @@ -33,7 +33,7 @@
@@ -48,7 +48,7 @@ index 81fd9b2b..fbb2e3dd 100644
  #include <memory>
  #include <string>
 diff --git a/include/velodyne_pointcloud/transform.hpp b/include/velodyne_pointcloud/transform.hpp
-index 1f7ef7b0..38a37078 100644
+index 1f7ef7b..38a3707 100644
 --- a/include/velodyne_pointcloud/transform.hpp
 +++ b/include/velodyne_pointcloud/transform.hpp
 @@ -33,10 +33,10 @@
@@ -66,8 +66,23 @@ index 1f7ef7b0..38a37078 100644
  
  #include <memory>
  #include <string>
+diff --git a/src/conversions/transform.cpp b/src/conversions/transform.cpp
+index 10a7db2..4ecdf82 100644
+--- a/src/conversions/transform.cpp
++++ b/src/conversions/transform.cpp
+@@ -32,8 +32,8 @@
+ 
+ #include "velodyne_pointcloud/transform.hpp"
+ 
+-#include <tf2_ros/message_filter.h>
+-#include <tf2_ros/transform_listener.h>
++#include <tf2_ros/message_filter.hpp>
++#include <tf2_ros/transform_listener.hpp>
+ 
+ #include <cmath>
+ #include <functional>
 diff --git a/src/lib/organized_cloudXYZIRT.cpp b/src/lib/organized_cloudXYZIRT.cpp
-index 429f80d4..6da53c8a 100644
+index 429f80d..6da53c8 100644
 --- a/src/lib/organized_cloudXYZIRT.cpp
 +++ b/src/lib/organized_cloudXYZIRT.cpp
 @@ -30,7 +30,7 @@
@@ -80,7 +95,7 @@ index 429f80d4..6da53c8a 100644
  #include <cmath>
  #include <memory>
 diff --git a/src/lib/pointcloudXYZIRT.cpp b/src/lib/pointcloudXYZIRT.cpp
-index 25979c35..ab10300e 100644
+index 25979c3..ab10300 100644
 --- a/src/lib/pointcloudXYZIRT.cpp
 +++ b/src/lib/pointcloudXYZIRT.cpp
 @@ -30,7 +30,7 @@
@@ -93,7 +108,7 @@ index 25979c35..ab10300e 100644
  #include <memory>
  #include <string>
 diff --git a/tests/test_row_step.cpp b/tests/test_row_step.cpp
-index dc9df9ad..15a83c22 100644
+index dc9df9a..15a83c2 100644
 --- a/tests/test_row_step.cpp
 +++ b/tests/test_row_step.cpp
 @@ -32,7 +32,7 @@

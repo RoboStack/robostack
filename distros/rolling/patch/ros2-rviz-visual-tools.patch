@@ -1,0 +1,13 @@
+diff --git a/include/rviz_visual_tools/tf_visual_tools.hpp b/include/rviz_visual_tools/tf_visual_tools.hpp
+index a0da8aa..d40aa86 100644
+--- a/include/rviz_visual_tools/tf_visual_tools.hpp
++++ b/include/rviz_visual_tools/tf_visual_tools.hpp
+@@ -45,7 +45,7 @@
+ // Eigen
+ #include <Eigen/Geometry>
+ 
+-#include <tf2_ros/transform_broadcaster.h>
++#include <tf2_ros/transform_broadcaster.hpp>
+ 
+ namespace rviz_visual_tools
+ {

@@ -1,0 +1,24 @@
+diff --git a/src/goal.cpp b/src/goal.cpp
+index f96cc29..abd21f3 100644
+--- a/src/goal.cpp
++++ b/src/goal.cpp
+@@ -2,6 +2,7 @@
+ #include <pick_ik/goal.hpp>
+ #include <pick_ik/robot.hpp>
+ 
++#include <numeric>
+ #include <algorithm>
+ #include <cmath>
+ #include <limits>
+diff --git a/src/ik_gradient.cpp b/src/ik_gradient.cpp
+index 35fb195..3ff0191 100644
+--- a/src/ik_gradient.cpp
++++ b/src/ik_gradient.cpp
+@@ -2,6 +2,7 @@
+ #include <pick_ik/ik_gradient.hpp>
+ #include <pick_ik/robot.hpp>
+ 
++#include <numeric>
+ #include <algorithm>
+ #include <chrono>
+ #include <cmath>

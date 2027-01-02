@@ -40,6 +40,7 @@ index 26c86ac..22bf5e1 100644
  # install libs
  install(TARGETS ${PROJECT_NAME}_python_tools
 diff --git a/python/bindings/src/properties.cpp b/python/bindings/src/properties.cpp
+index a96b292..e6fa587 100644
 --- a/python/bindings/src/properties.cpp
 +++ b/python/bindings/src/properties.cpp
 @@ -158,7 +158,7 @@ bool PropertyConverterBase::insert(const std::type_index& type_index, const std:
@@ -65,10 +66,10 @@ index eebfa2e..35acc77 100644
  	        "workspace_parameters",
  	        ":moveit_msgs:`WorkspaceParameters`: Specifies workspace box to be used for Cartesian sampling")
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index 82e9875..147aa7b 100644
+index 82e9875..1be8f28 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -38,15 +38,18 @@ add_library(${PROJECT_NAME} SHARED
+@@ -38,7 +38,7 @@ add_library(${PROJECT_NAME} SHARED
  	solvers/multi_planner.cpp
  )
  target_link_libraries(${PROJECT_NAME}
@@ -77,8 +78,7 @@ index 82e9875..147aa7b 100644
  	${moveit_core_TARGETS}
  	${moveit_ros_planning_TARGETS}
  	${moveit_ros_planning_interface_TARGETS}
- 	${rviz_marker_tools_TARGETS}
- 	${geometry_msgs_TARGETS}
+@@ -47,6 +47,9 @@ target_link_libraries(${PROJECT_NAME}
  	${moveit_task_constructor_msgs_TARGETS}
  	${visualization_msgs_TARGETS}
  )
@@ -89,13 +89,27 @@ index 82e9875..147aa7b 100644
  	PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
  	       $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
 diff --git a/src/container.cpp b/src/container.cpp
-index 5bf4648..5f1ec0b 100644
+index 797a6fb..48a9e58 100644
 --- a/src/container.cpp
 +++ b/src/container.cpp
-@@ -60,2 +60 @@ namespace task_constructor {
+@@ -44,6 +44,7 @@
+ #include <rclcpp/logger.hpp>
+ #include <rclcpp/logging.hpp>
+ 
++#include <iomanip>
+ #include <memory>
+ #include <iostream>
+ #include <algorithm>
+@@ -57,8 +58,7 @@ namespace moveit {
+ namespace task_constructor {
+ 
+ // for debugging of how children interfaces evolve over time
 -__attribute__((unused))  // silent unused-function warning
 -static void printChildrenInterfaces(const ContainerBasePrivate& container, bool success, const Stage& creator,
 +[[maybe_unused]] static void printChildrenInterfaces(const ContainerBasePrivate& container, bool success, const Stage& creator,
+                                     std::ostream& os = std::cerr) {
+ 	static unsigned int id = 0;
+ 	const unsigned int width = 10;  // indentation of name
 diff --git a/src/introspection.cpp b/src/introspection.cpp
 index c045a6c..e6990e4 100644
 --- a/src/introspection.cpp

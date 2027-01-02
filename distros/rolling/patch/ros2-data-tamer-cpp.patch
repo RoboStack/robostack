@@ -1,0 +1,31 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 6bba159..19e165b 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -104,22 +104,11 @@ if (DATA_TAMER_BUILD_ROS)
+     find_package(rclcpp_lifecycle REQUIRED)
+     find_package(data_tamer_msgs REQUIRED)
+ 
+-    target_include_directories(data_tamer PUBLIC
+-        ${mcap_vendor_INCLUDE_DIRS}
+-        ${rclcpp_INCLUDE_DIRS}
+-        ${rclcpp_lifecycle_INCLUDE_DIRS}
+-        ${data_tamer_msgs_INCLUDE_DIRS}
+-    )
+-
+-    # we need to find the underlying library for `target_link_libraries` to work
+-    find_library(MCAP_LIBRARY mcap PATHS ${mcap_vendor_LIBRARY_DIRS})
+-
+     target_link_libraries(data_tamer PUBLIC
+-        ${mcap_vendor_LIBRARIES}
+-        ${rclcpp_LIBRARIES}
+-        ${rclcpp_lifecycle_LIBRARIES}
+-        ${data_tamer_msgs_LIBRARIES}
+-        ${MCAP_LIBRARY}
++        mcap_vendor::mcap
++        rclcpp::rclcpp
++        rclcpp_lifecycle::rclcpp_lifecycle
++        ${data_tamer_msgs_TARGETS}
+     )
+ 
+     ament_export_targets(data_tamerTargets HAS_LIBRARY_TARGET)

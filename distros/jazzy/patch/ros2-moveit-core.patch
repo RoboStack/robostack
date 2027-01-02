@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 608babbeb..a006b45fc 100644
+index ca30488..69946de 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -20,7 +20,7 @@ find_package(kdl_parser REQUIRED)
@@ -12,6 +12,7 @@ index 608babbeb..a006b45fc 100644
  find_package(osqp REQUIRED)
  find_package(pluginlib REQUIRED)
 diff --git a/ConfigExtras.cmake b/ConfigExtras.cmake
+index 8475da4..9daa704 100644
 --- a/ConfigExtras.cmake
 +++ b/ConfigExtras.cmake
 @@ -10,5 +10,4 @@ find_package(
@@ -21,7 +22,7 @@ diff --git a/ConfigExtras.cmake b/ConfigExtras.cmake
 -  system
    thread)
 diff --git a/collision_detection/include/moveit/collision_detection/collision_common.hpp b/collision_detection/include/moveit/collision_detection/collision_common.hpp
-index 19777a044..af3a89442 100644
+index 19777a0..af3a894 100644
 --- a/collision_detection/include/moveit/collision_detection/collision_common.hpp
 +++ b/collision_detection/include/moveit/collision_detection/collision_common.hpp
 @@ -141,7 +141,33 @@ struct CostSource
@@ -113,7 +114,7 @@ index 19777a044..af3a89442 100644
 -};
  }  // namespace collision_detection
 diff --git a/collision_detection_fcl/src/collision_env_fcl.cpp b/collision_detection_fcl/src/collision_env_fcl.cpp
-index b57e0767e..c655ed069 100644
+index b57e076..c655ed0 100644
 --- a/collision_detection_fcl/src/collision_env_fcl.cpp
 +++ b/collision_detection_fcl/src/collision_env_fcl.cpp
 @@ -290,10 +290,6 @@ void CollisionEnvFCL::checkSelfCollisionHelper(const CollisionRequest& req, Coll
@@ -137,4 +138,40 @@ index b57e0767e..c655ed069 100644
 -    }
    }
  }
+ 
+diff --git a/robot_state/src/robot_state.cpp b/robot_state/src/robot_state.cpp
+index ddb3fa8..d683a7a 100644
+--- a/robot_state/src/robot_state.cpp
++++ b/robot_state/src/robot_state.cpp
+@@ -45,6 +45,7 @@
+ #include <rclcpp/logging.hpp>
+ #include <rclcpp/time.hpp>
+ #include <tf2_eigen/tf2_eigen.hpp>
++#include <iomanip>
+ #include <cassert>
+ #include <functional>
+ #include <moveit/macros/console_colors.hpp>
+diff --git a/robot_trajectory/src/robot_trajectory.cpp b/robot_trajectory/src/robot_trajectory.cpp
+index ee1fe5b..c92ced2 100644
+--- a/robot_trajectory/src/robot_trajectory.cpp
++++ b/robot_trajectory/src/robot_trajectory.cpp
+@@ -42,6 +42,7 @@
+ #include <rclcpp/logging.hpp>
+ #include <rclcpp/time.hpp>
+ #include <tf2_eigen/tf2_eigen.hpp>
++#include <iomanip>
+ #include <numeric>
+ #include <optional>
+ #include <moveit/utils/logger.hpp>
+diff --git a/utils/include/moveit/utils/eigen_test_utils.hpp b/utils/include/moveit/utils/eigen_test_utils.hpp
+index f773db1..343e05a 100644
+--- a/utils/include/moveit/utils/eigen_test_utils.hpp
++++ b/utils/include/moveit/utils/eigen_test_utils.hpp
+@@ -37,6 +37,7 @@
+ #pragma once
+ 
+ #include <gtest/gtest.h>
++#include <iomanip>
+ #include <sstream>
+ #include <Eigen/Geometry>
  

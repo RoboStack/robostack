@@ -1,141 +1,3 @@
-From d373ab81f2da9ee4dbe125ba957b901f84a31f0d Mon Sep 17 00:00:00 2001
-From: Olivier Roussel <olivier.roussel@inria.fr>
-Date: Fri, 6 Mar 2026 18:49:34 +0100
-Subject: [PATCH 1/2] adapt for boost io_context
-
----
- src/gps.cpp | 30 +++++++++++++++---------------
- 1 file changed, 15 insertions(+), 15 deletions(-)
-
-diff --git a/src/gps.cpp b/src/gps.cpp
-index e71377d..e590caa 100644
---- a/src/gps.cpp
-+++ b/src/gps.cpp
-@@ -33,7 +33,7 @@
- #include <stdexcept>
- #include <thread>
- 
--#include <asio/io_service.hpp>
-+#include <asio/io_context.hpp>
- #include <asio/serial_port.hpp>
- #include <asio/serial_port_base.hpp>
- #include <asio/ip/tcp.hpp>
-@@ -125,8 +125,8 @@ void Gps::processUpdSosAck(const ublox_msgs::msg::UpdSOSAck &m) {
- void Gps::initializeSerial(const std::string & port, unsigned int baudrate,
-                            uint16_t uart_in, uint16_t uart_out) {
-   port_ = port;
--  auto io_service = std::make_shared<asio::io_service>();
--  auto serial = std::make_shared<asio::serial_port>(*io_service);
-+  auto io_context = std::make_shared<asio::io_context>();
-+  auto serial = std::make_shared<asio::serial_port>(*io_context);
- 
-   // open serial port
-   try {
-@@ -148,7 +148,7 @@ void Gps::initializeSerial(const std::string & port, unsigned int baudrate,
-   if (worker_) {
-     return;
-   }
--  setWorker(std::make_shared<AsyncWorker<asio::serial_port>>(serial, io_service, 8192, debug_, logger_));
-+  setWorker(std::make_shared<AsyncWorker<asio::serial_port>>(serial, io_context, 8192, debug_, logger_));
- 
-   configured_ = false;
- 
-@@ -181,8 +181,8 @@ void Gps::initializeSerial(const std::string & port, unsigned int baudrate,
- }
- 
- void Gps::resetSerial(const std::string & port) {
--  auto io_service = std::make_shared<asio::io_service>();
--  auto serial = std::make_shared<asio::serial_port>(*io_service);
-+  auto io_context = std::make_shared<asio::io_context>();
-+  auto serial = std::make_shared<asio::serial_port>(*io_context);
- 
-   // open serial port
-   try {
-@@ -198,7 +198,7 @@ void Gps::resetSerial(const std::string & port) {
-   if (worker_) {
-     return;
-   }
--  setWorker(std::make_shared<AsyncWorker<asio::serial_port>>(serial, io_service, 8192, debug_, logger_));
-+  setWorker(std::make_shared<AsyncWorker<asio::serial_port>>(serial, io_context, 8192, debug_, logger_));
-   configured_ = false;
- 
-   // Poll UART PRT Config
-@@ -223,11 +223,11 @@ void Gps::resetSerial(const std::string & port) {
- void Gps::initializeTcp(const std::string & host, const std::string & port) {
-   host_ = host;
-   port_ = port;
--  auto io_service = std::make_shared<asio::io_service>();
-+  auto io_context = std::make_shared<asio::io_context>();
-   asio::ip::tcp::resolver::iterator endpoint;
- 
-   try {
--    asio::ip::tcp::resolver resolver(*io_service);
-+    asio::ip::tcp::resolver resolver(*io_context);
-     endpoint =
-         resolver.resolve(asio::ip::tcp::resolver::query(host, port));
-   } catch (const std::runtime_error& e) {
-@@ -235,7 +235,7 @@ void Gps::initializeTcp(const std::string & host, const std::string & port) {
-                              port + " " + e.what());
-   }
- 
--  auto socket = std::make_shared<asio::ip::tcp::socket>(*io_service);
-+  auto socket = std::make_shared<asio::ip::tcp::socket>(*io_context);
- 
-   try {
-     socket->connect(*endpoint);
-@@ -251,17 +251,17 @@ void Gps::initializeTcp(const std::string & host, const std::string & port) {
-   if (worker_) {
-     return;
-   }
--  setWorker(std::make_shared<AsyncWorker<asio::ip::tcp::socket>>(socket, io_service, 8192, debug_, logger_));
-+  setWorker(std::make_shared<AsyncWorker<asio::ip::tcp::socket>>(socket, io_context, 8192, debug_, logger_));
- }
- 
- void Gps::initializeUdp(const std::string & host, const std::string & port) {
-   host_ = host;
-   port_ = port;
--  auto io_service = std::make_shared<asio::io_service>();
-+  auto io_context = std::make_shared<asio::io_context>();
-   asio::ip::udp::resolver::iterator endpoint;
- 
-   try {
--    asio::ip::udp::resolver resolver(*io_service);
-+    asio::ip::udp::resolver resolver(*io_context);
-     endpoint =
-         resolver.resolve(asio::ip::udp::resolver::query(host, port));
-   } catch (const std::runtime_error& e) {
-@@ -269,7 +269,7 @@ void Gps::initializeUdp(const std::string & host, const std::string & port) {
-                              port + " " + e.what());
-   }
- 
--  auto socket = std::make_shared<asio::ip::udp::socket>(*io_service);
-+  auto socket = std::make_shared<asio::ip::udp::socket>(*io_context);
- 
-   try {
-     socket->connect(*endpoint);
-@@ -285,7 +285,7 @@ void Gps::initializeUdp(const std::string & host, const std::string & port) {
-   if (worker_) {
-     return;
-   }
--  setWorker(std::make_shared<AsyncWorker<asio::ip::udp::socket>>(socket, io_service, 8192, debug_, logger_));
-+  setWorker(std::make_shared<AsyncWorker<asio::ip::udp::socket>>(socket, io_context, 8192, debug_, logger_));
- }
- 
- void Gps::close() {
--- 
-2.43.0
-
-
-From 13db0c2cd6e2f70ffe03f3480a7c6b3654d00931 Mon Sep 17 00:00:00 2001
-From: Olivier Roussel <olivier.roussel@inria.fr>
-Date: Fri, 6 Mar 2026 19:06:26 +0100
-Subject: [PATCH 2/2] patch async_worker.hpp for asio io_context
-
----
- include/ublox_gps/async_worker.hpp | 23 ++++++++++++-----------
- src/gps.cpp                        | 28 ++++++++++++++--------------
- 2 files changed, 26 insertions(+), 25 deletions(-)
-
 diff --git a/include/ublox_gps/async_worker.hpp b/include/ublox_gps/async_worker.hpp
 index 2315163..5e7ca40 100644
 --- a/include/ublox_gps/async_worker.hpp
@@ -220,26 +82,86 @@ index 2315163..5e7ca40 100644
  }
  
 diff --git a/src/gps.cpp b/src/gps.cpp
-index e590caa..e82fdc7 100644
+index e71377d..dfe24a0 100644
 --- a/src/gps.cpp
 +++ b/src/gps.cpp
-@@ -224,12 +224,12 @@ void Gps::initializeTcp(const std::string & host, const std::string & port) {
+@@ -28,12 +28,13 @@
+ //==============================================================================
+ 
+ #include <chrono>
++#include <cmath>
+ #include <functional>
+ #include <memory>
+ #include <stdexcept>
+ #include <thread>
+ 
+-#include <asio/io_service.hpp>
++#include <asio/io_context.hpp>
+ #include <asio/serial_port.hpp>
+ #include <asio/serial_port_base.hpp>
+ #include <asio/ip/tcp.hpp>
+@@ -125,8 +126,8 @@ void Gps::processUpdSosAck(const ublox_msgs::msg::UpdSOSAck &m) {
+ void Gps::initializeSerial(const std::string & port, unsigned int baudrate,
+                            uint16_t uart_in, uint16_t uart_out) {
+   port_ = port;
+-  auto io_service = std::make_shared<asio::io_service>();
+-  auto serial = std::make_shared<asio::serial_port>(*io_service);
++  auto io_context = std::make_shared<asio::io_context>();
++  auto serial = std::make_shared<asio::serial_port>(*io_context);
+ 
+   // open serial port
+   try {
+@@ -148,7 +149,7 @@ void Gps::initializeSerial(const std::string & port, unsigned int baudrate,
+   if (worker_) {
+     return;
+   }
+-  setWorker(std::make_shared<AsyncWorker<asio::serial_port>>(serial, io_service, 8192, debug_, logger_));
++  setWorker(std::make_shared<AsyncWorker<asio::serial_port>>(serial, io_context, 8192, debug_, logger_));
+ 
+   configured_ = false;
+ 
+@@ -181,8 +182,8 @@ void Gps::initializeSerial(const std::string & port, unsigned int baudrate,
+ }
+ 
+ void Gps::resetSerial(const std::string & port) {
+-  auto io_service = std::make_shared<asio::io_service>();
+-  auto serial = std::make_shared<asio::serial_port>(*io_service);
++  auto io_context = std::make_shared<asio::io_context>();
++  auto serial = std::make_shared<asio::serial_port>(*io_context);
+ 
+   // open serial port
+   try {
+@@ -198,7 +199,7 @@ void Gps::resetSerial(const std::string & port) {
+   if (worker_) {
+     return;
+   }
+-  setWorker(std::make_shared<AsyncWorker<asio::serial_port>>(serial, io_service, 8192, debug_, logger_));
++  setWorker(std::make_shared<AsyncWorker<asio::serial_port>>(serial, io_context, 8192, debug_, logger_));
+   configured_ = false;
+ 
+   // Poll UART PRT Config
+@@ -223,69 +224,69 @@ void Gps::resetSerial(const std::string & port) {
+ void Gps::initializeTcp(const std::string & host, const std::string & port) {
    host_ = host;
    port_ = port;
-   auto io_context = std::make_shared<asio::io_context>();
+-  auto io_service = std::make_shared<asio::io_service>();
 -  asio::ip::tcp::resolver::iterator endpoint;
++  auto io_context = std::make_shared<asio::io_context>();
 +  asio::ip::tcp::endpoint endpoint;
  
    try {
-     asio::ip::tcp::resolver resolver(*io_context);
+-    asio::ip::tcp::resolver resolver(*io_service);
++    asio::ip::tcp::resolver resolver(*io_context);
      endpoint =
 -        resolver.resolve(asio::ip::tcp::resolver::query(host, port));
 +        *resolver.resolve(host, port).begin();
    } catch (const std::runtime_error& e) {
      throw std::runtime_error("U-Blox: Could not resolve" + host + " " +
                               port + " " + e.what());
-@@ -238,15 +238,15 @@ void Gps::initializeTcp(const std::string & host, const std::string & port) {
-   auto socket = std::make_shared<asio::ip::tcp::socket>(*io_context);
+   }
+ 
+-  auto socket = std::make_shared<asio::ip::tcp::socket>(*io_service);
++  auto socket = std::make_shared<asio::ip::tcp::socket>(*io_context);
  
    try {
 -    socket->connect(*endpoint);
@@ -259,23 +181,32 @@ index e590caa..e82fdc7 100644
  
    if (worker_) {
      return;
-@@ -258,12 +258,12 @@ void Gps::initializeUdp(const std::string & host, const std::string & port) {
+   }
+-  setWorker(std::make_shared<AsyncWorker<asio::ip::tcp::socket>>(socket, io_service, 8192, debug_, logger_));
++  setWorker(std::make_shared<AsyncWorker<asio::ip::tcp::socket>>(socket, io_context, 8192, debug_, logger_));
+ }
+ 
+ void Gps::initializeUdp(const std::string & host, const std::string & port) {
    host_ = host;
    port_ = port;
-   auto io_context = std::make_shared<asio::io_context>();
+-  auto io_service = std::make_shared<asio::io_service>();
 -  asio::ip::udp::resolver::iterator endpoint;
++  auto io_context = std::make_shared<asio::io_context>();
 +  asio::ip::udp::endpoint endpoint;
  
    try {
-     asio::ip::udp::resolver resolver(*io_context);
+-    asio::ip::udp::resolver resolver(*io_service);
++    asio::ip::udp::resolver resolver(*io_context);
      endpoint =
 -        resolver.resolve(asio::ip::udp::resolver::query(host, port));
 +        *resolver.resolve(host, port).begin();
    } catch (const std::runtime_error& e) {
      throw std::runtime_error("U-Blox: Could not resolve" + host + " " +
                               port + " " + e.what());
-@@ -272,15 +272,15 @@ void Gps::initializeUdp(const std::string & host, const std::string & port) {
-   auto socket = std::make_shared<asio::ip::udp::socket>(*io_context);
+   }
+ 
+-  auto socket = std::make_shared<asio::ip::udp::socket>(*io_service);
++  auto socket = std::make_shared<asio::ip::udp::socket>(*io_context);
  
    try {
 -    socket->connect(*endpoint);
@@ -295,6 +226,9 @@ index e590caa..e82fdc7 100644
  
    if (worker_) {
      return;
--- 
-2.43.0
-
+   }
+-  setWorker(std::make_shared<AsyncWorker<asio::ip::udp::socket>>(socket, io_service, 8192, debug_, logger_));
++  setWorker(std::make_shared<AsyncWorker<asio::ip::udp::socket>>(socket, io_context, 8192, debug_, logger_));
+ }
+ 
+ void Gps::close() {

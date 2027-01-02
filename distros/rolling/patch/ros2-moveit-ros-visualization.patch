@@ -1,18 +1,30 @@
 diff --git a/motion_planning_rviz_plugin/src/interactive_marker_display.cpp b/motion_planning_rviz_plugin/src/interactive_marker_display.cpp
-index d0a4e0c..0064e39 100644
+index 837e833..ddf23a1 100644
 --- a/motion_planning_rviz_plugin/src/interactive_marker_display.cpp
 +++ b/motion_planning_rviz_plugin/src/interactive_marker_display.cpp
-@@ -34,6 +34,8 @@
- #include <vector>
+@@ -36,6 +36,8 @@
+ #include <rclcpp/node_options.hpp>
  
  #include <rviz_common/properties/bool_property.hpp>
 +#include <rviz_common/frame_manager_iface.hpp>
 +#include <rviz_common/logging.hpp>
  #include <rviz_common/validate_floats.hpp>
  #include <rviz_common/display_context.hpp>
+ #include <rviz_common/logging.hpp>
+diff --git a/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp b/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp
+index e40add3..c6295b4 100644
+--- a/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp
++++ b/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp
+@@ -39,6 +39,7 @@
+ #include <moveit/motion_planning_rviz_plugin/motion_planning_display.hpp>
+ #include <moveit/robot_state/conversions.hpp>
+ 
++#include <iomanip>
+ #include <QMessageBox>
+ #include <QInputDialog>
  
 diff --git a/planning_scene_rviz_plugin/src/planning_scene_display.cpp b/planning_scene_rviz_plugin/src/planning_scene_display.cpp
-index 903854a..1ad4553 100644
+index 56e5c44..e7ec9d2 100644
 --- a/planning_scene_rviz_plugin/src/planning_scene_display.cpp
 +++ b/planning_scene_rviz_plugin/src/planning_scene_display.cpp
 @@ -41,6 +41,8 @@
@@ -25,7 +37,7 @@ index 903854a..1ad4553 100644
  #include <rviz_default_plugins/robot/robot_link.hpp>
  
 diff --git a/robot_state_rviz_plugin/src/robot_state_display.cpp b/robot_state_rviz_plugin/src/robot_state_display.cpp
-index e8c9134..07d6514 100644
+index 915182b..3b273aa 100644
 --- a/robot_state_rviz_plugin/src/robot_state_display.cpp
 +++ b/robot_state_rviz_plugin/src/robot_state_display.cpp
 @@ -45,6 +45,7 @@
@@ -37,7 +49,7 @@ index e8c9134..07d6514 100644
  #include <rviz_common/properties/bool_property.hpp>
  #include <rviz_common/properties/float_property.hpp>
 diff --git a/rviz_plugin_render_tools/src/trajectory_visualization.cpp b/rviz_plugin_render_tools/src/trajectory_visualization.cpp
-index 05fabc6..a5b1cdc 100644
+index c9b7019..671b065 100644
 --- a/rviz_plugin_render_tools/src/trajectory_visualization.cpp
 +++ b/rviz_plugin_render_tools/src/trajectory_visualization.cpp
 @@ -45,6 +45,7 @@

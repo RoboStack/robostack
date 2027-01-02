@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 27855877a3..d84e901490 100644
+index 2785587..d84e901 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -38,11 +38,11 @@ find_package(rviz_ogre_vendor REQUIRED)
@@ -18,7 +18,7 @@ index 27855877a3..d84e901490 100644
  
  set(CMAKE_INCLUDE_CURRENT_DIR ON)
 diff --git a/ConfigExtras.cmake b/ConfigExtras.cmake
-index ddda760859..3b7b9699cd 100644
+index ddda760..3b7b969 100644
 --- a/ConfigExtras.cmake
 +++ b/ConfigExtras.cmake
 @@ -1,3 +1,3 @@
@@ -27,7 +27,7 @@ index ddda760859..3b7b9699cd 100644
 -find_package(Boost REQUIRED thread date_time system filesystem)
 +find_package(Boost REQUIRED thread date_time filesystem)
 diff --git a/motion_planning_rviz_plugin/CMakeLists.txt b/motion_planning_rviz_plugin/CMakeLists.txt
-index 711211c89f..4e7e916bfc 100644
+index 711211c..4e7e916 100644
 --- a/motion_planning_rviz_plugin/CMakeLists.txt
 +++ b/motion_planning_rviz_plugin/CMakeLists.txt
 @@ -4,7 +4,7 @@ set(HEADERS
@@ -48,8 +48,20 @@ index 711211c89f..4e7e916bfc 100644
    pluginlib)
  target_include_directories(moveit_motion_planning_rviz_plugin_core
                             PRIVATE "${OGRE_PREFIX_DIR}/include")
+diff --git a/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp b/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp
+index 1280f2e..4ec4a51 100644
+--- a/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp
++++ b/motion_planning_rviz_plugin/src/motion_planning_frame_states.cpp
+@@ -39,6 +39,7 @@
+ #include <moveit/motion_planning_rviz_plugin/motion_planning_display.hpp>
+ #include <moveit/robot_state/conversions.hpp>
+ 
++#include <iomanip>
+ #include <QMessageBox>
+ #include <QInputDialog>
+ 
 diff --git a/planning_scene_rviz_plugin/CMakeLists.txt b/planning_scene_rviz_plugin/CMakeLists.txt
-index efe2dc41f4..16543a62d3 100644
+index efe2dc4..16543a6 100644
 --- a/planning_scene_rviz_plugin/CMakeLists.txt
 +++ b/planning_scene_rviz_plugin/CMakeLists.txt
 @@ -27,7 +27,7 @@ add_library(moveit_planning_scene_rviz_plugin SHARED src/plugin_init.cpp)
@@ -62,7 +74,7 @@ index efe2dc41f4..16543a62d3 100644
                            rviz_ogre_vendor)
  target_include_directories(moveit_planning_scene_rviz_plugin
 diff --git a/rviz_plugin_render_tools/CMakeLists.txt b/rviz_plugin_render_tools/CMakeLists.txt
-index 2a8c81a4dd..20dc2cfae2 100644
+index 2a8c81a..20dc2cf 100644
 --- a/rviz_plugin_render_tools/CMakeLists.txt
 +++ b/rviz_plugin_render_tools/CMakeLists.txt
 @@ -24,7 +24,7 @@ add_library(

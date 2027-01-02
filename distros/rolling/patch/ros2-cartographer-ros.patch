@@ -377,9 +377,22 @@ index b5d8404..e47f99b 100644
  
  }  // namespace metrics
 diff --git a/include/cartographer_ros/node.h b/include/cartographer_ros/node.h
-index f3527ca..f9fb9fb 100644
+index f3527ca..bafcb00 100644
 --- a/include/cartographer_ros/node.h
 +++ b/include/cartographer_ros/node.h
+@@ -49,9 +49,9 @@
+ #include <sensor_msgs/msg/multi_echo_laser_scan.hpp>
+ #include <sensor_msgs/msg/nav_sat_fix.hpp>
+ #include <sensor_msgs/msg/point_cloud2.hpp>
+-#include <tf2_ros/transform_broadcaster.h>
+-#include <tf2_ros/buffer.h>
+-#include <tf2_ros/transform_listener.h>
++#include <tf2_ros/transform_broadcaster.hpp>
++#include <tf2_ros/buffer.hpp>
++#include <tf2_ros/transform_listener.hpp>
+ 
+ namespace cartographer_ros {
+ 
 @@ -168,7 +168,7 @@ class Node {
    bool ValidateTrajectoryOptions(const TrajectoryOptions& options);
    bool ValidateTopicNames(const TrajectoryOptions& options);
@@ -398,6 +411,45 @@ index f3527ca..f9fb9fb 100644
  
    rclcpp::Node::SharedPtr node_;
    ::rclcpp::Publisher<::cartographer_ros_msgs::msg::SubmapList>::SharedPtr submap_list_publisher_;
+diff --git a/include/cartographer_ros/playable_bag.h b/include/cartographer_ros/playable_bag.h
+index 6cdf2df..d94cdda 100644
+--- a/include/cartographer_ros/playable_bag.h
++++ b/include/cartographer_ros/playable_bag.h
+@@ -26,7 +26,7 @@
+ #include <rosbag2_cpp/readers/sequential_reader.hpp>
+ #include <rosbag2_cpp/writer.hpp>
+ #include <rosbag2_cpp/writers/sequential_writer.hpp>
+-#include "tf2_ros/buffer.h"
++#include "tf2_ros/buffer.hpp"
+ 
+ namespace cartographer_ros {
+ 
+diff --git a/include/cartographer_ros/tf_bridge.h b/include/cartographer_ros/tf_bridge.h
+index 9308790..2367ee6 100644
+--- a/include/cartographer_ros/tf_bridge.h
++++ b/include/cartographer_ros/tf_bridge.h
+@@ -21,7 +21,7 @@
+ 
+ #include "cartographer/transform/rigid_transform.h"
+ #include "cartographer_ros/time_conversion.h"
+-#include <tf2_ros/buffer.h>
++#include <tf2_ros/buffer.hpp>
+ #include <rclcpp/rclcpp.hpp>
+ 
+ namespace cartographer_ros {
+diff --git a/include/cartographer_ros/urdf_reader.h b/include/cartographer_ros/urdf_reader.h
+index ab46bfa..99335da 100644
+--- a/include/cartographer_ros/urdf_reader.h
++++ b/include/cartographer_ros/urdf_reader.h
+@@ -20,7 +20,7 @@
+ #include <vector>
+ 
+ #include "cartographer/common/port.h"
+-#include "tf2_ros/buffer.h"
++#include "tf2_ros/buffer.hpp"
+ 
+ namespace cartographer_ros {
+ 
 diff --git a/package.xml b/package.xml
 index 154ba58..6dac98f 100644
 --- a/package.xml
@@ -411,13 +463,15 @@ index 154ba58..6dac98f 100644
    <depend>libgoogle-glog-dev</depend>
    <depend>libpcl-all-dev</depend>
 diff --git a/src/assets_writer.cpp b/src/assets_writer.cpp
-index 49ca8a9..3a776fe 100644
+index 49ca8a9..96e8a9e 100644
 --- a/src/assets_writer.cpp
 +++ b/src/assets_writer.cpp
-@@ -45,7 +45,11 @@
+@@ -44,8 +44,12 @@
+ #include <rosbag2_cpp/readers/sequential_reader.hpp>
  #include "tf2_eigen/tf2_eigen.hpp"
  #include "tf2_msgs/msg/tf_message.hpp"
- #include "tf2_ros/buffer.h"
+-#include "tf2_ros/buffer.h"
++#include "tf2_ros/buffer.hpp"
 +#ifdef USE_URDF_H_FILES
  #include "urdf/model.h"
 +#else
@@ -438,6 +492,19 @@ index eaa8422..1a37b59 100644
  #include <regex>
  #include <string>
  
+diff --git a/src/cartographer_grpc/node_grpc_main.cpp b/src/cartographer_grpc/node_grpc_main.cpp
+index 20ee55d..23c5a2b 100644
+--- a/src/cartographer_grpc/node_grpc_main.cpp
++++ b/src/cartographer_grpc/node_grpc_main.cpp
+@@ -20,7 +20,7 @@
+ #include "cartographer_ros/node_options.h"
+ #include "cartographer_ros/ros_log_sink.h"
+ #include "gflags/gflags.h"
+-#include "tf2_ros/transform_listener.h"
++#include "tf2_ros/transform_listener.hpp"
+ 
+ DEFINE_bool(collect_metrics, false,
+             "Activates the collection of runtime metrics. If activated, the "
 diff --git a/src/node.cpp b/src/node.cpp
 index 813ae4b..48ef1d5 100644
 --- a/src/node.cpp
@@ -452,17 +519,19 @@ index 813ae4b..48ef1d5 100644
  
    absl::MutexLock lock(&mutex_);
 diff --git a/src/node_main.cpp b/src/node_main.cpp
-index f403be0..f1f074d 100644
+index f403be0..647a464 100644
 --- a/src/node_main.cpp
 +++ b/src/node_main.cpp
-@@ -20,6 +20,7 @@
+@@ -20,7 +20,8 @@
  #include "cartographer_ros/node_options.h"
  #include "cartographer_ros/ros_log_sink.h"
  #include "gflags/gflags.h"
+-#include "tf2_ros/transform_listener.h"
 +#include "rclcpp/rclcpp.hpp"
- #include "tf2_ros/transform_listener.h"
++#include "tf2_ros/transform_listener.hpp"
  
  DEFINE_bool(collect_metrics, false,
+             "Activates the collection of runtime metrics. If activated, the "
 @@ -55,7 +56,7 @@ void Run() {
        std::make_shared<tf2_ros::Buffer>(
          cartographer_node->get_clock(),
@@ -492,7 +561,7 @@ index 282b890..6139979 100644
    std::string last_frame_id_;
    rclcpp::Time last_timestamp_;
 diff --git a/src/offline_node.cpp b/src/offline_node.cpp
-index 94df3b0..7465abf 100644
+index 94df3b0..5340cfb 100644
 --- a/src/offline_node.cpp
 +++ b/src/offline_node.cpp
 @@ -18,7 +18,7 @@
@@ -504,10 +573,12 @@ index 94df3b0..7465abf 100644
  #include <sys/resource.h>
  #endif
  #include <time.h>
-@@ -31,7 +31,11 @@
+@@ -30,8 +30,12 @@
+ #include "cartographer_ros/urdf_reader.h"
  #include "gflags/gflags.h"
  #include "rosgraph_msgs/msg/clock.hpp"
- #include "tf2_ros/static_transform_broadcaster.h"
+-#include "tf2_ros/static_transform_broadcaster.h"
++#include "tf2_ros/static_transform_broadcaster.hpp"
 +#ifdef USE_URDF_H_FILES
  #include "urdf/model.h"
 +#else
@@ -534,6 +605,15 @@ index 94df3b0..7465abf 100644
  
    rclcpp::Publisher<rosgraph_msgs::msg::Clock>::SharedPtr clock_publisher =
        cartographer_offline_node->create_publisher<rosgraph_msgs::msg::Clock>(
+@@ -417,7 +421,7 @@ void RunOfflineNode(const MapBuilderFactory& map_builder_factory,
+     clock.clock = rclcpp::Time(msg.recv_timestamp);
+ #endif
+     clock_publisher->publish(clock);
+-    rclcpp::spin_some(cartographer_offline_node);
++    rclcpp::executors::SingleThreadedExecutor().spin_node_some(cartographer_offline_node);
+ 
+     if (is_last_message_in_bag) {
+       node.FinishTrajectory(trajectory_id);
 diff --git a/src/ros_log_sink.cpp b/src/ros_log_sink.cpp
 index 1396381..ba050f3 100644
 --- a/src/ros_log_sink.cpp
@@ -568,13 +648,15 @@ index 1396381..ba050f3 100644
        severity, GetBasename(filename), line, tm_time, message, message_len);
  #else
 diff --git a/src/rosbag_validate_main.cpp b/src/rosbag_validate_main.cpp
-index 1c7ba2a..61e16a3 100644
+index 1c7ba2a..92c41e5 100644
 --- a/src/rosbag_validate_main.cpp
 +++ b/src/rosbag_validate_main.cpp
-@@ -36,8 +36,12 @@
+@@ -35,9 +35,13 @@
+ #include "sensor_msgs/msg/point_cloud2.hpp"
  #include "tf2_eigen/tf2_eigen.hpp"
  #include "tf2_msgs/msg/tf_message.hpp"
- #include "tf2_ros/buffer.h"
+-#include "tf2_ros/buffer.h"
++#include "tf2_ros/buffer.hpp"
 +#ifdef USE_URDF_H_FILES
  #include "urdf/model.h"
 -#include <tf2/utils.h>

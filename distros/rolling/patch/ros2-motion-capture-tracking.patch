@@ -1,51 +1,5 @@
-diff --git a/src/motion_capture_tracking_node.cpp b/src/motion_capture_tracking_node.cpp
-index ace9626..5d99a63 100644
---- a/src/motion_capture_tracking_node.cpp
-+++ b/src/motion_capture_tracking_node.cpp
-@@ -199,7 +199,7 @@ int main(int argc, char **argv)
-   tracker.setLogWarningCallback(std::bind(logWarn, node->get_logger(), std::placeholders::_1));
- 
-   // prepare TF broadcaster
--  tf2_ros::TransformBroadcaster tfbroadcaster(node);
-+  tf2_ros::TransformBroadcaster tfbroadcaster(*node);
-   std::vector<geometry_msgs::msg::TransformStamped> transforms;
- 
-   pcl::PointCloud<pcl::PointXYZ>::Ptr markers(new pcl::PointCloud<pcl::PointXYZ>);
-diff --git a/deps/libmotioncapture/deps/vrpn/quat/CMakeLists.txt b/deps/libmotioncapture/deps/vrpn/quat/CMakeLists.txt
-index e6009d9d..037befcc 100644
---- a/deps/libmotioncapture/deps/vrpn/quat/CMakeLists.txt
-+++ b/deps/libmotioncapture/deps/vrpn/quat/CMakeLists.txt
-@@ -13,6 +13,11 @@ set(QUATLIB_HEADER quat.h)
- 
- # Build the library itself and declare what bits need to be installed
- add_library(quat ${QUATLIB_SOURCES} ${QUATLIB_HEADER})
-+# vrpn (the sibling library one level up) links against this library
-+# directly, so it needs an import .lib on Windows -- this SHARED library
-+# has no dllexport-annotated symbols, so without this MSVC produces the
-+# .dll but no .lib (LNK1181: cannot open input file).
-+set_target_properties(quat PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
- if(UNIX)
- 	target_link_libraries(quat -lm)
- endif()
- 
-diff --git a/deps/libmotioncapture/deps/vrpn/CMakeLists.txt b/deps/libmotioncapture/deps/vrpn/CMakeLists.txt
-index 41ce8558..31f6d711 100644
---- a/deps/libmotioncapture/deps/vrpn/CMakeLists.txt
-+++ b/deps/libmotioncapture/deps/vrpn/CMakeLists.txt
-@@ -1353,6 +1353,10 @@ endif()
- 
- if(VRPN_BUILD_CLIENT_LIBRARY)
- 	add_library(vrpn ${VRPN_CLIENT_SOURCES} ${VRPN_CLIENT_PUBLIC_HEADERS})
-+	# libmotioncapture (one level up) links against this library directly,
-+	# so it needs an import .lib on Windows -- same missing-dllexport-symbols
-+	# issue already fixed for the sibling quat library.
-+	set_target_properties(vrpn PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
- 	target_link_libraries(vrpn ${EXTRA_LIBS})
- 	set(VRPN_CLIENT_LIBRARY vrpn)
- 
- 
 diff --git a/deps/libmotioncapture/CMakeLists.txt b/deps/libmotioncapture/CMakeLists.txt
-index 61a4af9f..215732db 100644
+index 61a4af9..215732d 100644
 --- a/deps/libmotioncapture/CMakeLists.txt
 +++ b/deps/libmotioncapture/CMakeLists.txt
 @@ -19,7 +19,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -82,25 +36,8 @@ index 61a4af9f..215732db 100644
  set_property(TARGET libmotioncapture PROPERTY POSITION_INDEPENDENT_CODE ON)
  
  if (LIBMOTIONCAPTURE_BUILD_PYTHON_BINDINGS)
- 
-diff --git a/deps/librigidbodytracker/CMakeLists.txt b/deps/librigidbodytracker/CMakeLists.txt
-index c23b4ee3..4a4b5981 100644
---- a/deps/librigidbodytracker/CMakeLists.txt
-+++ b/deps/librigidbodytracker/CMakeLists.txt
-@@ -24,6 +24,10 @@ include_directories(
- add_library(librigidbodytracker
-   src/rigid_body_tracker.cpp
- )
-+# motion_capture_tracking_node (the top-level ROS node) links against this
-+# library directly, so it needs an import .lib on Windows -- same
-+# missing-dllexport-symbols issue already fixed for quat/vrpn/libmotioncapture.
-+set_target_properties(librigidbodytracker PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
- target_link_libraries(librigidbodytracker
-   ${PCL_LIBRARIES}
- )
- 
 diff --git a/deps/libmotioncapture/deps/qualisys_cpp_sdk/CMakeLists.txt b/deps/libmotioncapture/deps/qualisys_cpp_sdk/CMakeLists.txt
-index ea440917..97b65b28 100644
+index ea44091..97b65b2 100644
 --- a/deps/libmotioncapture/deps/qualisys_cpp_sdk/CMakeLists.txt
 +++ b/deps/libmotioncapture/deps/qualisys_cpp_sdk/CMakeLists.txt
 @@ -9,6 +9,10 @@ add_library(${PROJECT_NAME}
@@ -114,4 +51,80 @@ index ea440917..97b65b28 100644
  target_include_directories(${PROJECT_NAME} PUBLIC
          $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
          $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME}>
+diff --git a/deps/libmotioncapture/deps/vrpn/CMakeLists.txt b/deps/libmotioncapture/deps/vrpn/CMakeLists.txt
+index 41ce855..31f6d71 100644
+--- a/deps/libmotioncapture/deps/vrpn/CMakeLists.txt
++++ b/deps/libmotioncapture/deps/vrpn/CMakeLists.txt
+@@ -1353,6 +1353,10 @@ endif()
  
+ if(VRPN_BUILD_CLIENT_LIBRARY)
+ 	add_library(vrpn ${VRPN_CLIENT_SOURCES} ${VRPN_CLIENT_PUBLIC_HEADERS})
++	# libmotioncapture (one level up) links against this library directly,
++	# so it needs an import .lib on Windows -- same missing-dllexport-symbols
++	# issue already fixed for the sibling quat library.
++	set_target_properties(vrpn PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+ 	target_link_libraries(vrpn ${EXTRA_LIBS})
+ 	set(VRPN_CLIENT_LIBRARY vrpn)
+ 
+diff --git a/deps/libmotioncapture/deps/vrpn/quat/CMakeLists.txt b/deps/libmotioncapture/deps/vrpn/quat/CMakeLists.txt
+index e6009d9..037befc 100644
+--- a/deps/libmotioncapture/deps/vrpn/quat/CMakeLists.txt
++++ b/deps/libmotioncapture/deps/vrpn/quat/CMakeLists.txt
+@@ -13,6 +13,11 @@ set(QUATLIB_HEADER quat.h)
+ 
+ # Build the library itself and declare what bits need to be installed
+ add_library(quat ${QUATLIB_SOURCES} ${QUATLIB_HEADER})
++# vrpn (the sibling library one level up) links against this library
++# directly, so it needs an import .lib on Windows -- this SHARED library
++# has no dllexport-annotated symbols, so without this MSVC produces the
++# .dll but no .lib (LNK1181: cannot open input file).
++set_target_properties(quat PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+ if(UNIX)
+ 	target_link_libraries(quat -lm)
+ endif()
+diff --git a/deps/librigidbodytracker/CMakeLists.txt b/deps/librigidbodytracker/CMakeLists.txt
+index c23b4ee..4a4b598 100644
+--- a/deps/librigidbodytracker/CMakeLists.txt
++++ b/deps/librigidbodytracker/CMakeLists.txt
+@@ -24,6 +24,10 @@ include_directories(
+ add_library(librigidbodytracker
+   src/rigid_body_tracker.cpp
+ )
++# motion_capture_tracking_node (the top-level ROS node) links against this
++# library directly, so it needs an import .lib on Windows -- same
++# missing-dllexport-symbols issue already fixed for quat/vrpn/libmotioncapture.
++set_target_properties(librigidbodytracker PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+ target_link_libraries(librigidbodytracker
+   ${PCL_LIBRARIES}
+ )
+diff --git a/src/motion_capture_tracking_node.cpp b/src/motion_capture_tracking_node.cpp
+index ace9626..a4b1fd7 100644
+--- a/src/motion_capture_tracking_node.cpp
++++ b/src/motion_capture_tracking_node.cpp
+@@ -5,7 +5,7 @@
+ // ROS
+ #include <rclcpp/rclcpp.hpp>
+ #include <sensor_msgs/msg/point_cloud2.hpp>
+-#include <tf2_ros/transform_broadcaster.h>
++#include <tf2_ros/transform_broadcaster.hpp>
+ #include <motion_capture_tracking_interfaces/msg/named_pose_array.hpp>
+ 
+ // Motion Capture
+@@ -199,7 +199,7 @@ int main(int argc, char **argv)
+   tracker.setLogWarningCallback(std::bind(logWarn, node->get_logger(), std::placeholders::_1));
+ 
+   // prepare TF broadcaster
+-  tf2_ros::TransformBroadcaster tfbroadcaster(node);
++  tf2_ros::TransformBroadcaster tfbroadcaster(*node);
+   std::vector<geometry_msgs::msg::TransformStamped> transforms;
+ 
+   pcl::PointCloud<pcl::PointXYZ>::Ptr markers(new pcl::PointCloud<pcl::PointXYZ>);
+@@ -328,7 +328,7 @@ int main(int argc, char **argv)
+     if (logClouds) {
+       pointCloudLogger.flush();
+     }
+-    rclcpp::spin_some(node);
++    rclcpp::executors::SingleThreadedExecutor().spin_node_some(node);
+   }
+ 
+   if (logClouds) {

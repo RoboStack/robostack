@@ -137,3 +137,16 @@ index de7a48c..24afe33 100644
  }
  
  
+diff --git a/src/rplidar_node.cpp b/src/rplidar_node.cpp
+index 28d4f59..aedda74 100644
+--- a/src/rplidar_node.cpp
++++ b/src/rplidar_node.cpp
+@@ -515,7 +515,7 @@ public:
+                 }
+             }
+ 
+-            rclcpp::spin_some(shared_from_this());
++            rclcpp::executors::SingleThreadedExecutor().spin_node_some(shared_from_this());
+         }
+ 
+         // done!

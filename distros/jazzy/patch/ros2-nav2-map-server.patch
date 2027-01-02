@@ -1,0 +1,12 @@
+diff --git a/src/map_io.cpp b/src/map_io.cpp
+index 714ac0b..901cb89 100644
+--- a/src/map_io.cpp
++++ b/src/map_io.cpp
+@@ -37,6 +37,7 @@
+ 
+ #include <Eigen/Dense>
+ 
++#include <iomanip>
+ #include <iostream>
+ #include <string>
+ #include <vector>

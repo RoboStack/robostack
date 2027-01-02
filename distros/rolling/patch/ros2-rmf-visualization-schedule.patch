@@ -1,16 +1,29 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 0000000..0000000 100644
+index dbb8d47..dddd22d 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -1,6 +1,11 @@
- cmake_minimum_required(VERSION 3.5)
+@@ -2,6 +2,11 @@ cmake_minimum_required(VERSION 3.20)
  project(rmf_visualization_schedule)
  set(CMAKE_EXPORT_COMPILE_COMMANDS on)
-+
+ 
 +# websocketpp 0.8.2 requires Asio APIs (io_service et al.) that Boost 1.90
 +# removed. Use the actively-maintained standalone Asio instead (matching
 +# RoboStack/ros-lyrical#41's fix), which still provides io_service.
 +add_compile_definitions(ASIO_STANDALONE)
-
++
  # Default to C++17
  if(NOT CMAKE_CXX_STANDARD)
+   set(CMAKE_CXX_STANDARD 17)
+diff --git a/src/rmf_visualization_schedule/ScheduleDataNode.cpp b/src/rmf_visualization_schedule/ScheduleDataNode.cpp
+index 02c4956..050bf1d 100644
+--- a/src/rmf_visualization_schedule/ScheduleDataNode.cpp
++++ b/src/rmf_visualization_schedule/ScheduleDataNode.cpp
+@@ -85,7 +85,7 @@ std::shared_ptr<ScheduleDataNode> ScheduleDataNode::make(
+   const auto stop_time = start_time + wait_time;
+   while (rclcpp::ok() && std::chrono::steady_clock::now() < stop_time)
+   {
+-    rclcpp::spin_some(schedule_data);
++    rclcpp::executors::SingleThreadedExecutor().spin_node_some(schedule_data);
+     using namespace std::chrono_literals;
+ 
+     if (mirror_mgr_future.wait_for(0s) == std::future_status::ready)

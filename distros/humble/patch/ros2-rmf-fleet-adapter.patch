@@ -138,3 +138,16 @@ index 56e8e5a..a27465c 100644
  
      // Create subs and pubs for bidding
      auto transient_qos = rclcpp::QoS(10).transient_local();
+diff --git a/src/rmf_fleet_adapter/phases/SupervisorHasSession.cpp b/src/rmf_fleet_adapter/phases/SupervisorHasSession.cpp
+index a25fe89..20673e2 100644
+--- a/src/rmf_fleet_adapter/phases/SupervisorHasSession.cpp
++++ b/src/rmf_fleet_adapter/phases/SupervisorHasSession.cpp
+@@ -17,6 +17,8 @@
+ 
+ #include "SupervisorHasSession.hpp"
+ 
++#include <algorithm>
++
+ namespace rmf_fleet_adapter {
+ namespace phases {
+ 
